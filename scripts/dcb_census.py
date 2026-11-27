@@ -9,6 +9,8 @@ Works on a full StarBreaker dump (one JSON file per record), not on the datasets
     uv run python scripts/dcb_census.py show  .tmp/dcb-profile/live.json .tmp/dcb-profile/ptu.json EntityFireHazard
     uv run python scripts/dcb_census.py find  .tmp/dcb-profile/live.json 'Misfire'
     uv run python scripts/dcb_census.py diff  .tmp/dcb-profile/live.json .tmp/dcb-profile/ptu.json
+    uv run python scripts/dcb_census.py where .tmp/dcb-live EntityComponentFireIgniter
+    uv run python scripts/dcb_census.py record .tmp/dcb-live/libs/foundry/records/roomsystem/globalgasparams.globalgasparams.json
 
 build: for every `_Type_` struct seen anywhere in any record, how many instances, which
 record folders hold it, and per field: presence count, value kinds, numeric min/max, the
@@ -17,6 +19,10 @@ references point into. Also record counts, root struct types and subfolders per 
 show: one struct's fields from a census, with a `second:` line where the second census differs.
 find: struct type names matching a regex, with instance counts and top folders.
 diff: folders, struct types and fields that differ between two censuses (Markdown).
+where: which records hold a struct type, counted by folder and by item `AttachDef.Type`,
+with the first record paths (a scan of the dump, not of the census).
+record: one record printed compactly (audio, particle and geometry structs collapsed to
+their type name); a second argument caps the characters printed.
 
 Standard library only. The docs under docs/datacore/ are written from this output.
 """
@@ -309,6 +315,88 @@ def diff(first, second):
                 print(f"| `{t}.{name}` | only here: {gone} | only here: {new} |")
 
 
+def _where_one(args):
+    path, base, needle, ty = args
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    if needle not in raw:
+        return None
+    try:
+        doc = json.loads(raw)
+    except Exception:
+        return None
+    found = [0]
+    item_type = [None]
+
+    def visit(v):
+        if isinstance(v, dict):
+            t = v.get("_Type_")
+            if t == ty:
+                found[0] += 1
+            elif t == "SItemDefinition" and item_type[0] is None:
+                item_type[0] = v.get("Type")
+            for x in v.values():
+                if isinstance(x, (dict, list)):
+                    visit(x)
+        elif isinstance(v, list):
+            for x in v:
+                if isinstance(x, (dict, list)):
+                    visit(x)
+
+    visit(doc.get("_RecordValue_", doc) if isinstance(doc, dict) else doc)
+    if not found[0]:
+        return None
+    rel = os.path.relpath(path, base)
+    parts = rel.split(os.sep)
+    return rel, "/".join(parts[:3]) if len(parts) > 3 else "/".join(parts[:-1]) or ".", item_type[0], found[0]
+
+
+def records_base(root):
+    for cand in ("libs/foundry/records", "records"):
+        if os.path.isdir(os.path.join(root, cand)):
+            return os.path.join(root, cand)
+    return root
+
+
+def where(root, ty, workers=12):
+    base = records_base(root)
+    files = [os.path.join(d, n) for d, _, names in os.walk(base) for n in names if n.endswith(".json")]
+    needle = ('"' + ty + '"').encode()
+    with Pool(workers) as pool:
+        hits = [h for h in pool.imap_unordered(_where_one, [(f, base, needle, ty) for f in files], chunksize=400) if h]
+    hits.sort()
+    folders, types = defaultdict(int), defaultdict(int)
+    for _, folder, item_type, _ in hits:
+        folders[folder] += 1
+        types[str(item_type)] += 1
+    print(f"{ty}: {len(hits)} records, {sum(h[3] for h in hits)} instances")
+    print("by folder: " + ", ".join(f"{k} {n}" for k, n in sorted(folders.items(), key=lambda x: -x[1])[:15]))
+    print("by item type: " + ", ".join(f"{k} {n}" for k, n in sorted(types.items(), key=lambda x: -x[1])[:25]))
+    for rel, _, _, _ in hits[:20]:
+        print("  " + rel)
+    if len(hits) > 20:
+        print(f"  ... {len(hits) - 20} more")
+
+
+NOISE = {"GlobalResourceParticle", "GlobalResourceAudio", "SGeometryResourceParams", "SEntityInteractableParams"}
+
+
+def record(path, limit):
+    def slim(v):
+        if isinstance(v, dict):
+            if v.get("_Type_") in NOISE:
+                return v["_Type_"]
+            return {k: slim(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [slim(x) for x in v]
+        return v
+
+    doc = json.load(open(path))
+    text = json.dumps(slim(doc.get("_RecordValue_", doc)))
+    print(doc.get("_RecordName_", path))
+    print(text if not limit else text[:limit])
+
+
 def main():
     args = sys.argv[1:]
     cmd = args[0] if args else ""
@@ -321,6 +409,10 @@ def main():
         find(args[1], args[2])
     elif cmd == "diff" and len(args) == 3:
         diff(args[1], args[2])
+    elif cmd == "where" and len(args) == 3:
+        where(args[1], args[2])
+    elif cmd == "record" and len(args) in (2, 3):
+        record(args[1], int(args[2]) if len(args) == 3 else 0)
     else:
         sys.exit(__doc__)
 

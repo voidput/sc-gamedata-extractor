@@ -45,6 +45,10 @@ uv run python scripts/dcb_census.py find  .tmp/dcb-profile/live.json Misfire
 uv run python scripts/dcb_census.py diff  .tmp/dcb-profile/live.json .tmp/dcb-profile/ptu.json
 ```
 
+Two more commands read the dump itself: `where <dump-dir> <StructType>` lists which records hold a struct, by folder and item type, and `record <file> [chars]` prints one record compactly.
+
+After changing a domain, `scripts/dataset_diff.py <data-before> <data-after>` proves the change only added: it fails when an existing key, value, row or row order differs, and lists any new JSON nulls. Copy `data/` aside before the reparse to have the "before".
+
 `.tmp/` is ignored by git. The dump is for reading and documenting; the datasets are still built by the Rust binary straight from `Data.p4k`.
 
 Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, `_RecordValue_` the struct. A string starting `file://` references another record. `_Pointer_: "ptr:N"` names a struct inside the record and `"_PointsTo_:ptr:N"` refers to it (state machines use this for their states). A field holding one value across every record is usually a default nobody has tuned; the notes say so with the count.
