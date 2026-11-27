@@ -1383,6 +1383,7 @@ const TS_ORDER: &[&str] = &[
     "game-law",
     "game-consumables",
     "game-fire",
+    "game-atmosphere",
     "game-keybinds",
     "game-attributes",
     "game-npc-loadouts",

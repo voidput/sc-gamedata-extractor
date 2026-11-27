@@ -26,10 +26,15 @@ use serde_json::Value;
 /// `gasparams`) and the room classes in `entities/roomsystem`; the
 /// mission joins: `factions/factionreputation`, `missiondata/pu_missionlocality`,
 /// `missiongiver`; the jump rules: `jumppoints`, `entities/jumppoints`; the solar systems:
-/// `ssolarsystem`).
+/// `ssolarsystem`; `game-atmosphere`: `roomsystem/globalgasparams.*`, the room classes in
+/// `entities/environment`, `entities/objectcontainers`, `entities/rastar`, `entities/area`,
+/// and the actor status and stamina records; `entities/scitem/{airlocks,characters,doors}`
+/// fall inside `entities/scitem` already).
 /// A ported domain's `filters()` must be a subset; a test checks the registry.
 pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/actor/actors/**",
+    "**/actorstaminacomponent/**",
+    "**/actorstatuscomponent/**",
     "**/ammoparams/**",
     "**/cargomanifest/**",
     "**/commodityconfiguration/**",
@@ -42,20 +47,27 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/crafting/qualitydistribution/**",
     "**/crafting/qualityquantization/**",
     "**/damage/**",
+    "**/entities/area/**",
     "**/entities/commodities/**",
+    "**/entities/environment/**",
     "**/entities/groundvehicles/**",
     "**/entities/jumppoints/**",
     "**/entities/mineable/**",
     "**/entities/monitoredzone",
+    "**/entities/objectcontainers/**",
+    "**/entities/rastar/**",
     "**/entities/roomsystem/**",
     "**/entities/scitem/**",
     "**/entities/scitem/carryables/**",
+    "**/entities/scitem/airlocks/**",
     "**/entities/scitem/carryables/1h/**",
+    "**/entities/scitem/characters/**",
     "**/entities/scitem/characters/human/**",
     "**/entities/scitem/characters/human/armor/**",
     "**/entities/scitem/characters/human/clothing/**",
     "**/entities/scitem/characters/human/starwear/**",
     "**/entities/scitem/consumables/**",
+    "**/entities/scitem/doors/**",
     "**/entities/scitem/ships/**",
     "**/entities/scitem/ships/weapons/**",
     "**/entities/scitem/weapons/**",
@@ -83,6 +95,7 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/roomsystem/firehazard/**",
     "**/roomsystem/gascompositiontemplates/**",
     "**/roomsystem/gasparams/**",
+    "**/roomsystem/globalgasparams.*",
     "**/scitemmanufacturer/**",
     "**/sglobalsalvagerepairbeamparams/**",
     "**/ssolarsystem/**",
