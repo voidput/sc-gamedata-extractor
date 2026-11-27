@@ -21,8 +21,9 @@
 //! `extinguishers[]` the hand extinguishers with their magazine.
 //!
 //! From `docs/datacore/item-resource-network.md`: items carry `misfireParams` (the whole
-//! misfire chain, beside the fire-only `misfire`), `overheatEnabled`, and in `temperature`
-//! the `coolingForm` and `heatGenByState`; explosions carry their physics radii, pressure,
+//! misfire chain, beside the fire-only `misfire`), `overheatEnabled`, `cooling` (the cooling
+//! law's form, either form) and `heatGenByState`, both beside `temperature`, which stays the
+//! rate-form view MCsim reads; explosions carry their physics radii, pressure,
 //! friendly-fire and hit type, and a death explosion its owner's delay; `deathGas` is the gas
 //! released on death. `network` holds `ItemResourceNetworkGlobal`, and `thrusterDefaults` the
 //! thruster temperature blocks (thrusters have no fire path, so they are never items).
@@ -289,12 +290,16 @@ pub struct Temperature {
     pub heat_gen: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub min_cooling_temperature: Option<f64>,
-    /// `coolingEqualizationParams._Type_`: `rateAtDifference` or `multiplier`.
+}
+
+/// `EntityTemperature.coolingEqualizationParams` of an item, either form.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Cooling {
+    /// `_Type_`: `rateAtDifference` or `multiplier` (an unknown struct keeps its type).
+    pub form: String,
+    /// `coolingEqualizationMultiplier`, multiplier form only.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub cooling_form: Option<String>,
-    /// Every `stateHeatGenerationValues[]` entry, in record order.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub heat_gen_by_state: Vec<HeatGen>,
+    pub multiplier: Option<f64>,
 }
 
 /// One `EntityTemperatureResourceHeatGeneration`: heat made in a resource state.
@@ -546,6 +551,13 @@ pub struct FireItem {
     /// Gas released into the room on death.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub death_gas: Option<Vec<DeathGas>>,
+    /// The cooling law's form, for every item with a temperature block (`temperature` only
+    /// exists for the rate form).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cooling: Option<Cooling>,
+    /// Every `stateHeatGenerationValues[]` entry, in record order, either cooling form.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub heat_gen_by_state: Vec<HeatGen>,
 }
 
 /// The air a room class starts with.
@@ -919,8 +931,6 @@ fn temperature_of(record: &GameRecord) -> (Option<Overheat>, Option<Range>, Opti
                 temperature_difference: diff,
                 heat_gen: round_to(heat, 1e4),
                 min_cooling_temperature: num(at_opt(res, "minCoolingTemperature")),
-                cooling_form: cooling_form(t),
-                heat_gen_by_state: heat_gen_by_state(record, t),
             })
         }
         _ => None,
@@ -939,6 +949,29 @@ fn cooling_form(t: &Value) -> Option<String> {
         }
         .to_string(),
     )
+}
+
+/// A record's `PhysType.temperature` block, when it is an object.
+fn temperature_block(record: &GameRecord) -> Option<&Value> {
+    let comp = component(record, "SEntityPhysicsControllerParams");
+    at_c(comp, "PhysType.temperature").filter(|t| t.is_object())
+}
+
+/// `cooling`: the form of the cooling law and, for the multiplier form, its multiplier.
+fn cooling_of(record: &GameRecord) -> Option<Cooling> {
+    let t = temperature_block(record)?;
+    Some(Cooling {
+        form: cooling_form(t)?,
+        multiplier: num(at(
+            t,
+            "coolingEqualizationParams.coolingEqualizationMultiplier",
+        )),
+    })
+}
+
+/// Item-level `heatGenByState`, whatever the cooling form.
+fn item_heat_gen(record: &GameRecord) -> Vec<HeatGen> {
+    temperature_block(record).map_or_else(Vec::new, |t| heat_gen_by_state(record, t))
 }
 
 /// `ItemResourceComponentParams.states[]` names by `_Pointer_`.
@@ -1154,8 +1187,7 @@ pub fn parse_network(record: &GameRecord) -> Network {
 
 /// A thruster's temperature block as one comparable set (count 1).
 fn thermal_set(record: &GameRecord) -> Option<ThermalSet> {
-    let comp = component(record, "SEntityPhysicsControllerParams");
-    let t = at_c(comp, "PhysType.temperature").filter(|t| t.is_object())?;
+    let t = temperature_block(record)?;
     let res = at(t, "itemResourceParams");
     let flag = |v: Option<&Value>| v.map(|v| js_truthy(Some(v)));
     let overheat = Overheat {
@@ -1188,25 +1220,60 @@ fn thermal_set(record: &GameRecord) -> Option<ThermalSet> {
     })
 }
 
-/// `thrusterDefaults`: the distinct temperature blocks of the ship thrusters, with counts.
-fn thruster_defaults<'a>(records: impl Iterator<Item = &'a GameRecord>) -> Option<ThrusterDefaults> {
-    let mut sets: Vec<ThermalSet> = Vec::new();
-    for set in records
-        .filter(|r| component(r, "SCItemThrusterParams").is_some())
-        .filter_map(thermal_set)
+/// The whole raw temperature block as a comparable string: `_Pointer_` keys dropped, each
+/// heat entry's `state` pointer replaced by the state's name, any other pointer reduced to a
+/// marker. Two thrusters share a set only when every field of the block matches, published
+/// or not.
+fn thermal_key(record: &GameRecord, t: &Value) -> String {
+    fn strip(v: &Value) -> Value {
+        match v {
+            Value::Object(m) => Value::Object(
+                m.iter()
+                    .filter(|(k, _)| k.as_str() != "_Pointer_")
+                    .map(|(k, v)| (k.clone(), strip(v)))
+                    .collect(),
+            ),
+            Value::Array(a) => Value::Array(a.iter().map(strip).collect()),
+            Value::String(s) if s.starts_with("_PointsTo_:") => Value::String("_PointsTo_".into()),
+            other => other.clone(),
+        }
+    }
+    let names = state_names(record);
+    let mut block = strip(t);
+    if let Some(list) = block
+        .pointer_mut("/itemResourceParams/stateHeatGenerationValues")
+        .and_then(Value::as_array_mut)
     {
-        match sets
-            .iter_mut()
-            .find(|s| ThermalSet { count: 1, ..(*s).clone() } == set)
-        {
-            Some(s) => s.count += 1,
-            None => sets.push(set),
+        let raw = as_list(at(t, "itemResourceParams.stateHeatGenerationValues"));
+        for (entry, src) in list.iter_mut().zip(raw) {
+            if let Some(m) = entry.as_object_mut() {
+                let name = names.get(&ptr(src.get("state"))).cloned();
+                m.insert("state".into(), name.map_or(Value::Null, Value::String));
+            }
+        }
+    }
+    block.to_string()
+}
+
+/// `thrusterDefaults`: the distinct temperature blocks of the ship thrusters, with counts.
+/// Grouped on the whole raw block (`thermal_key`); most common first, ties in key order.
+fn thruster_defaults<'a>(records: impl Iterator<Item = &'a GameRecord>) -> Option<ThrusterDefaults> {
+    let mut sets: Vec<(String, ThermalSet)> = Vec::new();
+    for record in records.filter(|r| component(r, "SCItemThrusterParams").is_some()) {
+        let (Some(t), Some(set)) = (temperature_block(record), thermal_set(record)) else {
+            continue;
+        };
+        let key = thermal_key(record, t);
+        match sets.iter_mut().find(|(k, _)| *k == key) {
+            Some((_, s)) => s.count += 1,
+            None => sets.push((key, set)),
         }
     }
     if sets.is_empty() {
         return None;
     }
-    sets.sort_by_key(|s| std::cmp::Reverse(s.count));
+    sets.sort_by(|(ka, a), (kb, b)| b.count.cmp(&a.count).then_with(|| ka.cmp(kb)));
+    let sets: Vec<ThermalSet> = sets.into_iter().map(|(_, s)| s).collect();
     Some(ThrusterDefaults {
         thrusters: sets.iter().map(|s| s.count).sum(),
         sets,
@@ -1334,6 +1401,8 @@ pub fn parse_fire_item(record: &GameRecord, localization: &Localization) -> Opti
         overheat_enabled: overheat_enabled_of(record),
         misfire_params,
         death_gas: None,
+        cooling: cooling_of(record),
+        heat_gen_by_state: item_heat_gen(record),
     })
 }
 
@@ -2027,11 +2096,43 @@ mod tests {
         assert_eq!(it["overheatEnabled"], json!(false));
         assert!(it.get("overheat").is_none());
         assert_eq!(it["temperature"]["heatGen"], json!(0.7));
-        assert_eq!(it["temperature"]["coolingForm"], json!("rateAtDifference"));
+        // `temperature` keeps its published keys; form and per-state heat sit beside it.
         assert_eq!(
-            it["temperature"]["heatGenByState"],
+            it["temperature"],
+            json!({"enabled": true, "coolingEqualizationRate": 3.75,
+                "temperatureDifference": 400.0, "heatGen": 0.7})
+        );
+        assert_eq!(it["cooling"], json!({"form": "rateAtDifference"}));
+        assert_eq!(
+            it["heatGenByState"],
             json!([{"state": "Online", "resource": "Power", "value": 0.55},
                 {"state": "Travelling", "resource": "Fuel", "value": 0.7}])
+        );
+    }
+
+    #[test]
+    fn multiplier_form_item_gets_cooling_and_heat_without_temperature() {
+        let drive = rec(
+            "EntityClassDefinition",
+            "JDRV_Heat",
+            json!({"Components": [
+                {"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": "JumpDrive"}},
+                {"_Type_": "EntityComponentFireIgniter", "strength": 1},
+                {"_Type_": "ItemResourceComponentParams", "states": [{"_Pointer_": "ptr:2", "name": "Idle"}]},
+                {"_Type_": "SEntityPhysicsControllerParams", "PhysType": {"temperature": {
+                    "enable": false,
+                    "coolingEqualizationParams": {"_Type_": "CoolingEqualizationMultiplier",
+                        "coolingEqualizationMultiplier": 1},
+                    "itemResourceParams": {"stateHeatGenerationValues": [
+                        {"state": "_PointsTo_:ptr:2", "resource": "Power", "baselineTemperatureChange": 0}]}}}}]}),
+        );
+        let body = parse(vec![drive]);
+        let it = &body["items"][0];
+        assert!(it.get("temperature").is_none());
+        assert_eq!(it["cooling"], json!({"form": "multiplier", "multiplier": 1.0}));
+        assert_eq!(
+            it["heatGenByState"],
+            json!([{"state": "Idle", "resource": "Power", "value": 0.0}])
         );
     }
 
@@ -2140,5 +2241,52 @@ mod tests {
         );
         // Thrusters have no fire path, so none is an item.
         assert_eq!(body["items"], json!([]));
+    }
+
+    #[test]
+    fn thruster_sets_split_on_unpublished_fields_and_ties_are_ordered() {
+        let thruster = |short: &str, initial: f64, multiplier: f64| {
+            rec(
+                "EntityClassDefinition",
+                short,
+                json!({"Components": [
+                    {"_Type_": "SCItemThrusterParams", "thrustCapacity": 1},
+                    {"_Type_": "ItemResourceComponentParams", "states": [{"_Pointer_": format!("ptr:{short}"), "name": "Online"}]},
+                    {"_Type_": "SEntityPhysicsControllerParams", "PhysType": {"temperature": {
+                        "enable": true, "initialTemperature": initial,
+                        "coolingEqualizationParams": {"_Type_": "CoolingEqualizationMultiplier",
+                            "coolingEqualizationMultiplier": multiplier},
+                        "itemResourceParams": {"stateHeatGenerationValues": [
+                            {"state": format!("_PointsTo_:ptr:{short}"), "resource": "Fuel",
+                                "baselineTemperatureChange": 1}]}}}}]}),
+            )
+        };
+        let order = |first: &str, second: &str| {
+            let pick = |s: &str| match s {
+                "A" => thruster("THR_A", -1.0, 3.0),
+                _ => thruster("THR_B", -1.0, 2.0),
+            };
+            parse(vec![
+                pick(first),
+                pick(second),
+                thruster("THR_C", -1.0, 1.0),
+                thruster("THR_D", -1.0, 1.0),
+                thruster("THR_E", 5.0, 1.0),
+            ])
+        };
+        let body = order("A", "B");
+        let sets = body["thrusterDefaults"]["sets"].as_array().unwrap();
+        let view: Vec<_> = sets
+            .iter()
+            .map(|s| (s["count"].clone(), s["coolingEqualizationMultiplier"].clone()))
+            .collect();
+        // C and D differ only in their state pointers, which resolve to the same name: one
+        // set. E differs from them only in the unpublished `initialTemperature`: its own set.
+        assert_eq!(view.len(), 4);
+        assert_eq!(view[0], (json!(2), json!(1.0)));
+        assert_eq!(view.iter().filter(|v| v.1 == json!(1.0)).count(), 2);
+        // The sets of count 1 come in key order, not record order.
+        assert_eq!(body["thrusterDefaults"], order("B", "A")["thrusterDefaults"]);
+        assert_eq!(body["thrusterDefaults"]["thrusters"], json!(5));
     }
 }

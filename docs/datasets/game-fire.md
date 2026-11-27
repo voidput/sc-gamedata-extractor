@@ -88,8 +88,10 @@ Per-damage-type maps use the six keys `physical`, `energy`, `distortion`, `therm
 | `temperatureEnabled` | bool? | `EntityTemperature.enable`: whether the item tracks its own temperature. False on coolers, jump drives and tanks | | fire.rs `fire_flags` |
 | `ignite[].offset` | number[3]? | Where on the item the fire starts; only when not the origin | never set on LIVE or PTU | `FireHazardIgniteEvent.offset` |
 | `temperature` | object? | Cooling law: `enabled`, `coolingEqualizationRate`, `temperatureDifference`, `heatGen`, `minCoolingTemperature`. Present only when the record uses the rate form of cooling (`CoolingEqualizationRateAtTemperatureDifference`) | 409 items; `heatGen` 0 – 12.5 | fire.rs `temperature_of` |
-| `temperature.coolingForm` | string? | `coolingEqualizationParams._Type_` as `rateAtDifference` or `multiplier` (an unknown struct keeps its type name). Since `temperature` exists only for the rate form, every row reads `rateAtDifference`; the multiplier form appears in `thrusterDefaults` | `rateAtDifference` on 409 | `temperature.coolingEqualizationParams._Type_` |
-| `temperature.heatGenByState[]` | array? | Every `stateHeatGenerationValues[]` entry: `state` (name of the `ItemResourceState` the entry points at), `resource` (the resource the heat is tied to), `value` (`baselineTemperatureChange`). `heatGen` stays the maximum of `value`. Absent when the record has no entries (coolers) | 325 items, 388 entries: `Online`/`Power` 325, `Travelling`/`Power` 63 (quantum drives); value 0 – 12.5 | `itemResourceParams.stateHeatGenerationValues[]`, state joined to `ItemResourceComponentParams.states[]` by `_Pointer_` |
+| `cooling` | object? | The cooling law's form, on every item with a temperature block, whichever form it uses. It sits beside `temperature`, not in it, because `temperature` keeps its meaning (rate form only, which MCsim reads unguarded) | 526 items on LIVE, 539 on PTU | `temperature.coolingEqualizationParams` (fire.rs `cooling_of`) |
+| `cooling.form` | string | `coolingEqualizationParams._Type_` as `rateAtDifference` (`CoolingEqualizationRateAtTemperatureDifference`) or `multiplier` (`CoolingEqualizationMultiplier`); an unknown struct keeps its type name. Every row with `temperature` reads `rateAtDifference`; every row without it reads `multiplier` | `rateAtDifference` 409; `multiplier` 117 (Missile 67, ExternalFuelTank 31, JumpDrive 12, Bomb 3, FuelTank 2, SpaceMine 2). PTU: 409 and 130 (Missile 80) | `coolingEqualizationParams._Type_` |
+| `cooling.multiplier` | number? | `coolingEqualizationMultiplier`, multiplier form only: the multiplier on a base cooling rate that is not in the DataCore (inference from the name) | 1 on all 117 | `coolingEqualizationParams.coolingEqualizationMultiplier` |
+| `heatGenByState[]` | array? | Every `stateHeatGenerationValues[]` entry, either cooling form: `state` (name of the `ItemResourceState` the entry points at), `resource` (the resource the heat is tied to), `value` (`baselineTemperatureChange`). `temperature.heatGen` stays the maximum of `value` on rate-form rows. Absent when the record has no entries (coolers, missiles, bombs, mines, tanks) | 337 items, 400 entries: `Online`/`Power` 325, `Travelling`/`Power` 63 (quantum drives), `Idle`/`Power` 12 (jump drives, value 0); value 0 – 12.5. Same on PTU | `temperature.itemResourceParams.stateHeatGenerationValues[]`, state joined to `ItemResourceComponentParams.states[]` by `_Pointer_` |
 | `overheatEnabled` | bool? | `itemResourceParams.enableOverheat` as an explicit boolean, wherever the temperature block has it. `overheat` is still present only when this is true | 526 items: true on Radar 79, Shield 73, QuantumDrive 63, JumpDrive 12, LifeSupportGenerator 12, Battery 6, GravityGenerator 3; false on PowerPlant 89, Cooler 84, Missile 67, ExternalFuelTank 31, Bomb 3, FuelTank 2, SpaceMine 2 | `temperature.itemResourceParams.enableOverheat` |
 | `misfireParams` | object? | The whole misfire chain of every listed item whose `EntityComponentMisfireParams` has a condition, level or effect, fire effect or not. `misfire` keeps its fire-only meaning | 418 items: PowerPlant 89, Cooler 84, Radar 79, Shield 73, QuantumDrive 63, JumpDrive 12, LifeSupportGenerator 12, Battery 6 | `EntityComponentMisfireParams` (fire.rs `misfire_params_of`) |
 | `misfireParams.window` | `{min, max}` | `minWindowLength` / `maxWindowLength` | 15 – 120, or 45 – 600 on shields | |
@@ -149,25 +151,25 @@ Ammo whose `BulletProjectileParams.ignitionChanceOverride` is not −1: `{record
 | `misfireRepairGracePeriod` | number? | Seconds after a repair during which no misfire starts (inference from the name) | 1.5 | 1.5 | `misfireRepairGracePeriod` |
 | `powerModifiers[]` | number[] | `powerParams.modifiers[].additiveModifier` in order; which quantity they add to is not established | 0, 1, 2, 3, 4 | same | `powerParams.modifiers[]` |
 | `defaultPowerDistribution` | object? | `poolsFillMin`, `coolerMin`, `poolsProportion`, `poolDefaultWeapons`, `poolDefaultEngines`, `poolDefaultShields` | true, 0.5 × 5 | true, 0.2 × 5 | `defaultPowerDistributionParams.powerDist*` / `poolDefault*` |
-| `resources[]` | array | One per `networkResources[]` entry: `index` (position, the engine's resource order), `nameKey` (`name` without `@`), `containerResources[]` (`ResourceType` short names), `isShared`, `affectsItemFunctionality`, `itemMustBeOnline` | 10 entries; Power is the only one with `isShared` false; Coolant the only one with `affectsItemFunctionality` and `itemMustBeOnline` false; Fuel holds `PlasmaFuel` | Fuel holds `HydrogenFuel` | `networkResources[]` |
+| `resources[]` | array | One per `networkResources[]` entry: `index` (position in the array; that it is the engine's resource order is an inference, no field ties position to an enum), `nameKey` (`name` without `@`), `containerResources[]` (`ResourceType` short names), `isShared`, `affectsItemFunctionality`, `itemMustBeOnline` | 10 entries; Power is the only one with `isShared` false; Coolant the only one with `affectsItemFunctionality` and `itemMustBeOnline` false; Fuel holds `PlasmaFuel` | Fuel holds `HydrogenFuel` | `networkResources[]` |
 
 ### `thrusterDefaults`
 
-Thrusters have no fire path and so are never `items[]`. Their temperature blocks are published here once instead of per row: `thrusters` is the number of ship records with `SCItemThrusterParams` and a temperature block, and `sets[]` lists each distinct block with `count`, most common first. A patch that tunes one thruster then shows as a second set.
+Thrusters have no fire path and so are never `items[]`. Their temperature blocks are published here once instead of per row: `thrusters` is the number of ship records with `SCItemThrusterParams` and a temperature block, and `sets[]` lists each distinct block with `count`, most common first, sets of equal count in the order of their grouping key. Blocks are grouped on the whole raw temperature block (`_Pointer_` keys dropped, each heat entry's state pointer replaced by the state's name), not on the published fields only, so a patch that changes any field of one thruster's block, published or not, shows as a second set. A set publishes the fields below; a split on an unpublished field (for example `initialTemperature`, `internalTemperatureGeneration`, `signatureParams.temperatureToIR`) shows as two sets whose published fields are equal.
 
 | Field | Type | Meaning | LIVE | PTU | Source (`SEntityPhysicsControllerParams.PhysType.temperature.`) |
 |---|---|---|---|---|---|
 | `thrusters` | number | Thruster records counted | 1485 | 1485 | |
 | `sets[].count` | number | Records with this block | one set, 1485 | one set, 1485 | |
 | `sets[].enabled` | bool? | `enable` | true | true | `enable` |
-| `sets[].coolingForm` | string? | As `temperature.coolingForm` | `multiplier` | `multiplier` | `coolingEqualizationParams._Type_` |
+| `sets[].coolingForm` | string? | As `cooling.form` | `multiplier` | `multiplier` | `coolingEqualizationParams._Type_` |
 | `sets[].coolingEqualizationMultiplier` | number? | The multiplier on a base cooling rate that is not in the DataCore | 1 | 1 | `coolingEqualizationParams.coolingEqualizationMultiplier` |
 | `sets[].coolingEqualizationRate`, `.temperatureDifference` | number? | Rate form only | absent | absent | `coolingEqualizationParams.*` |
 | `sets[].minCoolingTemperature` | number? | | 300 | 300 | `itemResourceParams.minCoolingTemperature` |
 | `sets[].overheatEnabled` | bool? | | true | true | `itemResourceParams.enableOverheat` |
 | `sets[].overheat` | object? | `warning`, `at`, `recovery` as the record holds them | 370, 525, 350 | same | `itemResourceParams.overheat*Temperature` |
 | `sets[].misfireTemperature` | `{min, max}`? | | 370 – 525 | same | `misfireTemperatureRange` |
-| `sets[].heatGenByState[]` | array | As `temperature.heatGenByState` | `Online` / `Fuel` / 1 | same | `itemResourceParams.stateHeatGenerationValues[]` |
+| `sets[].heatGenByState[]` | array | As item `heatGenByState` | `Online` / `Fuel` / 1 | same | `itemResourceParams.stateHeatGenerationValues[]` |
 | `sets[].fireHazard` | bool? | | false | false | `fireHazard.enable` |
 | `sets[].irSignatureEnabled` | bool? | Whether temperature makes IR signature | false | false | `signatureParams.enable` |
 | `sets[].useParentRoomOccupant` | bool? | Use the parent's room for ambient conditions (inference from the name) | false | **true** | `useParentRoomOccupant` |
@@ -212,9 +214,10 @@ No `Estimate` fields, no `_assumptions`, no curated sources. Values the domain c
 - `misfire.fireByLevel`: a weight share, Σ weight of picks naming the fire effect ÷ Σ all weights, per level (fire.rs:351).
 - `temperature.heatGen`: the largest `stateHeatGenerationValues[].baselineTemperatureChange` across states (one per state, e.g. a quantum drive's Online and Travelling; the code assumes only one is active, fire.rs:409).
 - Explosion damage maps drop zero entries; `damageMultipliers` keeps all six.
-- `temperature.heatGenByState[].state`: the state pointer resolved to the state's `name` through `ItemResourceComponentParams.states[]._Pointer_`.
+- `heatGenByState[].state`: the state pointer resolved to the state's `name` through `ItemResourceComponentParams.states[]._Pointer_`.
 - `misfireParams.levelCount` counts `misfireLevels[]`; `misfireParams.effects[].referenced` is true when any level pick or trigger condition's `misfireArray` points at the effect's `_Pointer_`; condition and pick `effects[]` resolve pointers to struct types.
-- `thrusterDefaults.sets[]`: thruster temperature blocks grouped by equality of every published field, with counts.
+- `thrusterDefaults.sets[]`: thruster temperature blocks grouped by equality of the whole raw block (pointers dropped, state pointers resolved to names), with counts; ties ordered by the block's canonical JSON.
+- `cooling.form`: the struct type shortened to `rateAtDifference` or `multiplier`.
 
 ## Redaction
 
@@ -266,7 +269,7 @@ Per item:
 - **Placeholder names.** 61 of 526 items are `isTemplate` (the three gravity generators, `GRGN_S00/S01/S03_Template`, are all templates) (e.g. `MISC_FuelRefinery_L`, `BATT_AMRS_S00_FortCell`); MCsim falls back to its own `pretty()` names. game-ship-components or the string table may hold nothing better either.
 - **Only "Destroyed" ignites.** Every LIVE `ignite[]` entry is on the `Destroyed` state. The parser reads any state, so this reflects the records.
 - **Manufacturer missing** on 55 items, most of them placeholder-named templates.
-- **Multiplier-form heat rows.** `temperature` (and so `coolingForm` and `heatGenByState`) exists only for the rate form of cooling, because MCsim reads `temperature.coolingEqualizationRate` unconditionally. The 12 jump drives carry heat entries (`Idle` → Power, 0.0) with the multiplier form and temperature off; those entries are in no row. Missiles, bombs, mines and tanks use the multiplier form and have no heat entries.
+- **Multiplier-form rows have no `temperature`.** `temperature` exists only for the rate form of cooling, because MCsim reads `temperature.coolingEqualizationRate` unconditionally. The multiplier-form items (missiles, bombs, mines, tanks, jump drives) carry their form in `cooling` and the jump drives' heat entries (`Idle` → Power, 0.0) in `heatGenByState`; the multiplier form has no rate or temperature difference to publish.
 - **Empty misfire shells.** 17 ship records carry an `EntityComponentMisfireParams` with no condition, level or effect (15 relays, `Fuse_subItem_standard`, `ARGO_ATLS_Battery`), and the 3 gravity generators carry the same empty shell. They get no `misfireParams`, and the relays and fuse are not listed.
 
 Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md) sections 1–3, [tool-data-sync](../plans/specs/tool-data-sync.md) step 6, [rust-pipeline](../plans/specs/rust-pipeline.md).

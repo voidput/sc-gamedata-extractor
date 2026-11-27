@@ -904,7 +904,7 @@ mod tests {
         assert_eq!(v["power"], json!(2.0));
         assert_eq!(v["powerPriority"], json!(30.0));
         assert_eq!(v["powerMin"], json!(0.5));
-        assert_eq!(v["powerBands"], json!([{"band": "low", "start": 1.0, "modifier": 0.7}]));
+        assert_eq!(v["powerBands"], json!([{"band": "low", "start": 1.0, "modifier": 0.7, "registered": true}]));
         assert_eq!(
             v["states"],
             json!([{"name": "Online",

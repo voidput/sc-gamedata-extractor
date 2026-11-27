@@ -368,27 +368,34 @@ pub fn power_priority(record: &GameRecord) -> Option<f64> {
     num(component(record, "ItemResourceComponentParams").and_then(|r| r.get("defaultPriority")))
 }
 
-/// The headline state's registered `powerRanges` bands: `[{band, start, modifier}]`.
+/// The headline state's `powerRanges` bands: `[{band, start, modifier, registered}]`, every
+/// band the record has. Absent when no band is registered and every modifier is 1 (the
+/// neutral layout most items carry).
 pub fn power_bands(record: &GameRecord) -> Option<Vec<Value>> {
     let ranges = headline_state(record)?.get("powerRanges")?;
+    let mut informative = false;
     let bands: Vec<Value> = ["low", "medium", "high"]
         .iter()
         .filter_map(|band| {
             let r = ranges.get(*band)?;
-            (r.get("registerRange").and_then(Value::as_bool) == Some(true)).then(|| {
-                let mut o = Map::new();
-                o.insert("band".into(), Value::String((*band).to_string()));
-                if let Some(s) = num(r.get("start")) {
-                    o.insert("start".into(), number(s));
-                }
-                if let Some(m) = num(r.get("modifier")) {
-                    o.insert("modifier".into(), number(m));
-                }
-                Value::Object(o)
-            })
+            let registered = r.get("registerRange").and_then(Value::as_bool);
+            let modifier = num(r.get("modifier"));
+            informative |= registered == Some(true) || modifier.is_some_and(|m| m != 1.0);
+            let mut o = Map::new();
+            o.insert("band".into(), Value::String((*band).to_string()));
+            if let Some(s) = num(r.get("start")) {
+                o.insert("start".into(), number(s));
+            }
+            if let Some(m) = modifier {
+                o.insert("modifier".into(), number(m));
+            }
+            if let Some(reg) = registered {
+                o.insert("registered".into(), Value::Bool(reg));
+            }
+            Some(Value::Object(o))
         })
         .collect();
-    (!bands.is_empty()).then_some(bands)
+    (informative && !bands.is_empty()).then_some(bands)
 }
 
 /// `minimumConsumptionFraction` of the headline state's delta that consumes `Power`.
@@ -633,7 +640,24 @@ mod tests {
         assert_eq!(power_min(&r), Some(0.3333333));
         assert_eq!(
             Value::Array(power_bands(&r).unwrap()),
-            json!([{"band": "low", "start": 1.0, "modifier": 0.7}, {"band": "high", "start": 3.0, "modifier": 1.0}])
+            json!([{"band": "low", "start": 1.0, "modifier": 0.7, "registered": true},
+                {"band": "medium", "start": 0.0, "modifier": 1.0, "registered": false},
+                {"band": "high", "start": 3.0, "modifier": 1.0, "registered": true}])
+        );
+        // An unregistered band with a non-neutral modifier keeps the bands; all-neutral drops them.
+        let bands = |ranges: Value| {
+            power_bands(&item(json!([{"_Type_": "ItemResourceComponentParams",
+                "states": [{"name": "Online", "powerRanges": ranges}]}])))
+        };
+        let off = |m: f64| json!({"start": 0, "modifier": m, "registerRange": false});
+        assert_eq!(
+            bands(json!({"low": off(0.7), "medium": off(1.0), "high": off(1.0)}))
+                .map(|b| b[0].clone()),
+            Some(json!({"band": "low", "start": 0.0, "modifier": 0.7, "registered": false}))
+        );
+        assert_eq!(
+            bands(json!({"low": off(1.0), "medium": off(1.0), "high": off(1.0)})),
+            None
         );
         assert_eq!(
             Value::Array(network_states(&r).unwrap()),
