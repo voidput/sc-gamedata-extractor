@@ -73,6 +73,7 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/missionbroker/**",
     "**/missiondata/pu_missionlocality/**",
     "**/missiongiver/**",
+    "**/radarsystem/radarsystemglobalparams*",
     "**/refiningprocess/**",
     "**/reputation/**",
     "**/resourcetypedatabase/**",

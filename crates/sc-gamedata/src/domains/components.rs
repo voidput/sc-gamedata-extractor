@@ -695,6 +695,29 @@ pub fn parse_components(
     by_category
 }
 
+/// Adds `detail.signatureDetectionByType` to each radar: the `signatureDetection` entries
+/// keyed by signature (`ir`, `em`, `cs`, `db`, `rs`, `id`; unnamed slots by index), from
+/// `RadarSystemGlobalParams`. The array is kept as it is.
+fn name_radar_signatures(
+    by_category: &mut [(&'static str, Vec<Component>)],
+    types: &[crate::domains::ordnance::SignatureType],
+) {
+    for (_, list) in by_category.iter_mut().filter(|(c, _)| *c == "radars") {
+        for c in list.iter_mut() {
+            let Some(detail) = c.detail.as_mut() else {
+                continue;
+            };
+            let keyed = detail
+                .get("signatureDetection")
+                .and_then(Value::as_array)
+                .and_then(|a| crate::domains::ordnance::keyed_by_signature(a, types));
+            if let Some(k) = keyed {
+                detail.insert("signatureDetectionByType".into(), Value::Object(k));
+            }
+        }
+    }
+}
+
 impl Domain for Components {
     fn name(&self) -> &'static str {
         "game-ship-components"
@@ -708,7 +731,11 @@ impl Domain for Components {
     }
 
     fn filters(&self) -> &'static [&'static str] {
-        &["**/entities/scitem/ships/**", "**/inventorycontainers/**"]
+        &[
+            "**/entities/scitem/ships/**",
+            "**/inventorycontainers/**",
+            crate::domains::ordnance::RADAR_GLOBAL_FILTER,
+        ]
     }
 
     fn needs_localization(&self) -> bool {
@@ -716,7 +743,9 @@ impl Domain for Components {
     }
 
     fn parse(&self, ctx: &ParseContext<'_>) -> Result<Map<String, Value>, DomainError> {
-        let by_category = parse_components(ctx.records, ctx.localization);
+        let mut by_category = parse_components(ctx.records, ctx.localization);
+        let types = crate::domains::ordnance::signature_types(ctx.records);
+        name_radar_signatures(&mut by_category, &types);
         let mut body = Map::new();
         let mut summary = Map::new();
         for (category, list) in &by_category {
@@ -976,5 +1005,49 @@ mod tests {
             "turret",
         );
         assert!(parse_component(&turret, &localization(), None).is_none());
+    }
+
+    #[test]
+    fn radar_signature_detection_gets_a_twin_keyed_by_signature() {
+        let detection: Vec<Value> = (0..8)
+            .map(|i| json!({"sensitivity": f64::from(i) / 10.0, "piercing": 0.25,
+                "permitPassiveDetection": i < 2, "permitActiveDetection": true}))
+            .collect();
+        let radar = ship_item(
+            "RADR_Test",
+            "SCItemRadarComponentParams",
+            json!({"signatureDetection": detection}),
+            "@item_NameShield",
+        );
+        let names = ["ir", "em", "cs", "db", "rs", "id"]
+            .iter()
+            .map(|k| format!("@hud_scanning_info_{k}_signature"))
+            .chain(["@LOC_EMPTY".to_string(), "@LOC_EMPTY".to_string()])
+            .map(|n| json!({"displayName": n}))
+            .collect::<Vec<_>>();
+        let global = normalize_record(
+            json!({"_RecordName_": "RadarSystemGlobalParams.RadarSystemGlobalParams", "_RecordId_": "g",
+                "_RecordValue_": {"_Type_": "RadarSystemGlobalParams",
+                    "signatureSystemParams": {"signatureTypeParams": names}}}),
+            "libs/foundry/records/radarsystem/radarsystemglobalparams",
+        )
+        .unwrap();
+        let loc = localization();
+        let with = RecordSet::new(vec![radar.clone(), global]);
+        let body = DOMAIN.parse(&ParseContext::new(&with, &loc, &NoFiles)).unwrap();
+        let detail = &body["radars"][0]["detail"];
+        assert_eq!(detail["signatureDetection"].as_array().unwrap().len(), 8);
+        assert_eq!(
+            detail["signatureDetectionByType"]["em"],
+            json!({"sensitivity": 0.1, "piercing": 0.25, "passive": true, "active": true})
+        );
+        assert_eq!(detail["signatureDetectionByType"]["rs"], detail["signatureDetection"][4]);
+        assert_eq!(detail["signatureDetectionByType"]["7"], detail["signatureDetection"][7]);
+        let keys: Vec<&String> = detail["signatureDetectionByType"].as_object().unwrap().keys().collect();
+        assert_eq!(keys, ["ir", "em", "cs", "db", "rs", "id", "6", "7"]);
+        // Without the global record the array stays alone.
+        let without = RecordSet::new(vec![radar]);
+        let body = DOMAIN.parse(&ParseContext::new(&without, &loc, &NoFiles)).unwrap();
+        assert!(body["radars"][0]["detail"].get("signatureDetectionByType").is_none());
     }
 }
