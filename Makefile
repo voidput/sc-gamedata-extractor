@@ -22,6 +22,7 @@
 #   make hook-install [AUTO=1] # launcher post-exit hook: release unpublished builds
 #   make hook-uninstall        # remove the hook (sc-postexit.sh + sc-prelaunch.sh)
 #   make export                # infographic CSV/XLSX from $(OUT) (needs the TS build)
+#   make census                # full DataCore dump of LIVE and PTU + struct census in .tmp/ (docs/datacore)
 #   make test | lint | check   # cargo test + vitest, clippy + eslint, both + build
 #
 # Optional overrides: SC_ROOT, CHANNEL, P4K, EXTRACT_DIR, OUT, DOMAINS, FROM, TO,
@@ -55,7 +56,7 @@ FLAGS := --channel $(CHANNEL) --extract-dir $(EXTRACT_DIR) --out $(OUT) \
 TS_SRC := $(shell find src -name '*.ts' ! -name '*.test.ts') tsconfig.json
 
 .PHONY: gamedata all live ptu hotfix extract parse build build-ts install test lint \
-	check changes notes obtain where shop find export publish publish-dry republish builds clean help p4k starbreaker \
+	check changes notes obtain where shop find export census publish publish-dry republish builds clean help p4k starbreaker \
 	release-live release-ptu release-check hook-install hook-uninstall
 
 gamedata: all
@@ -181,6 +182,18 @@ hook-uninstall:
 
 # Rebuild the StarBreaker CLI from the local checkout. The pipeline no longer
 # needs it (the binary links the StarBreaker crates); it is for ad-hoc use.
+# Full DataCore dump and struct census for both channels, for docs/datacore/.
+# Needs StarBreaker (make starbreaker). Everything lands in .tmp/ (ignored).
+census:
+	@test -x "$(STARBREAKER)" || { echo "no starbreaker binary: make starbreaker, or pass STARBREAKER=<path>"; exit 1; }
+	@mkdir -p .tmp/dcb-profile
+	@for ch in LIVE PTU; do \
+		lc=$$(echo $$ch | tr A-Z a-z); p4k="$(SC_ROOT)/$$ch/Data.p4k"; \
+		test -f "$$p4k" || { echo "skip $$ch: no $$p4k"; continue; }; \
+		rm -rf .tmp/dcb-$$lc && "$(STARBREAKER)" dcb extract --p4k "$$p4k" -o .tmp/dcb-$$lc --format json && \
+		uv run python scripts/dcb_census.py build .tmp/dcb-$$lc .tmp/dcb-profile/$$lc.json || exit 1; \
+	done
+
 starbreaker:
 	cargo build --release --manifest-path $(STARBREAKER_SRC)/Cargo.toml -p starbreaker
 

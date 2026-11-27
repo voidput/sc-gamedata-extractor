@@ -60,6 +60,8 @@ Top-level keys: `_source`, `_extracted`, `_build`, (published: `_redacted`), `ve
 
 ### `loadout`
 
+**Ports (`ports[]`, since the DataCore pass).** Every loadout entry (each list item, and `armor`) carries `ports`: one `{name, flags?}` per item port the entry stands for, in loadout order, so `ports.length` equals `count` (1 when `count` is absent). `name` is the loadout entry's `itemPortName`. `flags` are the whitespace-separated words of the port's flags string, as written (a leading `$` is kept: `$editable`, `$uneditable`), empty when the port has none, and absent when no port definition was found. The port definition is looked up on the parent item's record for a nested entry (`SItemPortDef.Flags`, e.g. a jump drive on its quantum drive), else on the vehicle entity's `SItemPortContainerComponentParams.Ports`, else in the vehicle's XML definition (`<Part class="ItemPort">` → `<ItemPort flags="...">`, with the vehicle's modification applied as game-paints reads it; `record_port_flags`, `xml_port_flags`). Names are matched without regard to case. LIVE: 34,740 ports, 34,499 with flags; the common words are `editable` 17,205, `uneditable` 8,853, `invisible` 7,030, `$editable` 6,151, `selfphys` 1,937. What a flag does in game is not stated by the records: MCsim reads `invisible` as "probably not a physical, targetable part", which is its hypothesis. Example (Idris-P): `radars[0].ports` is `[{"name": "hardpoint_radar", "flags": ["invisible", "editable"]}]`. With `ports` the LIVE extract is 6,723,832 bytes minified.
+
 List slots hold `{item, name?, size?, count?}` (identical entries collapse with `count`, `count_duplicates` ships.rs:336). `item` is the item record short name.
 
 | Key | Holds | Extra fields | Vehicles with it |

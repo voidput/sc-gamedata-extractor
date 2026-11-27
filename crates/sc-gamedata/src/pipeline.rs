@@ -21,7 +21,9 @@ use serde_json::Value;
 
 /// Every filter of every domain in the `sc-gamedata` registry that produced the golden
 /// dumps (build 4.10.200.58746), i.e. everything its extraction pulled from the DataCore,
-/// plus the filters of domains added since (`game-fire`: `roomsystem/firehazard`; the
+/// plus the filters of domains added since (`game-fire`: `roomsystem/firehazard`, the room
+/// air it joins (`roomsystem/atmospherestatetemplates`, `gascompositiontemplates`,
+/// `gasparams`) and the room classes in `entities/roomsystem`; the
 /// mission joins: `factions/factionreputation`, `missiondata/pu_missionlocality`,
 /// `missiongiver`).
 /// A ported domain's `filters()` must be a subset; a test checks the registry.
@@ -43,6 +45,7 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/entities/groundvehicles/**",
     "**/entities/mineable/**",
     "**/entities/monitoredzone",
+    "**/entities/roomsystem/**",
     "**/entities/scitem/**",
     "**/entities/scitem/carryables/**",
     "**/entities/scitem/carryables/1h/**",
@@ -73,7 +76,10 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/refiningprocess/**",
     "**/reputation/**",
     "**/resourcetypedatabase/**",
+    "**/roomsystem/atmospherestatetemplates/**",
     "**/roomsystem/firehazard/**",
+    "**/roomsystem/gascompositiontemplates/**",
+    "**/roomsystem/gasparams/**",
     "**/scitemmanufacturer/**",
     "**/sglobalsalvagerepairbeamparams/**",
     "**/starmap/**",

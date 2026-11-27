@@ -256,6 +256,9 @@ pub struct VehicleContext<'a> {
     pub states: HashMap<String, Vec<(String, ResourceProfile)>>,
     /// Items `game-fire` lists with a health pool.
     pub fire_parts: HashSet<String>,
+    /// Item ports of each vehicle's XML definition (vehicle lower-case short name, then
+    /// lower-case port name) with their flag words. Empty without the archive files.
+    pub xml_ports: HashMap<String, HashMap<String, Vec<String>>>,
 }
 
 /// `tidyClassifier`: `@vehicle_focus_combat` -> `combat`.
@@ -353,13 +356,48 @@ fn s(x: &str) -> Value {
     Value::String(x.to_string())
 }
 
-/// `countDuplicates`: identical entries (compared without `count`) collapse into one,
-/// whose `count` key is appended at the end, as the JS assignment does.
+/// The words of an item port's flags (`"invisible uneditable"`), as written (a leading
+/// `$` is kept).
+pub fn flag_words(flags: Option<&str>) -> Vec<String> {
+    flags
+        .unwrap_or_default()
+        .split_whitespace()
+        .map(str::to_string)
+        .collect()
+}
+
+/// The flag words of the `SItemPortDef` named `port` anywhere in a record (an item's own
+/// ports, or a vehicle entity's), matched without regard to case.
+pub fn record_port_flags(record: &GameRecord, port: &str) -> Option<Vec<String>> {
+    fn find(v: &Value, port: &str) -> Option<Vec<String>> {
+        match v {
+            Value::Object(m) => {
+                if m.get("_Type_").and_then(Value::as_str) == Some("SItemPortDef")
+                    && str_(m.get("Name")).is_some_and(|n| n.eq_ignore_ascii_case(port))
+                {
+                    return Some(flag_words(m.get("Flags").and_then(Value::as_str)));
+                }
+                m.values().find_map(|x| find(x, port))
+            }
+            Value::Array(a) => a.iter().find_map(|x| find(x, port)),
+            _ => None,
+        }
+    }
+    find(
+        &Value::Object(component(record, "SItemPortContainerComponentParams")?.clone()),
+        port,
+    )
+}
+
+/// `countDuplicates`: identical entries (compared without `count` and `ports`) collapse
+/// into one, whose `count` key is appended at the end, as the JS assignment does. The
+/// merged entry's `ports` lists every port it stands for, in loadout order.
 pub fn count_duplicates(items: &[Value]) -> Vec<Value> {
     let identity = |v: &Value| {
         let mut v = v.clone();
         if let Value::Object(m) = &mut v {
             m.shift_remove("count");
+            m.shift_remove("ports");
         }
         serde_json::to_string(&v).unwrap_or_default()
     };
@@ -370,6 +408,12 @@ pub fn count_duplicates(items: &[Value]) -> Vec<Value> {
         match keys.iter().position(|k| *k == id) {
             Some(i) => {
                 if let Value::Object(m) = &mut out[i] {
+                    if let (Some(Value::Array(have)), Some(more)) = (
+                        m.get_mut("ports"),
+                        item.get("ports").and_then(Value::as_array),
+                    ) {
+                        have.extend(more.iter().cloned());
+                    }
                     let n = m.get("count").and_then(Value::as_f64).unwrap_or(1.0) + 1.0;
                     m.insert("count".into(), number(n));
                 }
@@ -634,6 +678,24 @@ pub fn parse_loadout(record: &GameRecord, ctx: &VehicleContext<'_>) -> Resolved 
             .filter(|c| c.is_template.is_none())
             .map(|c| c.name.clone());
         let base_size = comp.and_then(|c| c.size).or_else(|| num(def.get("Size")));
+        // The port this entry sits in: on the parent item's record for a nested entry,
+        // else on the vehicle entity, else in the vehicle's XML definition.
+        let flags = match parent {
+            Some(_) => parent_record.and_then(|pr| record_port_flags(pr, &entry.port)),
+            None => record_port_flags(record, &entry.port).or_else(|| {
+                ctx.xml_ports
+                    .get(&record.short_name.to_lowercase())
+                    .and_then(|ports| ports.get(&entry.port.to_lowercase()))
+                    .cloned()
+            }),
+        };
+        let port = Value::Object(obj(vec![
+            ("name", Some(s(&entry.port))),
+            (
+                "flags",
+                flags.map(|f| Value::Array(f.into_iter().map(Value::String).collect())),
+            ),
+        ]));
         let base = |extra: Vec<(&str, Option<Value>)>| {
             let mut fields = vec![
                 ("item", Some(s(&item_record.short_name))),
@@ -646,6 +708,7 @@ pub fn parse_loadout(record: &GameRecord, ctx: &VehicleContext<'_>) -> Resolved 
                     None => fields.push((k, v)),
                 }
             }
+            fields.push(("ports", Some(Value::Array(vec![port.clone()]))));
             obj(fields)
         };
         let parent_item = parent.map(|p| s(&p.item));
@@ -1097,6 +1160,7 @@ pub fn build_vehicle_context<'a>(
         bombs,
         states,
         fire_parts,
+        xml_ports: HashMap::new(),
     }
 }
 
@@ -1182,13 +1246,31 @@ impl Domain for Ships {
         ]
     }
 
+    /// The vehicle definitions, for the item ports the entity records do not define.
+    fn files(&self) -> &'static [&'static str] {
+        crate::domains::paints::GLOBS
+    }
+
     fn needs_localization(&self) -> bool {
         true
     }
 
     fn parse(&self, ctx: &ParseContext<'_>) -> Result<Map<String, Value>, DomainError> {
         let entities = index_entities(ctx.records);
-        let context = build_vehicle_context(ctx.records, ctx.localization, &entities);
+        let mut context = build_vehicle_context(ctx.records, ctx.localization, &entities);
+        let mut defs = crate::domains::paints::Definitions::new(ctx.files);
+        for r in ctx.records.iter().filter(|r| is_vehicle_path(&r.record_path)) {
+            let params = component(r, "VehicleComponentParams");
+            let attr = |k: &str| params.and_then(|p| str_(p.get(k))).filter(|v| !v.is_empty());
+            if let Some((root, _)) = attr("vehicleDefinition")
+                .and_then(|d| defs.root(d, attr("modification")))
+            {
+                context.xml_ports.insert(
+                    r.short_name.to_lowercase(),
+                    crate::domains::paints::xml_port_flags(&root),
+                );
+            }
+        }
         let mut vehicles: Vec<Vehicle> = ctx
             .records
             .iter()
@@ -1306,6 +1388,77 @@ mod tests {
         )
     }
 
+    /// A loadout with every entry's `ports` removed, for the cases that predate it.
+    fn without_ports(v: &Value) -> Value {
+        match v {
+            Value::Object(m) => Value::Object(
+                m.iter()
+                    .filter(|(k, _)| *k != "ports")
+                    .map(|(k, x)| (k.clone(), without_ports(x)))
+                    .collect(),
+            ),
+            Value::Array(a) => Value::Array(a.iter().map(without_ports).collect()),
+            other => other.clone(),
+        }
+    }
+
+    #[test]
+    fn loadout_entries_carry_their_ports_and_flags() {
+        // Top-level port defined on the vehicle entity, one in the XML only, one nowhere;
+        // a nested port defined on the parent item; duplicates merge their ports.
+        let port = |name: &str, flags: &str| json!({"_Type_": "SItemPortDef", "Name": name, "Flags": flags});
+        let ship = record(
+            "TEST_Ship",
+            "libs/foundry/records/entities/spaceships/test_ship",
+            json!([
+                {"_Type_": "VehicleComponentParams", "vehicleName": "@x"},
+                {"_Type_": "SItemPortContainerComponentParams",
+                    "Ports": [port("hardpoint_power_plant", "uneditable "), port("Hardpoint_QD", "")]},
+                {"_Type_": "SEntityComponentDefaultLoadoutParams", "loadout": {"entries": [
+                    {"itemPortName": "hardpoint_power_plant", "entityClassName": "POWR_T"},
+                    {"itemPortName": "hardpoint_radar", "entityClassName": "RADR_T"},
+                    {"itemPortName": "hardpoint_cooler_a", "entityClassName": "COOL_T"},
+                    {"itemPortName": "hardpoint_cooler_b", "entityClassName": "COOL_T"},
+                    {"itemPortName": "hardpoint_qd", "entityClassName": "QDRV_T", "loadout": {"entries": [
+                        {"itemPortName": "hardpoint_jump_drive", "entityClassName": "JDRV_T"}]}}
+                ]}}
+            ]),
+        );
+        let item = |short: &str, ty: &str, extra: Vec<Value>| {
+            ship_item(short, &short.to_lowercase(), ty, "@x", extra)
+        };
+        let qd = item("QDRV_T", "QuantumDrive", vec![json!({"_Type_": "SItemPortContainerComponentParams",
+            "Ports": [port("hardpoint_jump_drive", "$uneditable invisible")]})]);
+        let set = RecordSet::new(vec![
+            ship.clone(),
+            item("POWR_T", "PowerPlant", vec![]),
+            item("RADR_T", "Radar", vec![]),
+            item("COOL_T", "Cooler", vec![]),
+            qd,
+            item("JDRV_T", "JumpDrive", vec![]),
+        ]);
+        let loc = Localization::new();
+        let entities = index_entities(&set);
+        let mut ctx = build_vehicle_context(&set, &loc, &entities);
+        ctx.xml_ports.insert(
+            "test_ship".into(),
+            HashMap::from([("hardpoint_radar".to_string(), vec!["invisible".to_string(), "editable".to_string()])]),
+        );
+        let l = Value::Object(parse_loadout(&ship, &ctx).loadout.unwrap());
+        assert_eq!(l["powerPlants"][0]["ports"], json!([{"name": "hardpoint_power_plant", "flags": ["uneditable"]}]));
+        assert_eq!(l["radars"][0]["ports"], json!([{"name": "hardpoint_radar", "flags": ["invisible", "editable"]}]));
+        assert_eq!(l["coolers"][0]["count"], json!(2.0));
+        assert_eq!(
+            l["coolers"][0]["ports"],
+            json!([{"name": "hardpoint_cooler_a"}, {"name": "hardpoint_cooler_b"}])
+        );
+        assert_eq!(l["quantumDrives"][0]["ports"], json!([{"name": "hardpoint_qd", "flags": []}]));
+        assert_eq!(
+            l["jumpDrives"][0]["ports"],
+            json!([{"name": "hardpoint_jump_drive", "flags": ["$uneditable", "invisible"]}])
+        );
+    }
+
     fn records() -> RecordSet {
         let ammo = normalize_record(
             json!({"_RecordName_": "AmmoParams.klwe_laserrepeater_s3_ammo", "_RecordId_": "ammo",
@@ -1386,7 +1539,8 @@ mod tests {
             v.cross_section.clone().map(Value::Object),
             Some(json!({"x": 6923, "y": 1731, "z": 8654}))
         );
-        let l = Value::Object(v.loadout.clone().unwrap());
+        let with_ports = Value::Object(v.loadout.clone().unwrap());
+        let l = without_ports(&with_ports);
         assert_eq!(
             l["powerPlants"],
             json!([{"item": "POWR_AEGS_S01_Regulus_SCItem", "name": "Regulus", "size": 1.0}])
@@ -1523,7 +1677,8 @@ mod tests {
         let entities = index_entities(&set);
         let ctx = build_vehicle_context(&set, &loc, &entities);
         let v = parse_vehicle(&hyun(), &loc, Some(&ctx)).unwrap();
-        let l = Value::Object(v.loadout.clone().unwrap());
+        let with_ports = Value::Object(v.loadout.clone().unwrap());
+        let l = without_ports(&with_ports);
         assert_eq!(
             l["salvageHeads"],
             json!([{"item": "Salvage_Head_Standard", "name": "Baler Salvage Head", "size": 1.0,

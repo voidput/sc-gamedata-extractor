@@ -24,6 +24,19 @@ Plain-markdown index. Obsidian index: [Home.md](Home.md).
 - [Consumer datasets](plans/specs/consumer-datasets.md) — dataset asks from snares/MCsim/Bindscape/sc-telemetry: game-fire gaps, game-ordnance, ship capabilities (active)
 - [Cross-dataset derivations](plans/specs/cross-dataset-derivations.md) — joins over published datasets: reverse links, missions × reputation/starmap, tag index, resource chain, per-ship totals (active)
 
+## DataCore
+
+The raw game records, documented per system. Datasets are built from these.
+
+- [The data file: DataCore record map](datacore/README.md) — every record folder on LIVE and PTU, which dataset reads it, how the notes are made
+- [Fire in the game records](datacore/fire.md) — fire rules, what ignites, what burns, extinguishing, and what game-fire still leaves in the records
+- [Item resource network](datacore/item-resource-network.md) — power, coolant and heat, fuel, life support, misfires and wear
+- [Damage and health](datacore/damage-health.md) — damage types, resistances, armour, penetration, shields, explosions
+- [Ordnance and sensors](datacore/ordnance-sensors.md) — missiles, bombs, mines, countermeasures, radar, signatures, lock
+- [Quantum and flight](datacore/quantum-flight.md) — quantum drives, interdiction, jump points, thrusters, IFCS, fuel
+- [Rooms and atmosphere](datacore/rooms-atmosphere.md) — rooms, connectors, gases, life support, what the air does to an actor
+- [LIVE vs PTU](datacore/live-vs-ptu.md) — every folder, struct and field that differs between 4.10.201.48085 and 5.0.202.46035
+
 ## Datasets
 
 - [The data pack](datasets/README.md) — what a tag holds, header fields, dependencies, consumer matrix

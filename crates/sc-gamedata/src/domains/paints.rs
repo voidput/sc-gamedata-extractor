@@ -42,7 +42,7 @@ pub static DOMAIN: Paints = Paints;
 pub struct Paints;
 
 /// The vehicle definition XML files and their `Modifications/` patch files.
-const GLOBS: &[&str] = &["**/Scripts/Entities/Vehicles/Implementations/Xml/**"];
+pub(crate) const GLOBS: &[&str] = &["**/Scripts/Entities/Vehicles/Implementations/Xml/**"];
 
 /// The compatibility rule [`fits`] implements, as written to `_assumptions`.
 pub const RULE: &str = "Compatibility rule: a paint fits a vehicle when the vehicle has a paint item port (an item port whose Types list Paints) and (1) the paint's AttachDef.Type is a type the port lists, and its SubType is among that type's subtypes when the port names any; (2) when the port gives minSize/maxSize, the paint's AttachDef.Size lies within them; (3) every tag in the port's required tags (vehicle XML ItemPort requiredTags, entity SItemPortDef RequiredPortTags) is in the paint's AttachDef.Tags; and (4) every tag in the paint's AttachDef.RequiredTags is in the port's own tags (XML portTags, entity PortTags) or the vehicle's AttachDef.Tags. Tags are the whitespace-separated words of those strings, compared without regard to case; a word starting with @ is kept as written and matches only the same word.";
@@ -257,6 +257,40 @@ pub fn xml_paint_ports(root: &XmlNode) -> Vec<PaintPort> {
     out
 }
 
+/// Every item port of a (modified) definition, by lower-case part name, with the words of
+/// its `flags` attribute: `<Part class="ItemPort">` holding an `<ItemPort>`. Parts marked
+/// `skipPart="1"` are left out, as in [`xml_paint_ports`].
+pub fn xml_port_flags(root: &XmlNode) -> HashMap<String, Vec<String>> {
+    fn walk(node: &XmlNode, out: &mut HashMap<String, Vec<String>>) {
+        if node.tag == "Modifications" {
+            return;
+        }
+        if node.tag == "Part" {
+            if node.attr("skipPart") == Some("1") {
+                return;
+            }
+            if let (Some(name), Some(port)) = (
+                node.attr("name").filter(|n| !n.is_empty()),
+                node.children.iter().find(|c| c.tag == "ItemPort"),
+            ) {
+                let flags = port
+                    .attr("flags")
+                    .unwrap_or_default()
+                    .split_whitespace()
+                    .map(str::to_string)
+                    .collect();
+                out.entry(name.to_lowercase()).or_insert(flags);
+            }
+        }
+        for c in &node.children {
+            walk(c, out);
+        }
+    }
+    let mut out = HashMap::new();
+    walk(root, &mut out);
+    out
+}
+
 /// Archive name as a lookup key: lower case, `/`, no leading `data/`.
 fn file_key(name: &str) -> String {
     let n = name.replace('\\', "/").to_ascii_lowercase();
@@ -273,14 +307,14 @@ struct XmlRead {
 }
 
 /// The vehicle definitions, read once each.
-struct Definitions<'a> {
+pub(crate) struct Definitions<'a> {
     files: &'a dyn FileSource,
     names: HashMap<String, &'a str>,
     cache: HashMap<String, Option<XmlNode>>,
 }
 
 impl<'a> Definitions<'a> {
-    fn new(files: &'a dyn FileSource) -> Self {
+    pub(crate) fn new(files: &'a dyn FileSource) -> Self {
         let names = files_matching(files, GLOBS)
             .into_iter()
             .map(|n| (file_key(n), n))
@@ -305,14 +339,15 @@ impl<'a> Definitions<'a> {
         tree
     }
 
-    fn ports(&mut self, definition: &str, modification: Option<&str>) -> XmlRead {
+    /// A vehicle's definition with its modification applied, and whether the modification
+    /// named a patch file the archive does not have. `None` when the file is missing.
+    pub(crate) fn root(
+        &mut self,
+        definition: &str,
+        modification: Option<&str>,
+    ) -> Option<(XmlNode, bool)> {
         let key = file_key(definition);
-        let Some(mut root) = self.load(&key) else {
-            return XmlRead {
-                missing_file: true,
-                ..XmlRead::default()
-            };
-        };
+        let mut root = self.load(&key)?;
         let mut missing_patch = false;
         if let Some(m) = modification.and_then(|name| modification_of(&root, name)) {
             if let Some(patch) = m.attr("patchFile").filter(|p| !p.is_empty()) {
@@ -325,6 +360,16 @@ impl<'a> Definitions<'a> {
             }
             apply_elems(&mut root, &m);
         }
+        Some((root, missing_patch))
+    }
+
+    fn ports(&mut self, definition: &str, modification: Option<&str>) -> XmlRead {
+        let Some((root, missing_patch)) = self.root(definition, modification) else {
+            return XmlRead {
+                missing_file: true,
+                ..XmlRead::default()
+            };
+        };
         XmlRead {
             ports: xml_paint_ports(&root),
             missing_file: false,

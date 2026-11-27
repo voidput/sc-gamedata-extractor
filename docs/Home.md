@@ -24,6 +24,19 @@ Vault index (Obsidian). Plain-link twin: [README.md](README.md).
 - [[consumer-datasets]] — ([open](plans/specs/consumer-datasets.md)) — dataset asks from snares/MCsim/Bindscape/sc-telemetry: game-fire gaps, game-ordnance, ship capabilities (active)
 - [[cross-dataset-derivations]] — ([open](plans/specs/cross-dataset-derivations.md)) — joins over published datasets: reverse links, missions × reputation/starmap, tag index, resource chain, per-ship totals (active)
 
+## DataCore
+
+The raw game records, documented per system. Datasets are built from these.
+
+- [[datacore/README]] — ([open](datacore/README.md)) — every record folder on LIVE and PTU, which dataset reads it, how the notes are made
+- [[fire]] — ([open](datacore/fire.md)) — fire rules, what ignites, what burns, extinguishing, and what game-fire still leaves in the records
+- [[item-resource-network]] — ([open](datacore/item-resource-network.md)) — power, coolant and heat, fuel, life support, misfires and wear
+- [[damage-health]] — ([open](datacore/damage-health.md)) — damage types, resistances, armour, penetration, shields, explosions
+- [[ordnance-sensors]] — ([open](datacore/ordnance-sensors.md)) — missiles, bombs, mines, countermeasures, radar, signatures, lock
+- [[quantum-flight]] — ([open](datacore/quantum-flight.md)) — quantum drives, interdiction, jump points, thrusters, IFCS, fuel
+- [[rooms-atmosphere]] — ([open](datacore/rooms-atmosphere.md)) — rooms, connectors, gases, life support, what the air does to an actor
+- [[live-vs-ptu]] — ([open](datacore/live-vs-ptu.md)) — every folder, struct and field that differs between 4.10.201.48085 and 5.0.202.46035
+
 ## Datasets
 
 - [[datasets/README]] — ([open](datasets/README.md)) — the data pack: what a tag holds, header fields, dependencies, consumer matrix

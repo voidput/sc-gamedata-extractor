@@ -12,6 +12,13 @@
 //! `SHealthComponentParams`, so they carry nothing to list and stay out. Explosives (`Missile`, `Bomb`,
 //! `SpaceMine`) carry `hitExplosion`, the detonation on hit from their missile, bomb or mine
 //! component's `explosionParams`, and are listed when it deals damage.
+//!
+//! Since the DataCore pass (`docs/datacore/fire.md`): every item with an
+//! `EntityComponentFireIgniter` is listed and carries its `igniter` shape; power plants carry
+//! `criticalExplosion` (`SHostExplosionEffect`, the ship exploding); items carry the `fireHazard` and
+//! `temperatureEnabled` flags; `rules` gains the remaining gameplay fields and the smoke
+//! gases; `rooms[]` lists the room classes that can burn with their air, and
+//! `extinguishers[]` the hand extinguishers with their magazine.
 
 use crate::domain::{Domain, DomainError, ParseContext, field};
 use crate::entity::{component, components};
@@ -20,7 +27,7 @@ use crate::helpers_items::item_common::{
 };
 use crate::helpers_items::{locale_compare, number, round_to, truthy};
 use crate::localization::{LocRefs, Localization};
-use crate::records::{GameRecord, at, num, str_};
+use crate::records::{GameRecord, RecordSet, at, num, ref_short_name, str_};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -75,6 +82,10 @@ pub struct DamageToPlayers {
     pub base_damage: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reference_health: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub curve_angle: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub curve_offset: Option<f64>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -84,6 +95,36 @@ pub struct Extinguishing {
     pub oxygen_reduction: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub heat_transfer_multiplier: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radiation_absorption: Option<f64>,
+}
+
+/// One gas of a composition: its record short name, parts, and share of the total.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct GasShare {
+    pub gas: String,
+    pub parts: f64,
+    pub share: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Particulate {
+    pub gas: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fog_density: Option<f64>,
+}
+
+/// What a fire adds to the room's air (`FireHazardGlobalParams.smoke`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Smoke {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dynamic_part: Option<f64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub gases: Vec<GasShare>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub particulate: Option<Particulate>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -118,6 +159,23 @@ pub struct FireRules {
     pub room_connector_ignite_threshold: Option<f64>,
     pub damage_to_players: DamageToPlayers,
     pub extinguishing: Extinguishing,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radiative_factor: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub minimum_heat_intensity_output: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub surface_area_burn_rate_curve_voxels: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub surface_area_burn_rate_curve_entities: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub room_connector_max_volume_radius: Option<f64>,
+    /// `lightParams.maxHeatReleaseRate`: the top of the heat-release scale.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_heat_release_rate: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub maximum_smoke_emission: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub smoke: Option<Smoke>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -131,6 +189,35 @@ pub struct IgniteEvent {
     pub strength: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub radius: Option<f64>,
+    /// `[x, y, z]` where on the item the fire starts; only when not the origin.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<[f64; 3]>,
+}
+
+/// `EntityComponentFireIgniter`: the sphere an item lights when one of its fire paths fires.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Igniter {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub strength: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radius: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub falloff_exponent: Option<f64>,
+}
+
+/// `SHostExplosionEffect` in an item's misfire list (power plants). Not a fire path: the
+/// countdown ends in the host ship exploding.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CriticalExplosion {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub chance: Option<f64>,
+    /// Seconds from critical malfunction to explosion.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub countdown: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub health_cancel_ratio: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -218,6 +305,93 @@ pub struct FireItem {
     pub misfire_temperature: Option<Range>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub temperature: Option<Temperature>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub igniter: Option<Igniter>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub critical_explosion: Option<CriticalExplosion>,
+    /// `EntityTemperature.fireHazard.enable`: whether the item takes part in fire.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fire_hazard: Option<bool>,
+    /// `EntityTemperature.enable`: whether the item tracks its own temperature.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature_enabled: Option<bool>,
+}
+
+/// The air a room class starts with.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoomAir {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pressure: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub humidity: Option<f64>,
+    /// Short name of the composition record.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub composition: Option<String>,
+    /// Oxygen parts over all parts of the composition.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub oxygen_share: Option<f64>,
+}
+
+/// A room class with `EntityComponentFireArea`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FireRoom {
+    pub record_name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub combustibility: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repair_rate: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cockpit: Option<bool>,
+    /// `lifeSupport.overrideThermalEnergyCorrectionRatePerCubicMetre`, when not zero.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thermal_correction_override: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub air: Option<RoomAir>,
+}
+
+/// A hand extinguisher (`SWeaponActionFireExtinguisherParams`) and its magazine.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Extinguisher {
+    pub record_name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub range: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cone_angle: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_radius: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_radius: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub strength: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_range_strength: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub strength_falloff_distance: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent_per_second: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detection_range: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detection_temperature: Option<f64>,
+    /// `maxAmmoCount` of the weapon's `ammoContainerRecord`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub magazine_capacity: Option<f64>,
+    /// `magazineCapacity / agentPerSecond`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spray_seconds: Option<f64>,
+}
+
+/// Ammo whose `ignitionChanceOverride` is set (not -1).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IgnitionOverride {
+    pub record_name: String,
+    pub chance: f64,
 }
 
 /// `perType`: a positional array keyed by damage type.
@@ -251,7 +425,72 @@ fn as_list(value: Option<&Value>) -> impl Iterator<Item = &Map<String, Value>> {
         .filter_map(Value::as_object)
 }
 
-pub fn parse_fire_rules(record: &GameRecord) -> FireRules {
+/// The first struct of type `ty` anywhere below `value`, depth first.
+fn find_struct<'a>(value: &'a Value, ty: &str) -> Option<&'a Map<String, Value>> {
+    match value {
+        Value::Object(m) => {
+            if m.get("_Type_").and_then(Value::as_str) == Some(ty) {
+                return Some(m);
+            }
+            m.values().find_map(|v| find_struct(v, ty))
+        }
+        Value::Array(a) => a.iter().find_map(|v| find_struct(v, ty)),
+        _ => None,
+    }
+}
+
+/// A record's name without its type prefix.
+fn short_of(record: &GameRecord) -> String {
+    record
+        .name
+        .split_once('.')
+        .map_or(record.name.as_str(), |(_, rest)| rest)
+        .to_string()
+}
+
+/// The gases of an `AtmosphericCompositionTemplate`, with each one's share of the total.
+fn gas_shares(records: &RecordSet, composition: &GameRecord) -> Vec<GasShare> {
+    let entries: Vec<(String, f64)> = as_list(at(&composition.value, "composition.gases"))
+        .filter_map(|g| {
+            let gas = records
+                .follow(g.get("gasParams"))
+                .map(short_of)
+                .or_else(|| ref_short_name(g.get("gasParams")).map(str::to_string))?;
+            Some((gas, num(g.get("parts"))?))
+        })
+        .collect();
+    let total: f64 = entries.iter().map(|(_, p)| p).sum();
+    entries
+        .into_iter()
+        .map(|(gas, parts)| GasShare {
+            gas,
+            parts,
+            share: if total > 0.0 { round_to(parts / total, 1e4) } else { 0.0 },
+        })
+        .collect()
+}
+
+fn smoke_of(v: &Value, records: &RecordSet) -> Option<Smoke> {
+    let smoke = at(v, "smoke")?.as_object()?;
+    let gases = records
+        .follow(smoke.get("defaultSmokeComposition"))
+        .map(|c| gas_shares(records, c))
+        .unwrap_or_default();
+    let particulate = records
+        .follow(smoke.get("particulateMatter"))
+        .map(|g| Particulate {
+            gas: short_of(g),
+            fog_density: num(at(&g.value, "fogDensity")),
+        });
+    let dynamic_part = num(smoke.get("dynamicPart"));
+    (dynamic_part.is_some() || !gases.is_empty() || particulate.is_some()).then_some(Smoke {
+        dynamic_part,
+        gases,
+        particulate,
+    })
+}
+
+pub fn parse_fire_rules(record: &GameRecord, records: &RecordSet) -> FireRules {
     let v = &record.value;
     let n = |k: &str| num(at(v, k));
     FireRules {
@@ -278,11 +517,22 @@ pub fn parse_fire_rules(record: &GameRecord) -> FireRules {
             minimum_damage_temperature: n("damageToHealth.minimumDamageTemperature"),
             base_damage: n("damageToHealth.baseDamage"),
             reference_health: n("damageToHealth.referenceHealth"),
+            curve_angle: n("damageToHealth.curveAngle"),
+            curve_offset: n("damageToHealth.curveOffset"),
         },
         extinguishing: Extinguishing {
             oxygen_reduction: n("extinguishing.oxygenReduction"),
             heat_transfer_multiplier: n("extinguishing.heatTransferMultiplier"),
+            radiation_absorption: n("extinguishing.radiationAbsorption"),
         },
+        radiative_factor: n("propagation.radiativeFactor"),
+        minimum_heat_intensity_output: n("propagation.minimumHeatIntensityOutput"),
+        surface_area_burn_rate_curve_voxels: n("propagation.surfaceAreaBurnRateCurveVoxels"),
+        surface_area_burn_rate_curve_entities: n("propagation.surfaceAreaBurnRateCurveEntities"),
+        room_connector_max_volume_radius: n("roomConnector.maxVolumeRadius"),
+        max_heat_release_rate: n("lightParams.maxHeatReleaseRate"),
+        maximum_smoke_emission: n("defaultEffects.maximumSmokeEmission"),
+        smoke: smoke_of(v, records),
     }
 }
 
@@ -330,6 +580,11 @@ fn ignite_events(record: &GameRecord) -> Vec<IgniteEvent> {
                         chance: num(ev.get("ignitionChance")).unwrap_or(0.0) / 100.0,
                         strength: num(ev.get("ignitionStrength")),
                         radius: num(ev.get("ignitionRadius")),
+                        offset: {
+                            let axis = |k: &str| num(at_opt(ev.get("offset"), k)).unwrap_or(0.0);
+                            let o = [axis("x"), axis("y"), axis("z")];
+                            o.iter().any(|x| *x != 0.0).then_some(o)
+                        },
                     });
                 }
             }
@@ -424,6 +679,38 @@ fn temperature_of(record: &GameRecord) -> (Option<Overheat>, Option<Range>, Opti
     (overheat, misfire_temperature, temperature)
 }
 
+fn igniter_of(record: &GameRecord) -> Option<Igniter> {
+    let c = component(record, "EntityComponentFireIgniter")?;
+    Some(Igniter {
+        strength: num(c.get("strength")),
+        radius: num(at_c(Some(c), "shape.radius")),
+        falloff_exponent: num(at_c(Some(c), "shape.falloffExponent")),
+    })
+}
+
+fn critical_explosion_of(record: &GameRecord) -> Option<CriticalExplosion> {
+    let params = component(record, "EntityComponentMisfireParams")?;
+    let e = as_list(params.get("misfires"))
+        .find(|m| m.get("_Type_").and_then(Value::as_str) == Some("SHostExplosionEffect"))?;
+    Some(CriticalExplosion {
+        chance: num(e.get("explosionChance")),
+        countdown: num(e.get("explosionCountdown")),
+        health_cancel_ratio: num(e.get("healthCancelRatio")),
+    })
+}
+
+/// `(EntityTemperature.enable, fireHazard.enable)` of a record's physics controller.
+fn fire_flags(record: &GameRecord) -> (Option<bool>, Option<bool>) {
+    let comp = component(record, "SEntityPhysicsControllerParams");
+    let Some(t) = at_c(comp, "PhysType.temperature").filter(|t| t.is_object()) else {
+        return (None, None);
+    };
+    (
+        at(t, "enable").map(|v| js_truthy(Some(v))),
+        at(t, "fireHazard.enable").map(|v| js_truthy(Some(v))),
+    )
+}
+
 fn damage_multipliers(record: &GameRecord) -> Option<Map<String, Value>> {
     let table = at_c(
         component(record, "SHealthComponentParams"),
@@ -441,6 +728,9 @@ fn damage_multipliers(record: &GameRecord) -> Option<Map<String, Value>> {
     }
     (!out.is_empty()).then_some(out)
 }
+
+/// Where ship items live; only these become `items[]`.
+const SHIP_ITEMS: &str = "entities/scitem/ships/";
 
 /// Item types listed whatever their fire path, when they have health or a death explosion.
 const FUEL_TANK_TYPES: &[&str] = &["FuelTank", "QuantumFuelTank", "ExternalFuelTank"];
@@ -465,14 +755,17 @@ pub fn parse_fire_item(record: &GameRecord, localization: &Localization) -> Opti
     let death_explosion = parse_explosion(at_c(health, "DeathExplosionParams"));
     let hit_explosion = hit_explosion(record, ty);
     let misfire = misfire_of(record);
+    let igniter = igniter_of(record);
     let (overheat, misfire_temperature, temperature) = temperature_of(record);
     let health_points = num(at_c(health, "Health"));
+    let (temperature_enabled, fire_hazard) = fire_flags(record);
     let damageable_tank = ty.is_some_and(|t| FUEL_TANK_TYPES.contains(&t))
         && (health_points.is_some() || death_explosion.is_some());
     if ignite.is_empty()
         && !death_explosion.as_ref().is_some_and(Explosion::thermal)
         && misfire.is_none()
         && hit_explosion.is_none()
+        && igniter.is_none()
         && !damageable_tank
     {
         return None;
@@ -498,7 +791,77 @@ pub fn parse_fire_item(record: &GameRecord, localization: &Localization) -> Opti
         overheat,
         misfire_temperature,
         temperature,
+        igniter,
+        critical_explosion: critical_explosion_of(record),
+        fire_hazard,
+        temperature_enabled,
     })
+}
+
+/// A room class that can burn, with the air its atmosphere container starts with.
+pub fn parse_fire_room(record: &GameRecord, records: &RecordSet) -> Option<FireRoom> {
+    let area = component(record, "EntityComponentFireArea")?;
+    let atmo = component(record, "SEntityComponentAtmosphereContainerParams");
+    let state = records.follow(at_c(atmo, "state.stateTemplate"));
+    let composition = records.follow(at_c(atmo, "atmosphericComposition.compositionRecord"));
+    let air = RoomAir {
+        pressure: state.and_then(|s| num(at(&s.value, "state.pressure"))),
+        temperature: state.and_then(|s| num(at(&s.value, "state.temperature"))),
+        humidity: state.and_then(|s| num(at(&s.value, "state.humidity"))),
+        composition: composition.map(short_of),
+        oxygen_share: composition.and_then(|c| {
+            gas_shares(records, c)
+                .into_iter()
+                .find(|g| g.gas == "Oxygen")
+                .map(|g| g.share)
+        }),
+    };
+    Some(FireRoom {
+        record_name: record.name.clone(),
+        combustibility: num(area.get("combustibility")),
+        repair_rate: num(area.get("repairRate")),
+        cockpit: at_c(atmo, "lifeSupport.isCockpitAtmosphere").map(|v| js_truthy(Some(v))),
+        thermal_correction_override: num(at_c(
+            atmo,
+            "lifeSupport.overrideThermalEnergyCorrectionRatePerCubicMetre",
+        ))
+        .filter(|x| *x != 0.0),
+        air: (air != RoomAir::default()).then_some(air),
+    })
+}
+
+/// A hand extinguisher: its spray action and the capacity of its magazine.
+pub fn parse_extinguisher(record: &GameRecord, records: &RecordSet) -> Option<Extinguisher> {
+    let a = find_struct(&record.value, "SWeaponActionFireExtinguisherParams")?;
+    let n = |k: &str| num(a.get(k));
+    let magazine_capacity = find_struct(&record.value, "SCItemWeaponComponentParams")
+        .and_then(|w| records.follow(w.get("ammoContainerRecord")))
+        .and_then(|m| find_struct(&m.value, "SAmmoContainerComponentParams"))
+        .and_then(|c| num(c.get("maxAmmoCount")));
+    let agent_per_second = n("ammoPerSecond");
+    Some(Extinguisher {
+        record_name: record.name.clone(),
+        range: n("extinguishingRange"),
+        cone_angle: n("coneAngle"),
+        min_radius: n("minRadius"),
+        max_radius: n("maxRadius"),
+        strength: n("extinguishStrength"),
+        max_range_strength: n("maxRangeExtinguishStrength"),
+        strength_falloff_distance: n("extinguishStrengthFalloffDistance"),
+        agent_per_second,
+        detection_range: n("fireDetectionRange"),
+        detection_temperature: n("aimFireDetectionTemperature"),
+        magazine_capacity,
+        spray_seconds: match (magazine_capacity, agent_per_second) {
+            (Some(c), Some(r)) if r > 0.0 => Some(round_to(c / r, 1e2)),
+            _ => None,
+        },
+    })
+}
+
+/// Whether a record sits under `folder` (lower-case path below the records root).
+fn under(record: &GameRecord, folder: &str) -> bool {
+    record.record_path.to_lowercase().contains(folder)
 }
 
 #[derive(Debug, Serialize)]
@@ -510,6 +873,16 @@ struct Summary {
     with_thermal_death_explosion: usize,
     with_fire_misfire: usize,
     with_hit_explosion: usize,
+    with_igniter: usize,
+    with_critical_explosion: usize,
+    rooms: usize,
+    extinguishers: usize,
+    /// Ship items that track temperature with the fire flag off, by `AttachDef.Type`.
+    fire_hazard_off_by_type: Map<String, Value>,
+    /// Cargo boxes (carryables of type `Cargo`) with temperature and the fire flag on.
+    burnable_cargo: usize,
+    /// Ammo with an `ignitionChanceOverride` other than -1.
+    bullet_ignition_overrides: usize,
     by_type: Map<String, Value>,
 }
 
@@ -522,11 +895,21 @@ impl Domain for Fire {
     }
 
     fn description(&self) -> &'static str {
-        "Fire-hazard rules (ignition by damage type, oxygen, spread, room heat) and what makes each ship item start a fire: ignite rolls on death, thermal death explosions, fire misfires, overheat and misfire temperatures; also fuel tanks, and the hit detonation of missiles, bombs and mines."
+        "Fire-hazard rules (ignition by damage type, oxygen, spread, room heat) and what makes each ship item start a fire: ignite rolls on death, thermal death explosions, fire misfires, overheat and misfire temperatures; also fuel tanks, the hit detonation of missiles, bombs and mines, each item's igniter and fire flags, the power-plant countdown to the ship exploding, the room classes that can burn with their air, smoke gases and the hand extinguisher."
     }
 
     fn filters(&self) -> &'static [&'static str] {
-        &["**/roomsystem/firehazard/**", "**/entities/scitem/ships/**"]
+        &[
+            "**/roomsystem/firehazard/**",
+            "**/roomsystem/gascompositiontemplates/**",
+            "**/roomsystem/gasparams/**",
+            "**/roomsystem/atmospherestatetemplates/**",
+            "**/entities/roomsystem/**",
+            "**/entities/scitem/ships/**",
+            "**/entities/scitem/weapons/**",
+            "**/entities/scitem/carryables/**",
+            "**/ammoparams/**",
+        ]
     }
 
     fn needs_localization(&self) -> bool {
@@ -541,7 +924,7 @@ impl Domain for Fire {
         let mut items: Vec<FireItem> = ctx
             .records
             .iter()
-            .filter(|r| r.ty == "EntityClassDefinition")
+            .filter(|r| r.ty == "EntityClassDefinition" && under(r, SHIP_ITEMS))
             .filter_map(|r| parse_fire_item(r, ctx.localization))
             .collect();
         items.sort_by(|a, b| {
@@ -552,6 +935,46 @@ impl Domain for Fire {
                 })
                 .then_with(|| locale_compare(&a.record_name, &b.record_name))
         });
+        let entities = || ctx.records.iter().filter(|r| r.ty == "EntityClassDefinition");
+        let mut rooms: Vec<FireRoom> = entities()
+            .filter(|r| under(r, "entities/roomsystem/"))
+            .filter_map(|r| parse_fire_room(r, ctx.records))
+            .collect();
+        rooms.sort_by(|a, b| locale_compare(&a.record_name, &b.record_name));
+        let mut extinguishers: Vec<Extinguisher> = entities()
+            .filter(|r| under(r, "entities/scitem/weapons/"))
+            .filter_map(|r| parse_extinguisher(r, ctx.records))
+            .collect();
+        extinguishers.sort_by(|a, b| locale_compare(&a.record_name, &b.record_name));
+        let mut ignition_overrides: Vec<IgnitionOverride> = ctx
+            .records
+            .iter()
+            .filter(|r| r.ty == "AmmoParams")
+            .filter_map(|r| {
+                let chance = num(at(&r.value, "projectileParams.ignitionChanceOverride"))?;
+                (chance != -1.0).then(|| IgnitionOverride {
+                    record_name: r.name.clone(),
+                    chance,
+                })
+            })
+            .collect();
+        ignition_overrides.sort_by(|a, b| locale_compare(&a.record_name, &b.record_name));
+        let mut fire_hazard_off_by_type = Map::new();
+        for r in entities().filter(|r| under(r, SHIP_ITEMS)) {
+            if fire_flags(r) == (Some(true), Some(false)) {
+                let key = str_(attach_def(r).get("Type")).unwrap_or("unknown").to_string();
+                let n = fire_hazard_off_by_type
+                    .get(&key)
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0);
+                fire_hazard_off_by_type.insert(key, Value::from(n + 1));
+            }
+        }
+        let burnable_cargo = entities()
+            .filter(|r| under(r, "entities/scitem/carryables/"))
+            .filter(|r| str_(attach_def(r).get("Type")) == Some("Cargo"))
+            .filter(|r| fire_flags(r) == (Some(true), Some(true)))
+            .count();
         let mut by_type = Map::new();
         for i in &items {
             let key = i.ty.clone().unwrap_or_else(|| "unknown".into());
@@ -568,13 +991,32 @@ impl Domain for Fire {
                 .count(),
             with_fire_misfire: items.iter().filter(|i| i.misfire.is_some()).count(),
             with_hit_explosion: items.iter().filter(|i| i.hit_explosion.is_some()).count(),
+            with_igniter: items.iter().filter(|i| i.igniter.is_some()).count(),
+            with_critical_explosion: items
+                .iter()
+                .filter(|i| i.critical_explosion.is_some())
+                .count(),
+            rooms: rooms.len(),
+            extinguishers: extinguishers.len(),
+            fire_hazard_off_by_type,
+            burnable_cargo,
+            bullet_ignition_overrides: ignition_overrides.len(),
             by_type,
         };
         let mut body = Map::new();
         if let Some(r) = rules {
-            field(&mut body, "rules", &parse_fire_rules(r))?;
+            field(&mut body, "rules", &parse_fire_rules(r, ctx.records))?;
         }
         field(&mut body, "items", &items)?;
+        if !rooms.is_empty() {
+            field(&mut body, "rooms", &rooms)?;
+        }
+        if !extinguishers.is_empty() {
+            field(&mut body, "extinguishers", &extinguishers)?;
+        }
+        if !ignition_overrides.is_empty() {
+            field(&mut body, "ignitionOverrides", &ignition_overrides)?;
+        }
         field(&mut body, "summary", &summary)?;
         Ok(body)
     }
@@ -735,6 +1177,169 @@ mod tests {
             json!({"damage": {"physical": 300}, "minRadius": 2.5, "maxRadius": 25.0})
         );
         assert!(items[0].get("hitExplosion").is_none());
+    }
+
+    fn rec_at(ty: &str, short: &str, path: &str, value: Value) -> GameRecord {
+        let mut v = value;
+        v["_Type_"] = json!(ty);
+        normalize_record(
+            json!({"_RecordName_": format!("{ty}.{short}"), "_RecordId_": format!("id-{short}"), "_RecordValue_": v}),
+            &format!("libs/foundry/records/{path}"),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn igniter_alone_lists_an_item_with_its_flags_and_ship_explosion() {
+        let plant = rec(
+            "EntityClassDefinition",
+            "POWR_Test",
+            json!({"Components": [
+                {"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": "PowerPlant", "Size": 1}},
+                {"_Type_": "EntityComponentFireIgniter", "strength": 1,
+                    "shape": {"radius": 1, "falloffExponent": 2}},
+                {"_Type_": "EntityComponentMisfireParams", "misfires": [{"_Type_": "SHostExplosionEffect",
+                    "explosionChance": 0.05, "explosionCountdown": 56, "healthCancelRatio": 0.2}]},
+                {"_Type_": "SEntityPhysicsControllerParams", "PhysType": {"temperature": {
+                    "enable": true, "fireHazard": {"enable": true}}}}]}),
+        );
+        let thruster = rec(
+            "EntityClassDefinition",
+            "THR_Test",
+            json!({"Components": [
+                {"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": "MainThruster"}},
+                {"_Type_": "SEntityPhysicsControllerParams", "PhysType": {"temperature": {
+                    "enable": true, "fireHazard": {"enable": false}}}}]}),
+        );
+        let body = parse(vec![plant, thruster]);
+        let items = body["items"].as_array().unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(
+            items[0]["igniter"],
+            json!({"strength": 1.0, "radius": 1.0, "falloffExponent": 2.0})
+        );
+        assert_eq!(
+            items[0]["criticalExplosion"],
+            json!({"chance": 0.05, "countdown": 56.0, "healthCancelRatio": 0.2})
+        );
+        assert_eq!(items[0]["fireHazard"], json!(true));
+        assert_eq!(items[0]["temperatureEnabled"], json!(true));
+        assert_eq!(
+            body["summary"]["fireHazardOffByType"],
+            json!({"MainThruster": 1})
+        );
+        assert_eq!(body["summary"]["withIgniter"], json!(1));
+        assert_eq!(body["summary"]["withCriticalExplosion"], json!(1));
+    }
+
+    #[test]
+    fn rooms_smoke_extinguisher_cargo_and_bullet_overrides() {
+        let gas = |short: &str, file: &str, fog: f64| {
+            rec_at("GasParams", short, &format!("roomsystem/gasparams/{file}"), json!({"fogDensity": fog}))
+        };
+        let r = |file: &str| format!("file://./../../libs/foundry/records/{file}.json");
+        let rules = rec_at(
+            "FireHazardGlobalParams",
+            "Global",
+            "roomsystem/firehazard/firehazardglobalparams",
+            json!({"damageToHealth": {"curveAngle": 7.3},
+                "smoke": {"dynamicPart": 100, "defaultSmokeComposition": r("roomsystem/gascompositiontemplates/smoke"),
+                    "particulateMatter": r("roomsystem/gasparams/soot")}}),
+        );
+        let smoke = rec_at(
+            "AtmosphericCompositionTemplate",
+            "Smoke",
+            "roomsystem/gascompositiontemplates/smoke",
+            json!({"composition": {"gases": [{"gasParams": r("roomsystem/gasparams/co2"), "parts": 3}]}}),
+        );
+        let air = rec_at(
+            "AtmosphericCompositionTemplate",
+            "Earth",
+            "roomsystem/gascompositiontemplates/earth",
+            json!({"composition": {"gases": [
+                {"gasParams": r("roomsystem/gasparams/n2"), "parts": 3},
+                {"gasParams": r("roomsystem/gasparams/o2"), "parts": 1}]}}),
+        );
+        let state = rec_at(
+            "AtmosphereStateTemplate",
+            "Default",
+            "roomsystem/atmospherestatetemplates/default",
+            json!({"state": {"pressure": 1, "temperature": 294.15, "humidity": 0.5}}),
+        );
+        let room = rec_at(
+            "EntityClassDefinition",
+            "Room_RN_Cockpit",
+            "entities/roomsystem/room_rn_cockpit",
+            json!({"Components": [
+                {"_Type_": "EntityComponentFireArea", "repairRate": 0, "combustibility": 1},
+                {"_Type_": "SEntityComponentAtmosphereContainerParams",
+                    "state": {"stateTemplate": r("roomsystem/atmospherestatetemplates/default")},
+                    "atmosphericComposition": {"compositionRecord": r("roomsystem/gascompositiontemplates/earth")},
+                    "lifeSupport": {"isCockpitAtmosphere": true,
+                        "overrideThermalEnergyCorrectionRatePerCubicMetre": 100000}}]}),
+        );
+        let ext = rec_at(
+            "EntityClassDefinition",
+            "ext",
+            "entities/scitem/weapons/fps_weapons/ext",
+            json!({"Components": [{"_Type_": "SCItemWeaponComponentParams",
+                "ammoContainerRecord": r("entities/scitem/weapons/magazines/ext_mag"),
+                "fireActions": [{"_Type_": "SWeaponActionFireExtinguisherParams",
+                    "extinguishingRange": 5, "extinguishStrength": 2, "ammoPerSecond": 25}]}]}),
+        );
+        let mag = rec_at(
+            "EntityClassDefinition",
+            "ext_mag",
+            "entities/scitem/weapons/magazines/ext_mag",
+            json!({"Components": [{"_Type_": "SAmmoContainerComponentParams", "maxAmmoCount": 3000}]}),
+        );
+        let hot = json!({"enable": true, "fireHazard": {"enable": true}});
+        let crate_ = rec_at(
+            "EntityClassDefinition",
+            "box",
+            "entities/scitem/carryables/tractorbeamonly/box",
+            json!({"Components": [
+                {"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": "Cargo"}},
+                {"_Type_": "SEntityPhysicsControllerParams", "PhysType": {"temperature": hot}},
+                {"_Type_": "SHealthComponentParams", "Health": 5,
+                    "DeathExplosionParams": {"damage": {"DamageThermal": 9}}}]}),
+        );
+        let plain = rec_at("AmmoParams", "plain", "ammoparams/plain",
+            json!({"projectileParams": {"ignitionChanceOverride": -1}}));
+        let flame = rec_at("AmmoParams", "flame", "ammoparams/flame",
+            json!({"projectileParams": {"ignitionChanceOverride": 0.5}}));
+        let body = parse(vec![
+            rules, smoke, air, state, room, ext, mag, crate_, plain, flame,
+            gas("CarbonDioxide", "co2", 0.0), gas("Nitrogen", "n2", 0.0),
+            gas("Oxygen", "o2", 0.0), gas("Soot", "soot", 50.0),
+        ]);
+        assert_eq!(body["rules"]["damageToPlayers"], json!({"curveAngle": 7.3}));
+        assert_eq!(
+            body["rules"]["smoke"],
+            json!({"dynamicPart": 100.0,
+                "gases": [{"gas": "CarbonDioxide", "parts": 3.0, "share": 1.0}],
+                "particulate": {"gas": "Soot", "fogDensity": 50.0}})
+        );
+        assert_eq!(
+            body["rooms"],
+            json!([{"recordName": "EntityClassDefinition.Room_RN_Cockpit", "combustibility": 1.0,
+                "repairRate": 0.0, "cockpit": true, "thermalCorrectionOverride": 100000.0,
+                "air": {"pressure": 1.0, "temperature": 294.15, "humidity": 0.5,
+                    "composition": "Earth", "oxygenShare": 0.25}}])
+        );
+        assert_eq!(
+            body["extinguishers"],
+            json!([{"recordName": "EntityClassDefinition.ext", "range": 5.0, "strength": 2.0,
+                "agentPerSecond": 25.0, "magazineCapacity": 3000.0, "spraySeconds": 120.0}])
+        );
+        // A burning crate is counted, never listed: items[] is ship items only.
+        assert_eq!(body["items"], json!([]));
+        assert_eq!(body["summary"]["burnableCargo"], json!(1));
+        assert_eq!(
+            body["ignitionOverrides"],
+            json!([{"recordName": "AmmoParams.flame", "chance": 0.5}])
+        );
+        assert_eq!(body["summary"]["bulletIgnitionOverrides"], json!(1));
     }
 
     #[test]
