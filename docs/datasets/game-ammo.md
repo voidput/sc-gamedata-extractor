@@ -16,6 +16,8 @@ Every `AmmoParams` record: the projectile a weapon fires, which is where weapon 
   - **penetration:** `projectileParams.penetrationParams`.
   - **falloff:** `projectileParams.damageDropParams` (`parse_falloff`, `ammo.rs:178`).
   - **pierce:** `projectileParams.pierceabilityParams`.
+  - **explosion** (since the DataCore pass): `projectileParams.detonationParams` and its `explosionParams` (`parse_explosion`).
+  - **beamFalloff** (since the DataCore pass): `fullDamageRange` / `zeroDamageRange` of a `TachyonProjectileParams` (`parse_beam_falloff`).
 - **Inputs from other datasets:** none. `game-weapons` imports `parse_ammo` and `DamageInfo` from this module.
 
 ## Shape
@@ -45,6 +47,14 @@ Order: `name` by locale comparison.
 | `penetrationRadius` | object? | `{near, far}` from `nearRadius` and `farRadius` | 243 rows | projectileParams |
 | `falloff` | object | Per damage type that falls off: `{minDistance, perMeter, floor}`, from `damageDropMinDistance`, `damageDropPerMeter` and `damageDropMinDamage`. Kept only when `perMeter > 0` | 36 rows | projectileParams |
 | `pierce` | object | `{maxThickness, level1, level2, level3}` from `maxPenetrationThickness` and `damageFalloffLevel1..3`. Kept when any value is non-zero | 238 rows | projectileParams |
+| `explosion` | object? | The explosion the round sets off, separate from `damage` (since the DataCore pass; `damage` itself is unchanged, see Parse gaps). Fields below | 30 rows (35 on PTU 5.0.202.46035) | `projectileParams.detonationParams` |
+| `explosion.explodeOnImpact`, `explodeOnFinalImpact`, `explodeOnExpire`, `explodeOnTargetRange` | bool | The four trigger switches as recorded, always written. Meaning from the names | true on 27 / 7 / 28 / 1 of 30 | `detonationParams.*` |
+| `explosion.armTime`, `safeDistance`, `destructDelay` | number? | Written only when non-zero; seconds and metres are inference from the names | `armTime` and `destructDelay` 0 on all LIVE rows (absent); `safeDistance` 1 and 10 on two | `detonationParams.*` |
+| `explosion.damage` | object? | Non-zero damage types of the explosion, in the `damage` order | 26 rows | `detonationParams.explosionParams.damage` |
+| `explosion.damageTotal` | number? | Sum of `explosion.damage`, to 2 decimals | 1 – 41,000 | derived |
+| `explosion.minRadius`, `maxRadius` | number | Full damage inside `minRadius`, none beyond `maxRadius` (inference; the falloff shape is not stated) | 0 – 25 / 0 – 30 | `explosionParams.minRadius`, `maxRadius` |
+| `explosion.minPhysRadius`, `maxPhysRadius`, `pressure` | number | The same pair for the physical push, and its strength | 0 – 30, 0 – 30, 0 – 4,000 | `explosionParams.*` |
+| `beamFalloff` | object? | `{fullDamageRange, zeroDamageRange}` of beam ammo. Linear falloff between the two is inference from the names; ship projectile ammo has no range falloff (since the DataCore pass) | 4 rows: `HRST_LaserBeam_S10_AMMO` 4000 / 5000, `HRST_LaserBeam_S10_Tiburon_AMMO` 3500 / 5000, `VNCL_Gen2_LaserBeam_S9_AMMO` 4000 / 5000, `Vanduul_LaserBeam_S12_AMMO` 0 / 19,500 | `TachyonProjectileParams.fullDamageRange`, `zeroDamageRange` |
 
 The 14 rows without damage are flares and chaff (`BEHR_Flare`, `JOKR_*`, `NOVA_Chaff`, `TALN_Chaff`, `VehicleCounterMeasureFlares`), four beam ammo records (`HRST_LaserBeam_S10*`, `Vanduul_LaserBeam_S12_AMMO`, `VNCL_Gen2_LaserBeam_S9_AMMO`), `BEHR_LaserCannon_S7_AMMO_Idris_M_Dummy`, `toy_pistol`, `VehicleBullets` and `VehicleExplosiveBullets`. Beam damage is on the weapon's beam fire action instead, which `game-weapons` reads.
 
@@ -87,7 +97,7 @@ These come from records the game already ships. Nothing here adds to CIG's data.
 **Fields the source records carry but the dataset does not read**
 
 - **`inheritVelocity`:** on the root. It is 1.0 on 248 records and 0.0 on 1. MCsim reads it raw today (`persim/scripts/build_data.py:207`). Adding it removes that consumer's raw-record dependency.
-- **Explosion block:** `projectileParams.detonationParams` holds `armTime`, `safeDistance`, `explodeOnImpact`, `explodeOnExpire`, and `explosionParams.{minRadius, maxRadius, damage}`. For example, `behr_glauncher_ballistic_ammo_01_40mm` has `minRadius` 0, `maxRadius` 5, `explodeOnImpact` true and explosion `DamagePhysical` 75. This should be published as its own `explosion` object, next to the impact `damage`.
+- **Explosion block** (published as `explosion` since the DataCore pass)**:** `projectileParams.detonationParams` holds `armTime`, `safeDistance`, `explodeOnImpact`, `explodeOnExpire`, and `explosionParams.{minRadius, maxRadius, damage}`. For example, `behr_glauncher_ballistic_ammo_01_40mm` has `minRadius` 0, `maxRadius` 5, `explodeOnImpact` true and explosion `DamagePhysical` 75. This should be published as its own `explosion` object, next to the impact `damage`.
 - **Countermeasure signatures:** for flares and chaff, `projectileParams.typeParams` (`CounterMeasureFlareParams` / `CounterMeasureChaffParams`) holds `Start` and `End` values for `Infrared`, `Electromagnetic` and `CrossSection`. `ammoparams.behr_flare.json` has `StartInfrared` / `EndInfrared` 20000 / 20000, `StartElectromagnetic` / `EndElectromagnetic` 20000 / 20000 and `StartCrossSection` / `EndCrossSection` 6500 / 6500 (plus `StartDecibel` / `EndDecibel` 0 / 0). Three flare and three chaff records carry the block. These rows are in this dataset today, but with no figures. See the planned `game-ordnance` in [consumer-datasets](../plans/specs/consumer-datasets.md) section 3.
 - **Other projectile fields:**
   - `projectileParams.impactRadius`: 7.0 on one record and 0 elsewhere.
@@ -125,5 +135,6 @@ These come from records the game already ships. Nothing here adds to CIG's data.
     - six other `vlk_spewgun_*` variants (impact 5..25, published 9..35);
     - `apar_special_ballistic_02_ammo_rockets`, which has no impact damage at all (explosion 150), so nothing is lost there.
   - The fix is to read `projectileParams.damage` as impact and `detonationParams.explosionParams.damage` as explosion. This changes `damageTotal`, and `game-weapons` `alpha` and `dps`.
+  - Since the DataCore pass the explosion is also published on its own as `explosion` (with `explosion.damage` and `explosion.damageTotal`). `damage` and `damageTotal` are deliberately left as they were, so `deflect`, `engage` and game-weapons do not move. So on those 26 rows `damage` still equals `explosion.damage` and the impact damage is still not published; the gap above stays open.
 - **Values computed from the explosion:** the Boomtube's 41000 alpha (see [game-weapons](game-weapons.md)) comes from this. The 200000 `maxDamage` does not: `BEHR_MassDriver_S12_AMMO` has no explosion damage.
 - **Rows without a range:** `VehicleBullets`, `VehicleCounterMeasureFlares` and `VehicleExplosiveBullets` have no `range`, because their `speed` is 0 (`lifetime` 1). What these generic records are used for is not established.

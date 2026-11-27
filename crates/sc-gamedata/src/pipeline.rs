@@ -25,7 +25,7 @@ use serde_json::Value;
 /// air it joins (`roomsystem/atmospherestatetemplates`, `gascompositiontemplates`,
 /// `gasparams`) and the room classes in `entities/roomsystem`; the
 /// mission joins: `factions/factionreputation`, `missiondata/pu_missionlocality`,
-/// `missiongiver`).
+/// `missiongiver`; `game-ships` rules: the top-level `gamemode` records).
 /// A ported domain's `filters()` must be a subset; a test checks the registry.
 pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/actor/actors/**",
@@ -59,6 +59,7 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/entities/scitem/weapons/**",
     "**/entities/spaceships/**",
     "**/factions/factionreputation/**",
+    "**/gamemode/*",
     "**/globalcargoloadingparams/**",
     "**/globalquantumdriveparams/**",
     "**/globalshopparams/**",

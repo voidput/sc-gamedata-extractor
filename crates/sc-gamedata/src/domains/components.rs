@@ -259,6 +259,10 @@ const CATEGORIES: &[Category] = &[
                     "ReservePoolRegenRateRatio",
                     "ElectricalChargeDamageResistance",
                     "stunParams.maxStunTime",
+                    "stunParams.minStunTime",
+                    "stunParams.minAlphaDamageRatio",
+                    "stunParams.maxAlphaDamageRatio",
+                    "ReservePoolInitialHealthRatio",
                 ],
             ),
             detail: Some(vec![
@@ -424,32 +428,43 @@ const CATEGORIES: &[Category] = &[
         category: "thrusters",
         params: Some("SCItemThrusterParams"),
         types: None,
-        pick: |s, _, _| Parsed {
-            stats: pick_stats(
+        pick: |s, _, _| {
+            let mut stats = pick_stats(
                 s,
                 &[
                     "thrustCapacity",
                     "fuelBurnRatePer10KNewton",
                     "minHealthThrustMultiplier",
                 ],
-            ),
-            detail: Some(vec![(
-                "thrusterType",
-                str_(s.get("thrusterType")).map(|t| Value::String(t.to_string())),
-            )]),
+            );
+            thruster_extra_stats(s, &mut stats);
+            Parsed {
+                stats,
+                detail: Some(vec![
+                    (
+                        "thrusterType",
+                        str_(s.get("thrusterType")).map(|t| Value::String(t.to_string())),
+                    ),
+                    (
+                        "onlyActiveInVTOL",
+                        (s.get("onlyActiveInVTOL").and_then(Value::as_bool) == Some(true))
+                            .then_some(Value::Bool(true)),
+                    ),
+                ]),
+            }
         },
     },
     Category {
         category: "quantumFuelTanks",
         params: Some("SCItemFuelTankParams"),
         types: Some(&["QuantumFuelTank"]),
-        pick: |_, record, _| Parsed::stats(resource_capacity(record)),
+        pick: |s, record, _| Parsed::stats(fuel_tank_stats(s, record)),
     },
     Category {
         category: "fuelTanks",
         params: Some("SCItemFuelTankParams"),
         types: None,
-        pick: |_, record, _| Parsed::stats(resource_capacity(record)),
+        pick: |s, record, _| Parsed::stats(fuel_tank_stats(s, record)),
     },
     Category {
         category: "armor",
@@ -595,7 +610,127 @@ const CATEGORIES: &[Category] = &[
             Parsed::stats(stats)
         },
     },
+    Category {
+        // Last, so the one intake that also carries a fuel tank stays under `fuelTanks`.
+        category: "fuelIntakes",
+        params: Some("SCItemFuelIntakeParams"),
+        types: None,
+        pick: |s, _, _| Parsed::stats(pick_stats(s, FUEL_INTAKE_FIELDS)),
+    },
 ];
+
+/// `SCItemFuelIntakeParams` fields, published as recorded.
+const FUEL_INTAKE_FIELDS: &[&str] = &["fuelPushRate", "minimumRate"];
+
+/// Thruster fields beside the first three: `thrustCapacityNew` when non-zero (0 on all but
+/// 72 LIVE thrusters), and `fuelBurnRatePer10KNewtonRN` in the unit the record uses
+/// (`SStandardResourceUnit` as `fuelBurnRatePer10KNewtonRN`, `SMicroResourceUnit` as
+/// `fuelBurnRatePer10KNewtonRNMicro`; the scale between the two is not stated).
+fn thruster_extra_stats(s: &Map<String, Value>, stats: &mut Map<String, Value>) {
+    if let Some(v) = num(s.get("thrustCapacityNew")).filter(|v| *v != 0.0) {
+        stats.insert("thrustCapacityNew".into(), number(v));
+    }
+    let rn = s.get("fuelBurnRatePer10KNewtonRN");
+    if let Some(v) = num(rn.and_then(|r| at(r, "standardResourceUnits"))) {
+        stats.insert("fuelBurnRatePer10KNewtonRN".into(), number(v));
+    } else if let Some(v) = num(rn.and_then(|r| at(r, "microResourceUnits"))) {
+        stats.insert("fuelBurnRatePer10KNewtonRNMicro".into(), number(v));
+    }
+}
+
+/// A tank's capacity, then its flow multipliers, then the intake fields when the item also
+/// carries `SCItemFuelIntakeParams`.
+fn fuel_tank_stats(s: &Map<String, Value>, record: &GameRecord) -> Map<String, Value> {
+    let mut stats = resource_capacity(record);
+    for (k, v) in pick_stats(
+        s,
+        &["hydrogenMaxFlowMultiplier", "quantumMaxFlowMultiplier"],
+    ) {
+        stats.insert(k, v);
+    }
+    for (k, v) in pick_stats(
+        component_or_empty(record, "SCItemFuelIntakeParams"),
+        FUEL_INTAKE_FIELDS,
+    ) {
+        stats.insert(k, v);
+    }
+    stats
+}
+
+/// Per-type `Threshold`, entry `DamageCap` and `DamageCapLimit` of a `DamageResistances`
+/// table, non-zero entries only, as `{type: value}`.
+fn resistance_entries(table: Option<&Value>, field: &str) -> Option<Value> {
+    let obj = table?.as_object()?;
+    let mut out = Map::new();
+    for (key, entry) in obj {
+        let Some(prefix) = key.strip_suffix("Resistance").filter(|p| !p.is_empty()) else {
+            continue;
+        };
+        if let Some(v) = num(at(entry, field)).filter(|v| *v != 0.0) {
+            out.insert(prefix.to_ascii_lowercase(), number(v));
+        }
+    }
+    (!out.is_empty()).then_some(Value::Object(out))
+}
+
+/// Durability fields beside [`durability_of`]'s, appended to its block: resistance
+/// thresholds and caps and the pool `DamageCap` when non-zero, and the four health flags
+/// only where they take their minority value (`PushDamageUpPartsHeirarchyWhenDead` false,
+/// `DetachFromItemPortOnDeath` true, `IsRepairable` false, `IsSalvagable` false).
+fn durability_extra(record: &GameRecord, durability: Option<Map<String, Value>>) -> Option<Map<String, Value>> {
+    let Some(health) = component(record, "SHealthComponentParams") else {
+        return durability;
+    };
+    let table = health.get("DamageResistances");
+    let flag = |k: &str| health.get(k).and_then(Value::as_bool);
+    let extra: Vec<(&str, Option<Value>)> = vec![
+        ("thresholds", resistance_entries(table, "Threshold")),
+        ("damageCaps", resistance_entries(table, "DamageCap")),
+        ("damageCapLimits", resistance_entries(table, "DamageCapLimit")),
+        (
+            "damageCap",
+            num(health.get("DamageCap"))
+                .filter(|v| *v != 0.0)
+                .map(number),
+        ),
+        (
+            "pushDamageToParentWhenDead",
+            (flag("PushDamageUpPartsHeirarchyWhenDead") == Some(false))
+                .then_some(Value::Bool(false)),
+        ),
+        (
+            "detachFromPortOnDeath",
+            (flag("DetachFromItemPortOnDeath") == Some(true)).then_some(Value::Bool(true)),
+        ),
+        (
+            "repairable",
+            (flag("IsRepairable") == Some(false)).then_some(Value::Bool(false)),
+        ),
+        (
+            "salvageable",
+            (flag("IsSalvagable") == Some(false)).then_some(Value::Bool(false)),
+        ),
+    ];
+    let mut out = durability.unwrap_or_default();
+    for (k, v) in extra {
+        if let Some(v) = v {
+            out.insert(k.to_string(), v);
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// [`distortion_of`] plus `powerOnlyAtMax` (`PowerChangeOnlyAtMaxDistortion`, as recorded).
+fn distortion_extra(record: &GameRecord, distortion: Option<Map<String, Value>>) -> Option<Map<String, Value>> {
+    let mut out = distortion?;
+    if let Some(b) = component(record, "SDistortionParams")
+        .and_then(|d| d.get("PowerChangeOnlyAtMaxDistortion"))
+        .and_then(Value::as_bool)
+    {
+        out.insert("powerOnlyAtMax".into(), Value::Bool(b));
+    }
+    Some(out)
+}
 
 fn find_params<'a>(record: &'a GameRecord, ty: &str) -> Option<&'a Map<String, Value>> {
     components(record).find(|c| c.get("_Type_").and_then(Value::as_str) == Some(ty))
@@ -657,8 +792,8 @@ pub fn parse_component(
             health: health_of(record),
             mass: mass_of(record),
             distortion_max: distortion_max_of(record),
-            durability: durability_of(record),
-            distortion: distortion_of(record),
+            durability: durability_extra(record, durability_of(record)),
+            distortion: distortion_extra(record, distortion_of(record)),
             volume: volume_of(record),
             stats: picked.stats,
             detail: detail.filter(|d| !d.is_empty()),
@@ -976,5 +1111,165 @@ mod tests {
             "turret",
         );
         assert!(parse_component(&turret, &localization(), None).is_none());
+    }
+
+    #[test]
+    fn shield_stun_mapping_and_reserve_initial_ratio() {
+        let shield = ship_item(
+            "SHLD_Test",
+            "SCItemShieldGeneratorParams",
+            json!({"MaxShieldHealth": 3168, "ReservePoolInitialHealthRatio": 1.0,
+                "stunParams": {"minAlphaDamageRatio": 0.005, "maxAlphaDamageRatio": 0.15,
+                    "minStunTime": 0, "maxStunTime": 12}}),
+            "@item_NameShield",
+        );
+        let c = parse_component(&shield, &localization(), None).unwrap();
+        assert_eq!(
+            Value::Object(c.stats).to_string(),
+            json!({"MaxShieldHealth": 3168.0, "maxStunTime": 12.0, "minStunTime": 0.0,
+                "minAlphaDamageRatio": 0.005, "maxAlphaDamageRatio": 0.15,
+                "ReservePoolInitialHealthRatio": 1.0})
+            .to_string()
+        );
+    }
+
+    #[test]
+    fn thruster_new_thrust_rn_burn_and_vtol() {
+        let thruster = |extra: Value| {
+            let mut p = json!({"thrustCapacity": 2324002, "fuelBurnRatePer10KNewton": 0.125,
+                "thrusterType": "Main"});
+            if let (Some(o), Value::Object(e)) = (p.as_object_mut(), extra) {
+                o.extend(e);
+            }
+            ship_item("THR_Test", "SCItemThrusterParams", p, "@item_NameShield")
+        };
+        let c = parse_component(
+            &thruster(json!({"thrustCapacityNew": 2123176, "onlyActiveInVTOL": true,
+                "fuelBurnRatePer10KNewtonRN": {"_Type_": "SStandardResourceUnit", "standardResourceUnits": 2.37e-7}})),
+            &localization(),
+            None,
+        )
+        .unwrap();
+        assert_eq!(c.stat("thrustCapacityNew"), Some(2123176.0));
+        assert_eq!(c.stat("fuelBurnRatePer10KNewtonRN"), Some(2.37e-7));
+        assert_eq!(
+            c.detail.map(Value::Object),
+            Some(json!({"thrusterType": "Main", "onlyActiveInVTOL": true}))
+        );
+        let c = parse_component(
+            &thruster(json!({"thrustCapacityNew": 0, "onlyActiveInVTOL": false,
+                "fuelBurnRatePer10KNewtonRN": {"_Type_": "SMicroResourceUnit", "microResourceUnits": 7}})),
+            &localization(),
+            None,
+        )
+        .unwrap();
+        assert_eq!(c.stat("thrustCapacityNew"), None, "zero is not set");
+        assert_eq!(c.stat("fuelBurnRatePer10KNewtonRNMicro"), Some(7.0));
+        assert_eq!(c.stat("fuelBurnRatePer10KNewtonRN"), None);
+        assert_eq!(c.detail.map(Value::Object), Some(json!({"thrusterType": "Main"})));
+    }
+
+    #[test]
+    fn fuel_flow_multipliers_and_intakes() {
+        let capacity = json!({"_Type_": "ResourceContainer", "capacity": {"standardCargoUnits": 4.8}});
+        let pod = ship_item_of_type(
+            "FUEL_Pod",
+            "ExternalFuelTank",
+            vec![
+                json!({"_Type_": "SCItemFuelTankParams", "hydrogenMaxFlowMultiplier": 2.15, "quantumMaxFlowMultiplier": 1.0}),
+                capacity.clone(),
+            ],
+            "fueltanks",
+        );
+        let c = parse_component(&pod, &localization(), None).unwrap();
+        assert_eq!(c.category, "fuelTanks");
+        assert_eq!(
+            Value::Object(c.stats).to_string(),
+            json!({"standardCargoUnits": 4.8, "hydrogenMaxFlowMultiplier": 2.15, "quantumMaxFlowMultiplier": 1.0}).to_string()
+        );
+        let intake = ship_item_of_type(
+            "INTK_Test",
+            "FuelIntake",
+            vec![json!({"_Type_": "SCItemFuelIntakeParams", "fuelPushRate": 11.0, "minimumRate": 0.2})],
+            "fuel_intakes",
+        );
+        let c = parse_component(&intake, &localization(), None).unwrap();
+        assert_eq!(c.category, "fuelIntakes");
+        assert_eq!(Value::Object(c.stats), json!({"fuelPushRate": 11.0, "minimumRate": 0.2}));
+        // An intake that is also a tank stays a tank and carries the intake fields.
+        let both = ship_item_of_type(
+            "INTK_Tank",
+            "FuelIntake",
+            vec![
+                json!({"_Type_": "SCItemFuelIntakeParams", "fuelPushRate": 0.5, "minimumRate": 0.2}),
+                json!({"_Type_": "SCItemFuelTankParams", "hydrogenMaxFlowMultiplier": 1.0}),
+                capacity,
+            ],
+            "fuel_intakes",
+        );
+        let c = parse_component(&both, &localization(), None).unwrap();
+        assert_eq!(c.category, "fuelTanks");
+        assert_eq!(c.stat("fuelPushRate"), Some(0.5));
+        assert_eq!(c.stat("hydrogenMaxFlowMultiplier"), Some(1.0));
+    }
+
+    #[test]
+    fn durability_thresholds_caps_and_minority_flags() {
+        let health = |extra: Value| {
+            let mut h = json!({"_Type_": "SHealthComponentParams", "Health": 500, "DamageCap": 0,
+                "DamageResistances": {"IgnoreMeleeDamage": false,
+                    "PhysicalResistance": {"Multiplier": 1, "Threshold": 1.0, "DamageCap": 0, "DamageCapLimit": 0},
+                    "EnergyResistance": {"Multiplier": 1, "Threshold": 0, "DamageCap": 45, "DamageCapLimit": 0}},
+                "PushDamageUpPartsHeirarchyWhenDead": true, "DetachFromItemPortOnDeath": false,
+                "IsRepairable": true, "IsSalvagable": true});
+            if let (Some(o), Value::Object(e)) = (h.as_object_mut(), extra) {
+                o.extend(e);
+            }
+            ship_item_of_type("POWR_T", "PowerPlant", vec![h], "x")
+        };
+        let d = parse_component(&health(json!({})), &localization(), None)
+            .unwrap()
+            .durability
+            .unwrap();
+        assert_eq!(
+            Value::Object(d).to_string(),
+            json!({"health": 500.0, "thresholds": {"physical": 1.0}, "damageCaps": {"energy": 45.0}}).to_string()
+        );
+        let d = parse_component(
+            &health(json!({"DamageCap": 500, "PushDamageUpPartsHeirarchyWhenDead": false,
+                "DetachFromItemPortOnDeath": true, "IsRepairable": false, "IsSalvagable": false,
+                "DamageResistances": {"PhysicalResistance": {"Multiplier": 0.9, "Threshold": 0}}})),
+            &localization(),
+            None,
+        )
+        .unwrap()
+        .durability
+        .unwrap();
+        assert_eq!(
+            Value::Object(d).to_string(),
+            json!({"health": 500.0, "resistances": {"physical": 0.9}, "damageCap": 500.0,
+                "pushDamageToParentWhenDead": false, "detachFromPortOnDeath": true,
+                "repairable": false, "salvageable": false})
+            .to_string()
+        );
+    }
+
+    #[test]
+    fn distortion_power_only_at_max() {
+        let item = |flag: bool| {
+            ship_item_of_type(
+                "POWR_T",
+                "PowerPlant",
+                vec![json!({"_Type_": "SDistortionParams", "Maximum": 4100,
+                    "PowerChangeOnlyAtMaxDistortion": flag})],
+                "x",
+            )
+        };
+        let d = parse_component(&item(true), &localization(), None).unwrap().distortion.unwrap();
+        assert_eq!(Value::Object(d), json!({"max": 4100.0, "powerOnlyAtMax": true}));
+        let d = parse_component(&item(false), &localization(), None).unwrap().distortion.unwrap();
+        assert_eq!(d["powerOnlyAtMax"], json!(false));
+        let bare = ship_item_of_type("POWR_U", "PowerPlant", vec![], "x");
+        assert!(parse_component(&bare, &localization(), None).unwrap().distortion.is_none());
     }
 }

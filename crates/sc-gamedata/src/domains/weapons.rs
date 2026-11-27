@@ -965,6 +965,8 @@ mod tests {
             penetration_radius: None,
             falloff: None,
             pierce: None,
+            explosion: None,
+            beam_falloff: None,
         }
     }
 

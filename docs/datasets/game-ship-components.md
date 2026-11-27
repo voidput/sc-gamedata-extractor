@@ -25,7 +25,7 @@ Everything that slots into a ship and carries a stat: shields, quantum drives, p
 
 Top-level keys: `_source`, `_extracted`, `_build`, then one array per category in first-seen order, then `summary`. `_schema: "game-ship-components@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
 
-`summary` (LIVE): armor 225, batteries 6, missileRacks 173, cargoGrids 143, coolers 84, countermeasures 198, fuelTanks 217, quantumFuelTanks 157, jumpDrives 12, lifeSupport 12, powerPlants 89, quantumDrives 63, quantumEnforcement 7, radars 79, selfDestruct 7, shields 73, thrusters 1485, weapons 244, mounts 117, emp 7, missiles 67.
+`summary` (LIVE): armor 225, batteries 6, missileRacks 173, cargoGrids 143, coolers 84, countermeasures 198, fuelTanks 217, quantumFuelTanks 157, jumpDrives 12, lifeSupport 12, powerPlants 89, quantumDrives 63, quantumEnforcement 7, radars 79, selfDestruct 7, shields 73, thrusters 1485, weapons 244, mounts 117, emp 7, missiles 67, and since the DataCore pass fuelIntakes 158.
 
 ### Common fields (every category)
 
@@ -44,7 +44,13 @@ Top-level keys: `_source`, `_extracted`, `_build`, then one array per category i
 | `health` | number? | Item health | 0 – 750,000; 2964 | `SHealthComponentParams.Health` |
 | `mass` | number? | Physics mass | −1 – 6,870,000; 2881; the −1 is read as is, meaning not established | `PhysType.Mass` |
 | `distortionMax` | number? | Distortion absorbed before the item shuts down | 10 – 500,000; 733 | `SDistortionParams.Maximum` |
-| `durability` | object? | `health`, `resistances` (multipliers ≠ 1 only), `selfRepair {count, seconds, healthRatio}`, `repairRestoreRatio`, `wear {maxLifetimeHours, damageConversionRate, overheatMultiplier}`, `misfireWindow {min, max}` | 3321 | health, `ItemResourceComponentParams.selfRepair`, first `SDegradationParams.accumulators[]`, `EntityComponentMisfireParams` |
+| `durability` | object? | `health`, `resistances` (multipliers ≠ 1 only), `selfRepair {count, seconds, healthRatio}`, `repairRestoreRatio`, `wear {maxLifetimeHours, damageConversionRate, overheatMultiplier}`, `misfireWindow {min, max}`; since the DataCore pass also the keys in the next rows, appended after these | 3321 | health, `ItemResourceComponentParams.selfRepair`, first `SDegradationParams.accumulators[]`, `EntityComponentMisfireParams` |
+| `durability.thresholds`, `durability.damageCaps`, `durability.damageCapLimits` | damage map? | Per-type `Threshold`, `DamageCap` and `DamageCapLimit` of the health pool's resistance entries, non-zero entries only. What a threshold or cap does is not established (see [damage-health](../datacore/damage-health.md)) | 0 items on LIVE and PTU: the only ship items with a non-zero value, the eight Javelin turrets, are in no category | `SHealthComponentParams.DamageResistances.<Type>Resistance.Threshold` / `DamageCap` / `DamageCapLimit` |
+| `durability.damageCap` | number? | Pool-level `DamageCap`, when non-zero | 0 items | `SHealthComponentParams.DamageCap` |
+| `durability.pushDamageToParentWhenDead` | false? | Written only when false (the minority value; true on 7,090 of 7,796 health pools). Inference from the name: once dead, further damage does not go to the parent | 317: armor 225, missiles 64, thrusters 19, weapons 9 | `PushDamageUpPartsHeirarchyWhenDead` |
+| `durability.detachFromPortOnDeath` | true? | Written only when true | 59: fuelTanks 33 (all 31 `ExternalFuelTank`), weapons 22, missileRacks 2, thrusters 2 | `DetachFromItemPortOnDeath` |
+| `durability.repairable`, `durability.salvageable` | false? | Written only when false | 226 each: all 225 armor, one weapon | `IsRepairable`, `IsSalvagable` |
+| `distortion.powerOnlyAtMax` | bool | `PowerChangeOnlyAtMaxDistortion` as recorded, on every item with a distortion pool. True means the item keeps working until the pool is full; false means power falls as it fills (inference from the name pair) | 733; true on 156 (all 89 powerPlants, all 67 missiles) | `SDistortionParams.PowerChangeOnlyAtMaxDistortion` |
 | `distortion` | object? | `max`, `decayDelay`, `decayRate`, `warningRatio`, `recoveryRatio`, `secondsToRecover` | 733; `secondsToRecover` 1 – 1056.11 | `SDistortionParams` |
 | `volume` | number? | Inventory volume, micro-SCU | 1 – 120,000,000; 3453 | `AttachDef.inventoryOccupancyVolume.microSCU` |
 | `stats` | object | Category stats, flat numbers keyed by the last path segment | always present | per category |
@@ -54,7 +60,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, then one array per category i
 
 | Category | Identified by | `stats` keys (count with the key on LIVE) | `detail` | Rust |
 |---|---|---|---|---|
-| `shields` | `SCItemShieldGeneratorParams` | `MaxShieldHealth` (720 – 3,168,000), `MaxShieldRegen`, `DecayRatio`, `DownedRegenDelay`, `DamagedRegenDelay`, `ReservePoolDrainRateRatio`, `ReservePoolMaxHealthRatio`, `ReservePoolRegenRateRatio`, `ElectricalChargeDamageResistance`, `maxStunTime` (all 73) | `resistance`, `absorption`: per damage type `{min, max}` from `ShieldResistance[6]` / `ShieldAbsorption[6]` | :209 |
+| `shields` | `SCItemShieldGeneratorParams` | `MaxShieldHealth` (720 – 3,168,000), `MaxShieldRegen`, `DecayRatio`, `DownedRegenDelay`, `DamagedRegenDelay`, `ReservePoolDrainRateRatio`, `ReservePoolMaxHealthRatio`, `ReservePoolRegenRateRatio`, `ElectricalChargeDamageResistance`, `maxStunTime` (all 73); since the DataCore pass `minStunTime` (0 on all), `minAlphaDamageRatio` (0.005 on all), `maxAlphaDamageRatio` (0.15 on all) from `stunParams`, and `ReservePoolInitialHealthRatio` (1.0 on all). Inference from the two ranges: a single hit worth `minAlphaDamageRatio` – `maxAlphaDamageRatio` of the pool stuns regen for `minStunTime` – `maxStunTime` seconds | `resistance`, `absorption`: per damage type `{min, max}` from `ShieldResistance[6]` / `ShieldAbsorption[6]` | :209 |
 | `quantumDrives` | `SCItemQuantumDriveParams` | `quantumFuelRequirement`, `disconnectRange`, `driveSpeed` (161,410,900 – 1,262,910,000), `cooldownTime`, `stageOneAccelRate`, `stageTwoAccelRate`, `spoolUpTime`, `engageSpeed`, `calibrationRate`, `min/maxCalibrationRequirement`, `inFlightThermalEnergyDraw`, `splineDriveSpeed` (all 63). `jumpRange` is dropped when above 1e30 (the 3.4e38 "unbounded" sentinel): 63 of 63 on LIVE | none | :241 |
 | `radars` | `SCItemRadarComponentParams` | `cooldownTime` (79). `detectionLifetime` and `physicalRadarRange` are asked for but present on 0 | `signatureDetection[]`: 8 entries each, `{sensitivity, piercing, passive, active}`; which signal each index is, is not established | :279 |
 | `countermeasures` | type `WeaponDefensive` | `maxAmmoCount`, `maxRestockCount` (198) | `ammo`: ammo params record name (`behr_flare`) | :316 |
@@ -63,9 +69,10 @@ Top-level keys: `_source`, `_extracted`, `_build`, then one array per category i
 | `powerPlants` | type `PowerPlant` | `powerOutput` (10 – 10,000), online `generation` of `Power` | none | :367 |
 | `coolers` | type `Cooler` | `coolantOutput` (generation of `Coolant`) | none | :373 |
 | `lifeSupport` | type `LifeSupportGenerator` | `lifeSupportOutput` | none | :379 |
-| `thrusters` | `SCItemThrusterParams` | `thrustCapacity`, `fuelBurnRatePer10KNewton`, `minHealthThrustMultiplier` (1485) | `thrusterType`: Main 380, Maneuver 810, Retro 295 | :387 |
-| `quantumFuelTanks` | `SCItemFuelTankParams` + type `QuantumFuelTank` | `standardCargoUnits` (157) | none | :406 |
-| `fuelTanks` | `SCItemFuelTankParams` | `standardCargoUnits` (214 of 217). Types: FuelTank 185, ExternalFuelTank 31, FuelIntake 1 | none | :412 |
+| `thrusters` | `SCItemThrusterParams` | `thrustCapacity`, `fuelBurnRatePer10KNewton`, `minHealthThrustMultiplier` (1485); since the DataCore pass `thrustCapacityNew` when non-zero (72; 2 – 10,445,510; Gladius main 2,123,176 against 2,324,002 old), and `fuelBurnRatePer10KNewtonRN` in the unit the record uses: `fuelBurnRatePer10KNewtonRN` for `SStandardResourceUnit.standardResourceUnits` (1459; 1.9e-08 – 1.9e-06) or `fuelBurnRatePer10KNewtonRNMicro` for `SMicroResourceUnit.microResourceUnits` (26; 3 or 7). The scale between standard and micro units is implied by the names only, so no conversion is applied. Which pair is live, `thrustCapacity` + `fuelBurnRatePer10KNewton` or the `New` / `RN` pair, is not established | `thrusterType`: Main 380, Maneuver 810, Retro 295; `onlyActiveInVTOL: true` on the 31 VTOL-only thrusters (absent otherwise) | :387 |
+| `quantumFuelTanks` | `SCItemFuelTankParams` + type `QuantumFuelTank` | `standardCargoUnits` (157); since the DataCore pass `hydrogenMaxFlowMultiplier`, `quantumMaxFlowMultiplier` (1.0 on all 157) | none | :406 |
+| `fuelTanks` | `SCItemFuelTankParams` | `standardCargoUnits` (214 of 217). Types: FuelTank 185, ExternalFuelTank 31, FuelIntake 1. Since the DataCore pass `hydrogenMaxFlowMultiplier` and `quantumMaxFlowMultiplier` (217; 1.0 on 190, 0.45 – 2.15 on the fuel pods; the two are equal on every LIVE record), the maximum flow of each fuel relative to a plain tank (inference from the names), and on the one `FuelIntake` (`KRIG_P72_Archimedes_Intake`) its intake fields `fuelPushRate`, `minimumRate` | none | :412 |
+| `fuelIntakes` | `SCItemFuelIntakeParams` (since the DataCore pass; last in `CATEGORIES`, so the one intake that also has a tank component stays in `fuelTanks`) | `fuelPushRate` (158; 0 on 72, else 0.5 – 400), `minimumRate` (158; 0.2 on 133, 0 – 0.5). Rate of fuel the intake adds and its floor (inference from the names; the unit is not stated) | none | `FUEL_INTAKE_FIELDS` |
 | `armor` | `SCItemVehicleArmorParams` | `signalInfrared`, `signalElectromagnetic`, `signalCrossSection` (225) | `damageMultiplier`, `deflection` (`armorDeflection.deflectionValue`), `penetrationAbsorption` (`armorPenetrationResistance.penetrationAbsorptionForType`), each a damage-type map | :418 |
 | `missileRacks` | `SCItemMissileRackParams` | `missileCount` (ports accepting `Missile`), `missileSize` (largest `MaxSize`; 155 of 173) | none | :452 |
 | `cargoGrids` | `SCItemInventoryContainerComponentParams` + type `CargoGrid` | `scu` (136 of 143) | `container` (inventory container name), `interiorDimensions {x, y, z}` (metres) | :466 |
@@ -109,6 +116,8 @@ Units of the category stats are not stated in the Rust source except `interiorDi
 ## Derived, estimated and curated values
 
 No `Estimate` fields and no `_assumptions`. Computed rather than copied:
+
+- The DataCore-pass additions are copies; the minority-only health flags and the non-zero-only thresholds are filters, not computations.
 
 - `distortion.secondsToRecover` = `decayDelay` + `Maximum` × (1 − `RecoveryRatio`) ÷ `DecayRate`, 2 dp (item_common.rs:297). It assumes a linear decay at `DecayRate`, which the record does not state.
 - `cargoGrids[].stats.scu` is approximate: interior volume (x × y × z, metres) ÷ 1.953125 (one SCU as a 1.25 m cube), 2 dp (`approx_scu`, `domains/containers.rs:91`). It is not a capacity the record states. [game-ships](game-ships.md) `totals.cargoScu` and `capabilities.cargo_scu` sum it.
