@@ -10,7 +10,8 @@ Everything that slots into a ship and carries a stat: shields, quantum drives, p
 
 ## Source
 
-- DataCore: every `EntityClassDefinition` under `entities/scitem/ships/`, plus `inventorycontainers/` for cargo grid sizes (filters, `crates/sc-gamedata/src/domains/components.rs:670`).
+- DataCore: every `EntityClassDefinition` under `entities/scitem/ships/`, plus `inventorycontainers/` for cargo grid sizes and `entities/jumppoints/` for the jump point entity's `SJumpPointParams.requiredFuel` (filters, `Domain::filters` in `crates/sc-gamedata/src/domains/components.rs`). The jump point entity matches no category, so it adds no item.
+- Jump drives are joined to the `JumpDriveFlightParams` record their `flightTuning` names (`entities/scitem/ships/jumpdrive/jumpdriveflighttuning/`, already inside the ships filter) by `join_jump_drive` in `parse_components`. [game-ships](game-ships.md) resolves its loadouts through `parse_component` alone and does not get these joined figures.
 - Category by first match in `CATEGORIES` (components.rs:207): the category's params struct must be present, and where `types` is set, `AttachDef.Type` must be one of them. `mounts` also needs a `/weapon_mounts/` path (components.rs:588). Items matching no category are left out.
 - Shared columns (`crates/sc-gamedata/src/helpers_ships/item_common.rs`):
   - identity `item_identity` (:48) from `SAttachableComponentParams.AttachDef`;
@@ -23,7 +24,7 @@ Everything that slots into a ship and carries a stat: shields, quantum drives, p
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, then one array per category in first-seen order, then `summary`. `_schema: "game-ship-components@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
+Top-level keys: `_source`, `_extracted`, `_build`, `_assumptions[]` (when a `kind` or a `jumpFuelEstimate` is present; on LIVE and PTU it holds both notes, see Derived values), then one array per category in first-seen order, then `summary`. `_schema: "game-ship-components@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
 
 `summary` (LIVE): armor 225, batteries 6, missileRacks 173, cargoGrids 143, coolers 84, countermeasures 198, fuelTanks 217, quantumFuelTanks 157, jumpDrives 12, lifeSupport 12, powerPlants 89, quantumDrives 63, quantumEnforcement 7, radars 79, selfDestruct 7, shields 73, thrusters 1485, weapons 244, mounts 117, emp 7, missiles 67.
 
@@ -48,14 +49,17 @@ Top-level keys: `_source`, `_extracted`, `_build`, then one array per category i
 | `distortion` | object? | `max`, `decayDelay`, `decayRate`, `warningRatio`, `recoveryRatio`, `secondsToRecover` | 733; `secondsToRecover` 1 – 1056.11 | `SDistortionParams` |
 | `volume` | number? | Inventory volume, micro-SCU | 1 – 120,000,000; 3453 | `AttachDef.inventoryOccupancyVolume.microSCU` |
 | `stats` | object | Category stats, flat numbers keyed by the last path segment | always present | per category |
-| `detail` | object? | Category structure that does not flatten | 2196 | per category |
+| `detail` | object? | Category structure that does not flatten | 2208 | per category |
+| `kind` | string? | `quantumEnforcement` only: `snare` when `stats.radiusMeters` > 100, else `dampener`. A rule, stated in `_assumptions`, not a record field | snare 2 (Reynie, `QED_Template`), dampener 5 (Burke, Vertine, Captor, Tidelock, `QIG_Prototype`) | `SNARE_RADIUS_MIN_M`, `interdiction_kind` |
+| `stockOn` | string[]? | `recordName`s of the [game-ships](game-ships.md) vehicles whose default loadout carries the item (reverse link pass) | 1392 items on LIVE | `reverse_links.rs` `link_components` |
+| `stockPorts` | object[]? | `quantumEnforcement` only: one `{vehicle, port, uneditable?}` per loadout port carrying the item, sorted by vehicle then port. `uneditable` is true when the port's `flags` in game-ships include `uneditable`, false when the port has a `flags` list without it, absent when the port has no `flags` list | 6 of 7 items, 41 entries on LIVE (40 on PTU); `QED_Template` has none; `uneditable` false only on the three `RSI_Constellation_Andromeda_*_QIG` ports | game-ships `vehicles[].loadout.quantumEnforcement[].ports[]` (`reverse_links.rs` `link_stock_ports`) |
 
 ### `stats` / `detail` per category
 
 | Category | Identified by | `stats` keys (count with the key on LIVE) | `detail` | Rust |
 |---|---|---|---|---|
 | `shields` | `SCItemShieldGeneratorParams` | `MaxShieldHealth` (720 – 3,168,000), `MaxShieldRegen`, `DecayRatio`, `DownedRegenDelay`, `DamagedRegenDelay`, `ReservePoolDrainRateRatio`, `ReservePoolMaxHealthRatio`, `ReservePoolRegenRateRatio`, `ElectricalChargeDamageResistance`, `maxStunTime` (all 73) | `resistance`, `absorption`: per damage type `{min, max}` from `ShieldResistance[6]` / `ShieldAbsorption[6]` | :209 |
-| `quantumDrives` | `SCItemQuantumDriveParams` | `quantumFuelRequirement`, `disconnectRange`, `driveSpeed` (161,410,900 – 1,262,910,000), `cooldownTime`, `stageOneAccelRate`, `stageTwoAccelRate`, `spoolUpTime`, `engageSpeed`, `calibrationRate`, `min/maxCalibrationRequirement`, `inFlightThermalEnergyDraw`, `splineDriveSpeed` (all 63). `jumpRange` is dropped when above 1e30 (the 3.4e38 "unbounded" sentinel): 63 of 63 on LIVE | none | :241 |
+| `quantumDrives` | `SCItemQuantumDriveParams` | `quantumFuelRequirement`, `disconnectRange`, `driveSpeed` (161,410,900 – 1,262,910,000), `cooldownTime`, `stageOneAccelRate`, `stageTwoAccelRate`, `spoolUpTime`, `engageSpeed`, `calibrationRate`, `min/maxCalibrationRequirement`, `inFlightThermalEnergyDraw`, `splineDriveSpeed` (all 63), then the `spline*` copies of `splineJumpParams`, then `interdictionEffectTime`, `calibrationProcessAngleLimit`, `calibrationWarningAngleLimit`, `calibrationDelayInSeconds` (all 63; see the table below). `jumpRange` is dropped when above 1e30 (the 3.4e38 "unbounded" sentinel): 63 of 63 on LIVE | none | :241 |
 | `radars` | `SCItemRadarComponentParams` | `cooldownTime` (79). `detectionLifetime` and `physicalRadarRange` are asked for but present on 0 | `signatureDetection[]`: 8 entries each, `{sensitivity, piercing, passive, active}`; which signal each index is, is not established | :279 |
 | `countermeasures` | type `WeaponDefensive` | `maxAmmoCount`, `maxRestockCount` (198) | `ammo`: ammo params record name (`behr_flare`) | :316 |
 | `weapons` | `SCItemWeaponComponentParams` | `maxAmmoCount` (220), `overheatTemperature` (65) | none. Types: WeaponGun 198, WeaponMining 24, TractorBeam 12, SalvageHead 9, TowingBeam 1. Only 3 of the 9 `SalvageHead` items are salvage heads (`Salvage_Head_standard`, `_Salvation`, `_Template`); the other 6 are tractor and towing beam records whose `AttachDef.Type` is `SalvageHead` (`GRIN_TractorBeam_S3`, `WEP_TractorBeam_S3_*`, `WEP_TowingBeam_S3_template`) | :332 |
@@ -69,8 +73,44 @@ Top-level keys: `_source`, `_extracted`, `_build`, then one array per category i
 | `armor` | `SCItemVehicleArmorParams` | `signalInfrared`, `signalElectromagnetic`, `signalCrossSection` (225) | `damageMultiplier`, `deflection` (`armorDeflection.deflectionValue`), `penetrationAbsorption` (`armorPenetrationResistance.penetrationAbsorptionForType`), each a damage-type map | :418 |
 | `missileRacks` | `SCItemMissileRackParams` | `missileCount` (ports accepting `Missile`), `missileSize` (largest `MaxSize`; 155 of 173) | none | :452 |
 | `cargoGrids` | `SCItemInventoryContainerComponentParams` + type `CargoGrid` | `scu` (136 of 143) | `container` (inventory container name), `interiorDimensions {x, y, z}` (metres) | :466 |
-| `jumpDrives` | `SCItemJumpDriveParams` | `alignmentRate`, `alignmentDecayRate`, `tuningRate`, `tuningDecayRate`, `fuelUsageEfficiencyMultiplier` (12) | none | :494 |
-| `quantumEnforcement` | `SCItemQuantumInterdictionGeneratorParams` | `jammerRange`, `maxPowerDraw`, `chargeTimeSecs`, `dischargeTimeSecs`, `cooldownTimeSecs`, `radiusMeters` (7) | none | :511 |
+| `jumpDrives` | `SCItemJumpDriveParams` | `alignmentRate`, `alignmentDecayRate`, `tuningRate`, `tuningDecayRate`, `fuelUsageEfficiencyMultiplier` (12), then the `tunnel*` figures of the drive's flight tuning record and `jumpFuelEstimate` (12; see the table below) | `flightTuning`: the `JumpDriveFlightParams` record short name (`JumpDriveFlightTuning_S01` … `_S04`) | :494 |
+| `quantumEnforcement` | `SCItemQuantumInterdictionGeneratorParams` | `jammerRange`, `maxPowerDraw` (the jammer's), `chargeTimeSecs`, `dischargeTimeSecs`, `cooldownTimeSecs`, `radiusMeters`, then 15 pulse, jammer and power-split fields (7; see the table below) | none | :511 |
+
+#### Interdiction, calibration and jump tunnel stats
+
+Every row is present on every item of its category on LIVE 4.10.201.48085 and PTU 5.0.202.46035, with the same values on both. Meanings beyond the record's field name are inference unless stated; [quantum-flight](../datacore/quantum-flight.md) has the evidence.
+
+| Field | Type | Meaning | LIVE values/range | Source path |
+|---|---|---|---|---|
+| `quantumEnforcement[].stats.maxPowerDraw` | number | Jammer power draw. Kept as it was: before the pulse fields were read, this key already held the jammer's value, and it still does | 200 on 6, 0 on `QIG_Prototype` | `jammerSettings.maxPowerDraw` |
+| `quantumEnforcement[].stats.jammerMaxPowerDraw` | number | The same value as `maxPowerDraw`, under an unambiguous name | 200 on 6, 0 on `QIG_Prototype` | `jammerSettings.maxPowerDraw` |
+| `quantumEnforcement[].stats.pulseMaxPowerDraw` | number | Pulse (snare) power draw at full. The key collision with the jammer's `maxPowerDraw` used to hide it | 1100 on 6, 0 on `QIG_Prototype` | `quantumInterdictionPulseSettings.maxPowerDraw` |
+| `quantumEnforcement[].stats.jammerGreenZoneCheckRange` | number | Distance at which a green zone blocks the jammer (inference) | 4000 on 6, 0 on `QIG_Prototype` | `jammerSettings.greenZoneCheckRange` |
+| `quantumEnforcement[].stats.pulseGreenZoneCheckRange` | number | Distance at which a green zone blocks the pulse (inference) | 30000 on 6, 0 on `QIG_Prototype` | `quantumInterdictionPulseSettings.greenZoneCheckRange` |
+| `quantumEnforcement[].stats.activationPhaseDuration_seconds` | number | Delay between triggering and the pulse taking effect (inference) | 3 on 6, 1 on `QIG_Prototype` | `quantumInterdictionPulseSettings.activationPhaseDuration_seconds` |
+| `quantumEnforcement[].stats.disperseChargeTimeSeconds` | number | Time to dump a charge without firing | 5 on 6, 0.5 on `QIG_Prototype` | `quantumInterdictionPulseSettings.disperseChargeTimeSeconds` |
+| `quantumEnforcement[].stats.increaseChargeRateTimeSeconds` | number | Ramp time of the charge rate up; meaning beyond the name not established | 3.5 on 6, 4.5 on `QIG_Prototype` | `quantumInterdictionPulseSettings.increaseChargeRateTimeSeconds` |
+| `quantumEnforcement[].stats.decreaseChargeRateTimeSeconds` | number | Ramp time of the charge rate down; meaning beyond the name not established | 1.5 on all 7 | `quantumInterdictionPulseSettings.decreaseChargeRateTimeSeconds` |
+| `quantumEnforcement[].stats.stopChargingPowerDrawFraction` | number | Power share below which charging stops (inference) | 0.2 on 6, 0 on `QIG_Prototype` | `quantumInterdictionPulseSettings.stopChargingPowerDrawFraction` |
+| `quantumEnforcement[].stats.maxChargeRatePowerDrawFraction` | number | Power share for the full charge rate (inference) | 0.85 on 6, 0 on `QIG_Prototype` | `quantumInterdictionPulseSettings.maxChargeRatePowerDrawFraction` |
+| `quantumEnforcement[].stats.activePowerDrawFraction` | number | Power share while the pulse is active (inference) | 0.95 on 6, 0 on `QIG_Prototype` | `quantumInterdictionPulseSettings.activePowerDrawFraction` |
+| `quantumEnforcement[].stats.tetheringPowerDrawFraction` | number | Power share while tethering a caught ship (inference) | 0.8 on 6, 0 on `QIG_Prototype` | `quantumInterdictionPulseSettings.tetheringPowerDrawFraction` |
+| `quantumEnforcement[].stats.basePowerDrawFraction` | number | Idle share of the device's power (inference) | 0.2 on 6, 0.18 on Reynie | `basePowerDrawFraction` |
+| `quantumEnforcement[].stats.pulsePowerFraction` | number | Share reserved for the pulse (inference) | 0.8 on 6, 0.82 on Reynie | `pulsePowerFraction` |
+| `quantumEnforcement[].stats.jammerPowerFraction` | number | Share reserved for the jammer (inference) | 0.4 on 6, 0.18 on Reynie | `jammerPowerFraction` |
+| `quantumDrives[].stats.interdictionEffectTime` | number | Duration of the interdiction effect on this drive when it is pulled out of quantum (inference). Not the same value as `splineInterdictionEffectTime` (5 on all 63) | 1.3 – 3.3 s, 15 distinct (2.5 on 13) | `SCItemQuantumDriveParams.params.interdictionEffectTime` |
+| `quantumDrives[].stats.calibrationProcessAngleLimit` | number | Aim cone for calibration, degrees (inference) | 5 on all 63 | `params.calibrationProcessAngleLimit` |
+| `quantumDrives[].stats.calibrationWarningAngleLimit` | number | Aim cone at which calibration warns, degrees (inference) | 8 on all 63 | `params.calibrationWarningAngleLimit` |
+| `quantumDrives[].stats.calibrationDelayInSeconds` | number | Delay before calibration starts | 1.5 on all 63 | `params.calibrationDelayInSeconds` |
+| `jumpDrives[].stats.tunnelMaxSpeed` | number | Top speed in the jump tunnel (unit not stated) | 1300 on all 12 | `flightTuning` → `JumpDriveFlightParams.linear.maxSpeed` |
+| `jumpDrives[].stats.tunnelLinearAcceleration` | number | Linear acceleration in the tunnel. Published as one value because all six components (x, y, z of `linearAccelerationPositive` and `linearAccelerationNegative`) are equal on every record; when they differ the code writes `tunnelLinearAccelerationPositiveX` … `tunnelLinearAccelerationNegativeZ` instead | 500 (S01), 400 (S02), 300 (S03), 200 (S04 on 6) | `linear.linearAccelerationPositive.*`, `linear.linearAccelerationNegative.*` |
+| `jumpDrives[].stats.tunnelLinearAccelDecay` | number | Linear acceleration decay in the tunnel | 2, 4, 5, 8 for S01 – S04 | `linear.linearAccelDecay` |
+| `jumpDrives[].stats.tunnelMaxAngularVelocityX` / `Y` / `Z` | number | Angular velocity limit per record axis; which axis is pitch, roll or yaw is not stated | X 60 / 40 / 35 / 35, Y 180 / 100 / 70 / 40, Z as X, for S01 – S04 | `rotation.maxAngularVelocity.x/y/z` |
+| `jumpDrives[].stats.tunnelAngularAccelerationDecay` | number | Angular acceleration decay in the tunnel | 2, 3, 5, 6 for S01 – S04 | `rotation.angularAccelerationDecay` |
+| `jumpDrives[].stats.tunnelRespoolTime` | number | Meaning beyond the name not established | 3 on all 12 | `respoolTime` |
+| `jumpDrives[].stats.tunnelExitRecoverySpeed` | number | Meaning beyond the name not established | 200 on all 12 | `exitRecoverySpeed` |
+| `jumpDrives[].stats.jumpFuelEstimate` | number | Estimate: fuel for one jump, `requiredFuel` × `fuelUsageEfficiencyMultiplier` (see `_assumptions`); unit not stated | 240,000 (S01), 360,000 (S02), 1,080,000 (S03), 1,920,000 (S04 on 6) | `entities/jumppoints/jumppoint_permanent` `SJumpPointParams.requiredFuel` (240,000) × `SCItemJumpDriveParams.fuelUsageEfficiencyMultiplier` |
+| `jumpDrives[].detail.flightTuning` | string | Short name of the flight tuning record joined | `JumpDriveFlightTuning_S01` … `_S04` | `SCItemJumpDriveParams.flightTuning` |
 | `emp` | `SCItemEMPParams` | every top-level number: `chargeTime`, `cooldownTime`, `distortionDamage`, `empRadius`, `minEmpRadius`, `minPhysRadius`, `physRadius`, `pressure`, `unleashTime` (7) | none | :529 |
 | `selfDestruct` | `SSCItemSelfDestructComponentParams` | `damage`, `minRadius`, `radius`, `time` (7) | none | :535 |
 | `batteries` | type `Battery` | `standardCargoUnits` (6; all 6 are placeholder-named) | none | :541 |
@@ -108,7 +148,15 @@ Units of the category stats are not stated in the Rust source except `interiorDi
 
 ## Derived, estimated and curated values
 
-No `Estimate` fields and no `_assumptions`. Computed rather than copied:
+`_assumptions` holds two notes (`INTERDICTION_KIND_ASSUMPTIONS`, `JUMP_FUEL_ASSUMPTIONS` in components.rs), each present only when its field is:
+
+- `quantumEnforcement[].kind` is the rule `radiusMeters > 100` → `snare`, else `dampener`. The records store "no snare" as a 1 m radius on the four player dampeners; the NPC `QIG_Prototype` (10 m) is a dampener by this rule. snares applied the same rule before it was published.
+- `jumpDrives[].stats.jumpFuelEstimate` = `SJumpPointParams.requiredFuel` × `fuelUsageEfficiencyMultiplier`. The records state both numbers, not that they multiply, and not the unit.
+
+Computed rather than copied:
+
+- `jumpDrives[].stats.tunnelLinearAcceleration` collapses six equal acceleration components into one value; it falls back to six keys when they differ.
+- `stockPorts` is a join over [game-ships](game-ships.md) loadouts, added by the reverse-link pass after the domains are written, like `stockOn`.
 
 - `distortion.secondsToRecover` = `decayDelay` + `Maximum` × (1 − `RecoveryRatio`) ÷ `DecayRate`, 2 dp (item_common.rs:297). It assumes a linear decay at `DecayRate`, which the record does not state.
 - `cargoGrids[].stats.scu` is approximate: interior volume (x × y × z, metres) ÷ 1.953125 (one SCU as a 1.25 m cube), 2 dp (`approx_scu`, `domains/containers.rs:91`). It is not a capacity the record states. [game-ships](game-ships.md) `totals.cargoScu` and `capabilities.cargo_scu` sum it.
@@ -123,7 +171,7 @@ Nothing. `game-ship-components.json` is not in `PROSE_FIELDS`; items carry `desc
 
 ## Consumers
 
-- **snares** `scripts/build-data.mjs:34`: `interdictors()` (`:131-151`) reads `quantumEnforcement[]` `isTemplate`, `recordName`, `name` and `stats.radiusMeters` (> 100 means a snare; "no snare" is stored as a 1 m radius), `jammerRange`, `chargeTimeSecs`, `dischargeTimeSecs`, `cooldownTimeSecs`. `drives` (`:242-255`) reads `quantumDrives[]` `isTemplate`, `manufacturer`, `recordName`, `name`, `size`, `grade`, `stats.driveSpeed`, `stageOneAccelRate`, `stageTwoAccelRate`, `spoolUpTime`, `cooldownTime`.
+- **snares** `scripts/build-data.mjs:34`: `interdictors()` (`:131-151`) reads `quantumEnforcement[]` `isTemplate`, `recordName`, `name` and `stats.radiusMeters` (> 100 means a snare; "no snare" is stored as a 1 m radius), `jammerRange`, `chargeTimeSecs`, `dischargeTimeSecs`, `cooldownTimeSecs`. These keys and `maxPowerDraw` keep their names and values; `kind`, `stockPorts` and the pulse fields are additions it can read in place of its own rule. `drives` (`:242-255`) reads `quantumDrives[]` `isTemplate`, `manufacturer`, `recordName`, `name`, `size`, `grade`, `stats.driveSpeed`, `stageOneAccelRate`, `stageTwoAccelRate`, `spoolUpTime`, `cooldownTime`.
 - **MCsim** `persim/scripts/build_ordnance.py:231-242` indexes every category by `recordName` stem and sums `em` / `ir` for `powerPlants`, `coolers`, `shields`, `quantumDrives`, `radars`, `lifeSupport` (`EMIT_SLOTS`, `:65`). `build_fire.py:118` (`comp_index`, lower-cased stem) reads `name`, `size`, `durability.selfRepair` (`count`, `seconds`, `healthRatio`) and `distortionMax` (`:183-194`).
 - **SCMCP** `src/versions.ts:33` diffs the file by its `weapons` collection.
 - **starorg-codex** (branch `feat/dataset-reuse`): the dump reader lists the file in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:179`): schema version 1, top-level keys `armor`, `missiles`, `mounts`, `quantumDrives`, `shields`, `weapons` and `summary` required, no redaction accepted. `crates/starorg-core/src/model/items.rs:204` models a component by these field names; `crates/starorg-core/src/enhance/items.rs` (`:132-191`) writes lines from `shields` stats (`MaxShieldHealth`, `MaxShieldRegen`, `DownedRegenDelay`, `DamagedRegenDelay`, `detail.resistance`) and `quantumDrives` stats (`driveSpeed`, `spoolUpTime`, `cooldownTime`, `quantumFuelRequirement`, `stageOne/TwoAccelRate`, `min/maxCalibrationRequirement`). It labels `quantumFuelRequirement` "per Gm" and `driveSpeed` ÷ 1e6 as Mm/s; the Rust source states neither unit.
@@ -140,7 +188,7 @@ From `extracted-data` (build 4.10.201.48085, files dated 2026-11-24):
 
 - **Radar.** `SCItemRadarComponentParams` has no `detectionLifetime` or `physicalRadarRange` (the two keys the picker asks for; 0 of 79 hit). What it does carry: `aimAssist.distanceMinAssignment` 845, `distanceMaxAssignment` 1105, `outsideRangeBufferDistance` 60 (Ecouter); `sensitivityModifiers[]` (`sensitivityAddition` −0.55 for a named contact group); `deltaSignatureSpike[8]`; `signatureDetection[].deltaSignatureSensitivity` / `deltaSignaturePierce`; `sharedParams` → `radarsystem/vehicleradarsystemsharedparams.json`.
 - **Gun heat.** `overheatTemperature` is read only from `connectionParams.simplifiedHeatParams`, which is `null` on most guns (65 of 198 `WeaponGun` have it). The same items carry `SEntityPhysicsControllerParams.PhysType.temperature.itemResourceParams.overheatTemperature` (an `EntityTemperatureItemResource`; 450 on `KLWE_LaserRepeater_S3`), the path [game-fire](game-fire.md) already reads for other item types, and `connectionParams` holds `heatRateOnline` (60), `heatStats`, `overclockStats`, `overpowerStats`, `underpowerStats`.
-- **Quantum drive.** `params.interdictionEffectTime` 2.5, `calibrationProcessAngleLimit` 5.0, `calibrationWarningAngleLimit` 8.0, `calibrationDelayInSeconds` 1.5; all of `splineJumpParams` except `driveSpeed` (on `QDRV_WETK_S01_Beacon_SCItem`: spline `spoolUpTime` 4.0, `cooldownTime` 10, `stageOneAccelRate` 250, `stageTwoAccelRate` 50000, `interdictionEffectTime` 5.0); `heatParams.preRampUp/rampUp/rampDown/postRampDownThermalEnergyDraw` (all 1350 on the Beacon).
+- **Quantum drive.** `params.interdictionEffectTime`, the calibration angle and delay fields and the `splineJumpParams` numbers are now read (see the table above). Still unread: `heatParams.preRampUp/rampUp/rampDown/postRampDownThermalEnergyDraw` (all 1350 on the Beacon).
 - **Missile racks.** `SItemPortContainerComponentParams.Ports[].Types[].SubTypes` (`["Missile"]` on `MRCK_S03_BEHR_Dual_S02`) and `MinSize` (2), and `SCItemMissileRackParams.launchDelay` (0.125): the fields [consumer-datasets](../plans/specs/consumer-datasets.md) section 3 lists for `game-ordnance`.
 - **Cargo containers.** `InventoryContainer.inventoryType.maxPermittedItemSize` (1.25 × 2.5 × 1.25 on `aegs_avenger_cargogrid_stalker`, i.e. the largest box that fits), `minPermittedItemSize`, `maxPercentageErasedOnParentDestruction` 90, `isExternalContainer` false (all under `inventoryType`).
 - **Salvage tooling.** Salvage heads (`weapons[]` type `SalvageHead`) keep only `maxAmmoCount`; the records carry `SSalvageModifier` and `SWeaponActionFireSalvageRepairParams` numbers. Salvage modifiers (`utility/salvage/salvagemodifiers/*`) and salvage storages (`salvagemunching/salvageinternalstorage_*`, Reclaimer 448 SCU) are in no category. See [game-salvage](game-salvage.md).
@@ -148,7 +196,7 @@ From `extracted-data` (build 4.10.201.48085, files dated 2026-11-24):
 
 ### Values computable with other datasets
 
-- **Where each component ships** (reverse link): [game-ships](game-ships.md) `vehicles[].loadout.*[].item` → this file's `recordName` stem. A `stockOn: [vehicle]` list per item would serve SCMCP's item questions and starorg-codex's component tooltips. Plain join, no estimate.
+- **Where each component ships** (reverse link): [game-ships](game-ships.md) `vehicles[].loadout.*[].item` → this file's `recordName` stem. A `stockOn: [vehicle]` list per item would serve SCMCP's item questions and starorg-codex's component tooltips. Plain join, no estimate. Built as `stockOn` on every category and, with port names, as `stockPorts` on `quantumEnforcement`.
 - **Where to get**: join to [game-item-obtain](game-item-obtain.md) by record id or name (loot, contract awards, Wikelo, blueprints). Per-shop stock and prices are server-side; [game-shops](game-shops.md) gives only the sell-back percent per item type.
 - **Per-ship signature totals**: MCsim's `build_ordnance.py` already sums `em` / `ir` over a ship's stock emitters; the same sum per vehicle would be a plain derived total. Applying the armour `signals` multipliers on top is MCsim's model, so the product would be an estimate.
 - **Shield time to full**: `MaxShieldHealth` ÷ `MaxShieldRegen` (+ `DownedRegenDelay`). Assumes a linear regen; estimate.

@@ -11,12 +11,13 @@ The global quantum-travel rules every quantum drive obeys: where a jump may star
 ## Source
 
 - DataCore record `libs/foundry/records/globalquantumdriveparams/quantumdriveglobalparams.json` (`_Type_` `QuantumDriveGlobalParams`), picked by the filter `**/globalquantumdriveparams/**` (`crates/sc-gamedata/src/domains/quantum.rs:81`).
+- For `jump`: the filter `**/jumppoints/**`, which picks `jumppoints/globaljumppointparams.json` (`GlobalJumpPointParams`), `jumppoints/globaljumptunnelhostparams.json` (`GlobalJumpTunnelHostParams`) and the jump point entities under `entities/jumppoints/`, of which `jumppoint_permanent.json` carries the `SJumpPointParams` component. Code: `parse_jump_rules` (quantum.rs).
 - Code: `parse_quantum_rules` (quantum.rs:47), `Domain::parse` (quantum.rs:85). The module comment (quantum.rs:6) says notification, music and FX settings are left out on purpose, and field names follow the game's own where their meaning is not documented.
 - Derives from no other dataset. No localization needed.
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `rules{}`, `summary{}`. `_schema: "game-quantum@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]` with its hash.
+Top-level keys: `_source`, `_extracted`, `_build`, `rules{}`, `jump{}`, `summary{}`. `jump` is left out when none of its three records has a number; `summary.records` counts the quantum rules record only. `_schema: "game-quantum@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]` with its hash.
 
 `rules` is left out when no `QuantumDriveGlobalParams` record is found; `summary.records` is then 0 (test `no_record_omits_rules`, quantum.rs:143). Every field below is optional and dropped when the record has no number there.
 
@@ -34,6 +35,29 @@ Top-level keys: `_source`, `_extracted`, `_build`, `rules{}`, `summary{}`. `_sch
 | `arrivalRadiusScalar` | number | Meaning not established (spline traversal param) | 1.1 | `splineTraversalParams.arrivalRadiusScalar` |
 | `rollUnderFullRotationDistance` | number | Meaning not established | 250,000 | `splineTraversalParams.rollUnderFullRotationDistance` |
 | `rollbackFullRotationDistance` | number | Meaning not established | 2,450,000 | `splineTraversalParams.rollbackParams.fullRotationDistance` |
+
+### `jump`
+
+The global jump point rules, copied under the records' own names. Identical on LIVE 4.10.201.48085 and PTU 5.0.202.46035. What each value does beyond its name is not stated in the records; [quantum-flight](../datacore/quantum-flight.md) has the readings. Every field is optional.
+
+| Field | Type | Meaning | LIVE value | Source path |
+|---|---|---|---|---|
+| `alignmentAngle` | number | Alignment cone for entering a jump point, degrees (inference) | 22.5 | `GlobalJumpPointParams.alignmentAngle` |
+| `alignmentTolerance` | number | Tolerance on the alignment angle (inference) | 10 | `GlobalJumpPointParams.alignmentTolerance` |
+| `alignmentRange` | number | Distance from the point inside which alignment counts (inference) | 15000 | `GlobalJumpPointParams.alignmentRange` |
+| `requiredTuningAmount` | number | Tuning a jump drive must reach; drives fill it at `tuningRate` ([game-ship-components](game-ship-components.md) `jumpDrives[].stats`) | 20 | `GlobalJumpPointParams.effectParams.tuningParams.requiredTuningAmount` |
+| `startClosingTime` | number | Seconds after opening at which the point starts to close (inference) | 70 | `GlobalJumpPointParams.startClosingTime` |
+| `shipPullInDelayTime` | number | Delay before the ship is pulled in (inference) | 1.5 | `GlobalJumpPointParams.shipPullInDelayTime` |
+| `shipPullInBufferTime` | number | Meaning beyond the name not established | 15 | `GlobalJumpPointParams.shipPullInBufferTime` |
+| `openingTime` | number | Opening animation time (inference) | 3 | `GlobalJumpPointParams.effectParams.openingParams.openingTime` |
+| `closingTime` | number | Closing animation time (inference) | 5 | `GlobalJumpPointParams.effectParams.closingParams.closingTime` |
+| `tunnelLength` | number | Length of a generated tunnel | 110,000 | `GlobalJumpTunnelHostParams.tunnelGenerationParams.tunnelLength` |
+| `tunnelRadius` | number | Tunnel radius | 1000 | `…tunnelGenerationParams.tunnelRadius` |
+| `tunnelRadiusGameplayBuffer` | number | Meaning beyond the name not established | 100 | `…tunnelGenerationParams.tunnelRadiusGameplayBuffer` |
+| `entranceLength` | number | Length of the tunnel entrance section | 15,000 | `…tunnelGenerationParams.entranceLength` |
+| `exitLength` | number | Length of the tunnel exit section | 8000 | `…tunnelGenerationParams.exitLength` |
+| `linkingRange` | number | Meaning beyond the name not established (a party-link range is the name's reading) | 80,000 | `entities/jumppoints/jumppoint_permanent` `SJumpPointParams.linkingRange` |
+| `requiredFuel` | number | Base fuel for one jump; [game-ship-components](game-ship-components.md) multiplies it by each drive's `fuelUsageEfficiencyMultiplier` into `jumpFuelEstimate`. Unit not stated | 240,000 | `SJumpPointParams.requiredFuel` |
 
 ### `summary`
 
@@ -57,6 +81,13 @@ Top-level keys: `_source`, `_extracted`, `_build`, `rules{}`, `summary{}`. `_sch
     "rollUnderFullRotationDistance": 250000,
     "rollbackFullRotationDistance": 2450000
   },
+  "jump": {
+    "alignmentAngle": 22.5, "alignmentTolerance": 10, "alignmentRange": 15000,
+    "requiredTuningAmount": 20, "startClosingTime": 70, "shipPullInDelayTime": 1.5,
+    "shipPullInBufferTime": 15, "openingTime": 3, "closingTime": 5,
+    "tunnelLength": 110000, "tunnelRadius": 1000, "tunnelRadiusGameplayBuffer": 100,
+    "entranceLength": 15000, "exitLength": 8000, "linkingRange": 80000, "requiredFuel": 240000
+  },
   "summary": { "records": 1 }
 }
 ```
@@ -71,7 +102,7 @@ Nothing. `game-quantum.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src/l
 
 ## Consumers
 
-- **snares** `scripts/build-data.mjs:35` reads the file and `:232` copies `quantum.rules` whole into `public/data/universe.json` (`universe-ptu.json` for PTU). The app types it as `Record<string, number>` (`src/lib/types.ts:113`) and no app code reads a named field from it today. Contract: keep `rules` an object of plain numbers.
+- **snares** `scripts/build-data.mjs:35` reads the file and `:232` copies `quantum.rules` whole into `public/data/universe.json` (`universe-ptu.json` for PTU). The app types it as `Record<string, number>` (`src/lib/types.ts:113`) and no app code reads a named field from it today. Contract: keep `rules` an object of plain numbers. `jump` sits beside `rules`, not inside it, so `rules` is unchanged.
 - **starorg-codex** (branch `feat/dataset-reuse`): the dump reader lists it in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:175`): schema version 1, top-level keys `rules` and `summary` required, no redaction accepted. Contract: keep both keys.
 - No other checked consumer (MCsim, Bindscape, sc-telemetry, SCMCP) reads this file.
 - [consumer-datasets](../plans/specs/consumer-datasets.md) lists no contract for `game-quantum` beyond the general ones: `_build` equal to the tag, and the `_schema` stem matching the file stem.
