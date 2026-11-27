@@ -67,7 +67,7 @@ Radar `detail` rows:
 | `signatureDetectionByType.ir` / `.em` | object | Infrared / electromagnetic sensitivity | `sensitivity` 0.75 – 1.0; `passive` and `active` true | index 0 / 1 |
 | `signatureDetectionByType.cs` | object | Cross section | `sensitivity` 0.5 – 1.0; `passive` false, `active` true | index 2 |
 | `signatureDetectionByType.db` | object | Decibel | `sensitivity` 0 on 79; both flags false | index 3 |
-| `signatureDetectionByType.rs` | object | Resource signature (mineables) | `sensitivity` 1.0 on 74, 0.6 – 0.85 on 5; `piercing` 1.0 | index 4 |
+| `signatureDetectionByType.rs` | object | The slot the string table names "RS Signature" (`hud_scanning_info_rs_signature`); what it measures is not stated in the records | `sensitivity` 1.0 on 74, 0.6 – 0.85 on 5; `piercing` 1.0 | index 4 |
 | `signatureDetectionByType.id`, `.6`, `.7` | object | ID and two unnamed slots | `id` and `6`: `sensitivity` 1.0; `7`: 0, both flags false | index 5 – 7 |
 | `countermeasures` | type `WeaponDefensive` | `maxAmmoCount`, `maxRestockCount` (198) | `ammo`: ammo params record name (`behr_flare`) | :316 |
 | `weapons` | `SCItemWeaponComponentParams` | `maxAmmoCount` (220), `overheatTemperature` (65) | none. Types: WeaponGun 198, WeaponMining 24, TractorBeam 12, SalvageHead 9, TowingBeam 1. Only 3 of the 9 `SalvageHead` items are salvage heads (`Salvage_Head_standard`, `_Salvation`, `_Template`); the other 6 are tractor and towing beam records whose `AttachDef.Type` is `SalvageHead` (`GRIN_TractorBeam_S3`, `WEP_TractorBeam_S3_*`, `WEP_TowingBeam_S3_template`) | :332 |

@@ -19,7 +19,8 @@
 //! - `ships[]`: per vehicle, the racks and controllers its default loadout names, joined by
 //!   `entityClassName`, or by the file name of `entityClassReference` when the class name is
 //!   empty (game-ships' `loadout_entries`; about half of the rack and controller entries
-//!   use the reference).
+//!   use the reference). An entry with no nested loadout also counts what the named item's
+//!   own default loadout names, one level deep (modules, remote turrets).
 //! - `rules.signatureTypes`: the eight signature slots of `RadarSystemGlobalParams`, which
 //!   name the index of every per-signature list.
 //!
@@ -225,6 +226,12 @@ pub struct Cluster {
     pub detach_speed: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detach_angle_increment: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detach_angle_relative_to_gravity: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detach_angle_initial: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detach_angle_reset_count: Option<f64>,
 }
 
 fn cluster_of(p: &Map<String, Value>) -> Option<Cluster> {
@@ -236,6 +243,11 @@ fn cluster_of(p: &Map<String, Value>) -> Option<Cluster> {
         detach_delay: n("detachDelay"),
         detach_speed: n("detachSpeed"),
         detach_angle_increment: n("detachAngleIncrement"),
+        detach_angle_relative_to_gravity: c
+            .get("detachAngleRelativeToGravity")
+            .and_then(Value::as_bool),
+        detach_angle_initial: n("detachAngleInitial"),
+        detach_angle_reset_count: n("detachAngleResetCount"),
     })
 }
 
@@ -852,18 +864,32 @@ pub struct ShipLinks {
 }
 
 /// Which of `racks` (lower-case short name -> short name) and `controllers` a vehicle's
-/// loadout names; `None` when it names neither.
+/// loadout names; `None` when it names neither. An entry with no nested loadout also
+/// counts what the named item's own default loadout names (`items`: lower-case short name
+/// -> ship item record), one level deep: a module or remote turret often carries its racks
+/// or controller there rather than in the vehicle's tree.
 fn ship_links(
     record: &GameRecord,
     racks: &HashMap<String, String>,
     controllers: &HashMap<String, String>,
+    items: &HashMap<String, &GameRecord>,
 ) -> Option<ShipLinks> {
     let mut found: [BTreeMap<String, usize>; 2] = [BTreeMap::new(), BTreeMap::new()];
-    for e in loadout_entries(record) {
-        let key = e.item.to_lowercase();
+    let mut count = |name: &str| {
+        let key = name.to_lowercase();
         for (i, index) in [racks, controllers].into_iter().enumerate() {
             if let Some(short) = index.get(&key) {
                 *found[i].entry(short.clone()).or_default() += 1;
+            }
+        }
+    };
+    let entries = loadout_entries(record);
+    for (n, e) in entries.iter().enumerate() {
+        count(&e.item);
+        let leaf = !entries.iter().any(|c| c.parent == Some(n));
+        if let Some(own) = items.get(&e.item.to_lowercase()).filter(|_| leaf) {
+            for inner in loadout_entries(own) {
+                count(&inner.item);
             }
         }
     }
@@ -1028,12 +1054,19 @@ impl Domain for Ordnance {
         };
         let rack_index = short_index(racks.iter().map(|r| &r.ident).collect());
         let controller_index = short_index(controllers.iter().map(|c| &c.ident).collect());
+        let item_index: HashMap<String, &GameRecord> = items
+            .iter()
+            .map(|r| {
+                let short = r.name.split_once('.').map_or(r.name.as_str(), |(_, s)| s);
+                (short.to_lowercase(), *r)
+            })
+            .collect();
         let mut ships: Vec<ShipLinks> = ctx
             .records
             .of_type("EntityClassDefinition")
             .filter(|r| is_vehicle_path(&r.record_path))
             .filter(|r| component(r, "VehicleComponentParams").is_some())
-            .filter_map(|r| ship_links(r, &rack_index, &controller_index))
+            .filter_map(|r| ship_links(r, &rack_index, &controller_index, &item_index))
             .collect();
         ships.sort_by(|a, b| locale_compare(&a.record_name, &b.record_name));
 
@@ -1296,12 +1329,16 @@ mod tests {
         let mut r = viper();
         let comps = r.value["Components"].as_array_mut().unwrap();
         comps[1]["clusterParams"] = json!({"launchDetachTime": 2.0, "impactDetachTime": 5.0,
-            "detachDelay": 0.1, "detachSpeed": 50.0, "detachAngleIncrement": 51.0});
+            "detachDelay": 0.1, "detachSpeed": 50.0, "detachAngleIncrement": 51.0,
+            "detachAngleRelativeToGravity": false, "detachAngleInitial": 0.0,
+            "detachAngleResetCount": 0});
         let body = parse(vec![r]);
         assert_eq!(
             body["missiles"][0]["cluster"],
             json!({"launchDetachTime": 2.0, "impactDetachTime": 5.0, "detachDelay": 0.1,
-                "detachSpeed": 50.0, "detachAngleIncrement": 51.0})
+                "detachSpeed": 50.0, "detachAngleIncrement": 51.0,
+                "detachAngleRelativeToGravity": false, "detachAngleInitial": 0.0,
+                "detachAngleResetCount": 0.0})
         );
     }
 
@@ -1544,5 +1581,66 @@ mod tests {
                     {"item": "Controller_Missile", "count": 1}]}])
         );
         assert_eq!(body["summary"]["ships"], json!(1));
+    }
+
+    #[test]
+    fn ship_links_read_a_fitted_items_own_loadout_one_level() {
+        let silo = rack(
+            "MRCK_S05_Silo",
+            "missile_racks",
+            json!([{"Name": "missile_01_attach", "MinSize": 5, "MaxSize": 5,
+                    "Types": [{"Type": "Missile", "SubTypes": ["Torpedo"]}]}]),
+        );
+        let controller = item(
+            "Controller_Missile",
+            "controller",
+            json!([attach("MissileController", "UNDEFINED", 1),
+                {"_Type_": "SCItemMissileControllerParams", "lockAngleAtMin": 18.0,
+                 "lockAngleAtMax": 18.0, "maxArmedMissiles": 4, "launchCooldownTime": 4.0}]),
+        );
+        // A module whose own default loadout fits two racks and a controller.
+        let module = item(
+            "Test_Module",
+            "module",
+            json!([attach("Module", "UNDEFINED", 1),
+                {"_Type_": "SEntityComponentDefaultLoadoutParams", "loadout": {"entries": [
+                    {"itemPortName": "rack_01", "entityClassReference":
+                        "file://./entities/scitem/ships/missile_racks/mrck_s05_silo.json"},
+                    {"itemPortName": "rack_02", "entityClassName": "MRCK_S05_Silo"},
+                    {"itemPortName": "mc", "entityClassName": "Controller_Missile"}]}}]),
+        );
+        let ship = |short: &str, nested: bool| {
+            let mut entry = json!({"itemPortName": "hardpoint_module", "entityClassName": "Test_Module"});
+            if nested {
+                // The vehicle overrides the module's contents: its own tree wins.
+                entry["loadout"] = json!({"entries": [{"itemPortName": "rack_01",
+                    "entityClassName": "MRCK_S05_Silo"}]});
+            }
+            rec(
+                "EntityClassDefinition",
+                short,
+                &format!("entities/spaceships/{}", short.to_lowercase()),
+                json!({"Components": [
+                    {"_Type_": "VehicleComponentParams", "vehicleName": "@x"},
+                    {"_Type_": "SEntityComponentDefaultLoadoutParams",
+                     "loadout": {"entries": [entry]}}]}),
+            )
+        };
+        let body = parse(vec![
+            silo,
+            controller,
+            module,
+            ship("AEGS_Leaf", false),
+            ship("AEGS_Nested", true),
+        ]);
+        assert_eq!(
+            body["ships"],
+            json!([
+                {"recordName": "EntityClassDefinition.AEGS_Leaf",
+                 "racks": [{"item": "MRCK_S05_Silo", "count": 2}],
+                 "controllers": [{"item": "Controller_Missile", "count": 1}]},
+                {"recordName": "EntityClassDefinition.AEGS_Nested",
+                 "racks": [{"item": "MRCK_S05_Silo", "count": 1}]}])
+        );
     }
 }
