@@ -84,11 +84,11 @@ Every row is present on every item of its category on LIVE 4.10.201.48085 and PT
 |---|---|---|---|---|
 | `quantumEnforcement[].stats.maxPowerDraw` | number | Jammer power draw. Kept as it was: before the pulse fields were read, this key already held the jammer's value, and it still does | 200 on 6, 0 on `QIG_Prototype` | `jammerSettings.maxPowerDraw` |
 | `quantumEnforcement[].stats.jammerMaxPowerDraw` | number | The same value as `maxPowerDraw`, under an unambiguous name | 200 on 6, 0 on `QIG_Prototype` | `jammerSettings.maxPowerDraw` |
-| `quantumEnforcement[].stats.pulseMaxPowerDraw` | number | Pulse (snare) power draw at full. The key collision with the jammer's `maxPowerDraw` used to hide it | 1100 on 6, 0 on `QIG_Prototype` | `quantumInterdictionPulseSettings.maxPowerDraw` |
+| `quantumEnforcement[].stats.pulseMaxPowerDraw` | number | Pulse (snare) power draw at full (inference). The key collision with the jammer's `maxPowerDraw` used to hide it | 1100 on 6, 0 on `QIG_Prototype` | `quantumInterdictionPulseSettings.maxPowerDraw` |
 | `quantumEnforcement[].stats.jammerGreenZoneCheckRange` | number | Distance at which a green zone blocks the jammer (inference) | 4000 on 6, 0 on `QIG_Prototype` | `jammerSettings.greenZoneCheckRange` |
 | `quantumEnforcement[].stats.pulseGreenZoneCheckRange` | number | Distance at which a green zone blocks the pulse (inference) | 30000 on 6, 0 on `QIG_Prototype` | `quantumInterdictionPulseSettings.greenZoneCheckRange` |
 | `quantumEnforcement[].stats.activationPhaseDuration_seconds` | number | Delay between triggering and the pulse taking effect (inference) | 3 on 6, 1 on `QIG_Prototype` | `quantumInterdictionPulseSettings.activationPhaseDuration_seconds` |
-| `quantumEnforcement[].stats.disperseChargeTimeSeconds` | number | Time to dump a charge without firing | 5 on 6, 0.5 on `QIG_Prototype` | `quantumInterdictionPulseSettings.disperseChargeTimeSeconds` |
+| `quantumEnforcement[].stats.disperseChargeTimeSeconds` | number | Time to dump a charge without firing (inference; matches the item's `DisperseInteraction`) | 5 on 6, 0.5 on `QIG_Prototype` | `quantumInterdictionPulseSettings.disperseChargeTimeSeconds` |
 | `quantumEnforcement[].stats.increaseChargeRateTimeSeconds` | number | Ramp time of the charge rate up; meaning beyond the name not established | 3.5 on 6, 4.5 on `QIG_Prototype` | `quantumInterdictionPulseSettings.increaseChargeRateTimeSeconds` |
 | `quantumEnforcement[].stats.decreaseChargeRateTimeSeconds` | number | Ramp time of the charge rate down; meaning beyond the name not established | 1.5 on all 7 | `quantumInterdictionPulseSettings.decreaseChargeRateTimeSeconds` |
 | `quantumEnforcement[].stats.stopChargingPowerDrawFraction` | number | Power share below which charging stops (inference) | 0.2 on 6, 0 on `QIG_Prototype` | `quantumInterdictionPulseSettings.stopChargingPowerDrawFraction` |
@@ -101,12 +101,12 @@ Every row is present on every item of its category on LIVE 4.10.201.48085 and PT
 | `quantumDrives[].stats.interdictionEffectTime` | number | Duration of the interdiction effect on this drive when it is pulled out of quantum (inference). Not the same value as `splineInterdictionEffectTime` (5 on all 63) | 1.3 – 3.3 s, 15 distinct (2.5 on 13) | `SCItemQuantumDriveParams.params.interdictionEffectTime` |
 | `quantumDrives[].stats.calibrationProcessAngleLimit` | number | Aim cone for calibration, degrees (inference) | 5 on all 63 | `params.calibrationProcessAngleLimit` |
 | `quantumDrives[].stats.calibrationWarningAngleLimit` | number | Aim cone at which calibration warns, degrees (inference) | 8 on all 63 | `params.calibrationWarningAngleLimit` |
-| `quantumDrives[].stats.calibrationDelayInSeconds` | number | Delay before calibration starts | 1.5 on all 63 | `params.calibrationDelayInSeconds` |
-| `jumpDrives[].stats.tunnelMaxSpeed` | number | Top speed in the jump tunnel (unit not stated) | 1300 on all 12 | `flightTuning` → `JumpDriveFlightParams.linear.maxSpeed` |
-| `jumpDrives[].stats.tunnelLinearAcceleration` | number | Linear acceleration in the tunnel. Published as one value because all six components (x, y, z of `linearAccelerationPositive` and `linearAccelerationNegative`) are equal on every record; when they differ the code writes `tunnelLinearAccelerationPositiveX` … `tunnelLinearAccelerationNegativeZ` instead | 500 (S01), 400 (S02), 300 (S03), 200 (S04 on 6) | `linear.linearAccelerationPositive.*`, `linear.linearAccelerationNegative.*` |
-| `jumpDrives[].stats.tunnelLinearAccelDecay` | number | Linear acceleration decay in the tunnel | 2, 4, 5, 8 for S01 – S04 | `linear.linearAccelDecay` |
-| `jumpDrives[].stats.tunnelMaxAngularVelocityX` / `Y` / `Z` | number | Angular velocity limit per record axis; which axis is pitch, roll or yaw is not stated | X 60 / 40 / 35 / 35, Y 180 / 100 / 70 / 40, Z as X, for S01 – S04 | `rotation.maxAngularVelocity.x/y/z` |
-| `jumpDrives[].stats.tunnelAngularAccelerationDecay` | number | Angular acceleration decay in the tunnel | 2, 3, 5, 6 for S01 – S04 | `rotation.angularAccelerationDecay` |
+| `quantumDrives[].stats.calibrationDelayInSeconds` | number | Delay before calibration starts (inference) | 1.5 on all 63 | `params.calibrationDelayInSeconds` |
+| `jumpDrives[].stats.tunnelMaxSpeed` | number | Top speed in the jump tunnel (inference; unit not stated) | 1300 on all 12 | `flightTuning` → `JumpDriveFlightParams.linear.maxSpeed` |
+| `jumpDrives[].stats.tunnelLinearAccelerationPositiveX` / `PositiveY` / `PositiveZ` / `NegativeX` / `NegativeY` / `NegativeZ` | number | Linear acceleration in the tunnel per record axis and sign (inference). Always six keys, so a patch that tunes one axis changes a value, not the key set. All six are equal on every LIVE and PTU record | 500 (S01), 400 (S02), 300 (S03), 200 (S04 on 6) | `linear.linearAccelerationPositive.*`, `linear.linearAccelerationNegative.*` |
+| `jumpDrives[].stats.tunnelLinearAccelDecay` | number | Linear acceleration decay in the tunnel (inference) | 2, 4, 5, 8 for S01 – S04 | `linear.linearAccelDecay` |
+| `jumpDrives[].stats.tunnelMaxAngularVelocityX` / `Y` / `Z` | number | Angular velocity limit in the tunnel per record axis (inference); which axis is pitch, roll or yaw is not stated | X 60 / 40 / 35 / 35, Y 180 / 100 / 70 / 40, Z as X, for S01 – S04 | `rotation.maxAngularVelocity.x/y/z` |
+| `jumpDrives[].stats.tunnelAngularAccelerationDecay` | number | Angular acceleration decay in the tunnel (inference) | 2, 3, 5, 6 for S01 – S04 | `rotation.angularAccelerationDecay` |
 | `jumpDrives[].stats.tunnelRespoolTime` | number | Meaning beyond the name not established | 3 on all 12 | `respoolTime` |
 | `jumpDrives[].stats.tunnelExitRecoverySpeed` | number | Meaning beyond the name not established | 200 on all 12 | `exitRecoverySpeed` |
 | `jumpDrives[].stats.jumpFuelEstimate` | number | Estimate: fuel for one jump, `requiredFuel` × `fuelUsageEfficiencyMultiplier` (see `_assumptions`); unit not stated | 240,000 (S01), 360,000 (S02), 1,080,000 (S03), 1,920,000 (S04 on 6) | `entities/jumppoints/jumppoint_permanent` `SJumpPointParams.requiredFuel` (240,000) × `SCItemJumpDriveParams.fuelUsageEfficiencyMultiplier` |
@@ -155,7 +155,7 @@ Units of the category stats are not stated in the Rust source except `interiorDi
 
 Computed rather than copied:
 
-- `jumpDrives[].stats.tunnelLinearAcceleration` collapses six equal acceleration components into one value; it falls back to six keys when they differ.
+- `jumpDrives[].stats.tunnelLinearAcceleration*` is six keys, one per axis and sign component, even though all six are equal today; the key set does not depend on the values.
 - `stockPorts` is a join over [game-ships](game-ships.md) loadouts, added by the reverse-link pass after the domains are written, like `stockOn`.
 
 - `distortion.secondsToRecover` = `decayDelay` + `Maximum` × (1 − `RecoveryRatio`) ÷ `DecayRate`, 2 dp (item_common.rs:297). It assumes a linear decay at `DecayRate`, which the record does not state.

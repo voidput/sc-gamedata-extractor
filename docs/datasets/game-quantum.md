@@ -45,19 +45,19 @@ The global jump point rules, copied under the records' own names. Identical on L
 | `alignmentAngle` | number | Alignment cone for entering a jump point, degrees (inference) | 22.5 | `GlobalJumpPointParams.alignmentAngle` |
 | `alignmentTolerance` | number | Tolerance on the alignment angle (inference) | 10 | `GlobalJumpPointParams.alignmentTolerance` |
 | `alignmentRange` | number | Distance from the point inside which alignment counts (inference) | 15000 | `GlobalJumpPointParams.alignmentRange` |
-| `requiredTuningAmount` | number | Tuning a jump drive must reach; drives fill it at `tuningRate` ([game-ship-components](game-ship-components.md) `jumpDrives[].stats`) | 20 | `GlobalJumpPointParams.effectParams.tuningParams.requiredTuningAmount` |
+| `requiredTuningAmount` | number | Tuning amount a jump drive must reach, filled at the drive's `tuningRate` ([game-ship-components](game-ship-components.md) `jumpDrives[].stats`) (inference; the records do not link the two) | 20 | `GlobalJumpPointParams.effectParams.tuningParams.requiredTuningAmount` |
 | `startClosingTime` | number | Seconds after opening at which the point starts to close (inference) | 70 | `GlobalJumpPointParams.startClosingTime` |
 | `shipPullInDelayTime` | number | Delay before the ship is pulled in (inference) | 1.5 | `GlobalJumpPointParams.shipPullInDelayTime` |
 | `shipPullInBufferTime` | number | Meaning beyond the name not established | 15 | `GlobalJumpPointParams.shipPullInBufferTime` |
 | `openingTime` | number | Opening animation time (inference) | 3 | `GlobalJumpPointParams.effectParams.openingParams.openingTime` |
 | `closingTime` | number | Closing animation time (inference) | 5 | `GlobalJumpPointParams.effectParams.closingParams.closingTime` |
-| `tunnelLength` | number | Length of a generated tunnel | 110,000 | `GlobalJumpTunnelHostParams.tunnelGenerationParams.tunnelLength` |
-| `tunnelRadius` | number | Tunnel radius | 1000 | `…tunnelGenerationParams.tunnelRadius` |
+| `tunnelLength` | number | Length of a generated tunnel (inference) | 110,000 | `GlobalJumpTunnelHostParams.tunnelGenerationParams.tunnelLength` |
+| `tunnelRadius` | number | Tunnel radius (inference) | 1000 | `…tunnelGenerationParams.tunnelRadius` |
 | `tunnelRadiusGameplayBuffer` | number | Meaning beyond the name not established | 100 | `…tunnelGenerationParams.tunnelRadiusGameplayBuffer` |
-| `entranceLength` | number | Length of the tunnel entrance section | 15,000 | `…tunnelGenerationParams.entranceLength` |
-| `exitLength` | number | Length of the tunnel exit section | 8000 | `…tunnelGenerationParams.exitLength` |
+| `entranceLength` | number | Length of the tunnel entrance section (inference) | 15,000 | `…tunnelGenerationParams.entranceLength` |
+| `exitLength` | number | Length of the tunnel exit section (inference) | 8000 | `…tunnelGenerationParams.exitLength` |
 | `linkingRange` | number | Meaning beyond the name not established (a party-link range is the name's reading) | 80,000 | `entities/jumppoints/jumppoint_permanent` `SJumpPointParams.linkingRange` |
-| `requiredFuel` | number | Base fuel for one jump; [game-ship-components](game-ship-components.md) multiplies it by each drive's `fuelUsageEfficiencyMultiplier` into `jumpFuelEstimate`. Unit not stated | 240,000 | `SJumpPointParams.requiredFuel` |
+| `requiredFuel` | number | Base fuel for one jump (inference; the records state the number only). [game-ship-components](game-ship-components.md) multiplies it by each drive's `fuelUsageEfficiencyMultiplier` into `jumpFuelEstimate`, an estimate. Unit not stated | 240,000 | `SJumpPointParams.requiredFuel` |
 
 ### `summary`
 

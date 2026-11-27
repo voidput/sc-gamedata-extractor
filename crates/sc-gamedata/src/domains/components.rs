@@ -330,30 +330,11 @@ const TUNNEL_LINEAR_ACCEL: &[(&str, &str)] = &[
 ];
 
 /// Appends the in-tunnel flight figures of a jump drive's `flightTuning` record. The
-/// linear acceleration is one `tunnelLinearAcceleration` when all six axis and sign
-/// components are equal (all five LIVE records), else one key per component.
+/// linear acceleration is always one key per axis and sign component, so the keys stay
+/// the same when a patch tunes one axis apart from the others.
 fn tunnel_stats(tuning: &Value, stats: &mut Map<String, Value>) {
     let (first, rest) = TUNNEL_FIELDS.split_at(1);
-    for (path, key) in first {
-        if let Some(v) = num(at(tuning, path)) {
-            stats.insert((*key).to_string(), number(v));
-        }
-    }
-    let accel: Vec<(&str, Option<f64>)> = TUNNEL_LINEAR_ACCEL
-        .iter()
-        .map(|(path, key)| (*key, num(at(tuning, path))))
-        .collect();
-    let uniform = accel[0].1.filter(|a| accel.iter().all(|(_, v)| *v == Some(*a)));
-    if let Some(a) = uniform {
-        stats.insert("tunnelLinearAcceleration".into(), number(a));
-    } else {
-        for (key, v) in accel {
-            if let Some(v) = v {
-                stats.insert(key.to_string(), number(v));
-            }
-        }
-    }
-    for (path, key) in rest {
+    for (path, key) in first.iter().chain(TUNNEL_LINEAR_ACCEL).chain(rest) {
         if let Some(v) = num(at(tuning, path)) {
             stats.insert((*key).to_string(), number(v));
         }
@@ -1298,7 +1279,13 @@ mod tests {
         assert_eq!(
             d["stats"].to_string(),
             json!({"alignmentRate": 0.33, "fuelUsageEfficiencyMultiplier": 1.5,
-                "tunnelMaxSpeed": 1300.0, "tunnelLinearAcceleration": 500.0,
+                "tunnelMaxSpeed": 1300.0,
+                "tunnelLinearAccelerationPositiveX": 500.0,
+                "tunnelLinearAccelerationPositiveY": 500.0,
+                "tunnelLinearAccelerationPositiveZ": 500.0,
+                "tunnelLinearAccelerationNegativeX": 500.0,
+                "tunnelLinearAccelerationNegativeY": 500.0,
+                "tunnelLinearAccelerationNegativeZ": 500.0,
                 "tunnelLinearAccelDecay": 2.0, "tunnelMaxAngularVelocityX": 60.0,
                 "tunnelMaxAngularVelocityY": 180.0, "tunnelMaxAngularVelocityZ": 60.0,
                 "tunnelAngularAccelerationDecay": 2.0, "tunnelRespoolTime": 3.0,
@@ -1311,11 +1298,12 @@ mod tests {
     }
 
     #[test]
-    fn unequal_tunnel_acceleration_is_published_per_component() {
+    fn unequal_tunnel_acceleration_keeps_the_same_keys() {
         let set = jump_drive_set(450.0);
         let (_, list) = parse_components(&set, &localization()).remove(0);
         let s = &list[0].stats;
         assert!(!s.contains_key("tunnelLinearAcceleration"));
+        assert_eq!(s["tunnelLinearAccelerationPositiveX"], json!(500.0));
         assert_eq!(s["tunnelLinearAccelerationPositiveY"], json!(450.0));
         assert_eq!(s["tunnelLinearAccelerationNegativeZ"], json!(500.0));
     }
