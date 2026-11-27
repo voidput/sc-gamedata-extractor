@@ -64,6 +64,7 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/globalshopparams/**",
     "**/harvestable/**",
     "**/inventorycontainers/**",
+    "**/itemresourcenetwork/**",
     "**/lawsystem/infractiondefinitions/**",
     "**/lawsystem/jurisdictions/**",
     "**/loadoutkits/**",
