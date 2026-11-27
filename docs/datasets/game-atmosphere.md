@@ -1,6 +1,6 @@
 # game-atmosphere (game-atmosphere.json)
 
-The room-system reference: the global rates that move gas and heat between rooms and price life support, every gas, gas composition and atmosphere state template, the room entity classes with their state, gas mix and life support, the helmet rooms, the distinct door and airlock connector parameter sets, and the actor thresholds for pressure, oxygen, body temperature and radiation together with the breathing parameters and a profile of which status records lack which stats. On LIVE 4.10.201.48085 it holds 16 gases, 30 compositions, 67 states, 8 single-property states, 45 room classes, 683 helmet rooms in 3 sets, 694 connector classes in 139 sets and 25 status-record profiles; the file is 92,013 bytes minified. PTU 5.0.202.46035 has 33 compositions, 71 states, 46 room classes, 763 helmet rooms, 697 connector classes in 140 sets and 34 profiles (95,072 bytes). The record-level background is [rooms-atmosphere](../datacore/rooms-atmosphere.md). `game-fire` keeps its own `rooms[]` for the 8 burnable room classes; this dataset does not replace it.
+The room-system reference: the global rates that move gas and heat between rooms and price life support, every gas, gas composition and atmosphere state template, the room entity classes with their state, gas mix and life support, the helmet rooms, the distinct door and airlock connector parameter sets, and the actor thresholds for pressure, oxygen, body temperature and radiation together with the breathing parameters and a profile of which status records lack which stats. On LIVE 4.10.201.48085 it holds 16 gases, 30 compositions, 67 states, 8 single-property states, 45 room classes, 683 helmet rooms in 3 sets, 694 connector classes in 139 sets and 25 status-record profiles; the file is 92,331 bytes minified. PTU 5.0.202.46035 has 33 compositions, 71 states, 46 room classes, 763 helmet rooms, 697 connector classes in 140 sets and 34 profiles (95,390 bytes). The record-level background is [rooms-atmosphere](../datacore/rooms-atmosphere.md). `game-fire` keeps its own `rooms[]` for the 8 burnable room classes; this dataset does not replace it.
 
 ## Source
 
@@ -9,12 +9,12 @@ The room-system reference: the global rates that move gas and heat between rooms
   - `roomsystem/gasparams/` (`GasParams`) → `gases` (`parse_gas`).
   - `roomsystem/gascompositiontemplates/` (`AtmosphericCompositionTemplate`) → `compositions` (`parse_composition`).
   - `roomsystem/atmospherestatetemplates/` (`AtmosphereStateTemplate` → `states`; `AtmosphereStatePressureTemplate`, `AtmosphereStateTemperatureTemplate`, `AtmosphereStateHumidityTemplate` → `stateProperties`) (`parse_state`).
-  - `EntityClassDefinition` records under `entities/roomsystem`, `entities/environment`, `entities/objectcontainers`, `entities/rastar`, `entities/area`, `entities/scitem/airlocks`, `entities/scitem/doors` and `entities/scitem/characters`. A class with `SEntityComponentRoomParams` or `SEntityComponentAtmosphereContainerParams` becomes a `roomClasses[]` row (`parse_room`), unless it is a helmet (`roomType` `Helmet`, or any such class under `entities/scitem/characters/`), which goes into `helmetRooms[]`. A class under `entities/scitem/doors`, `entities/scitem/airlocks` or `entities/roomsystem` with `SEntityComponentRoomConnectorParams` feeds `connectors[]` (`connector_sets`).
+  - `EntityClassDefinition` records under `entities/roomsystem`, `entities/environment`, `entities/objectcontainers`, `entities/rastar`, `entities/area`, `entities/scitem/airlocks`, `entities/scitem/doors` and `entities/scitem/characters`. A class with `SEntityComponentRoomParams` or `SEntityComponentAtmosphereContainerParams` becomes a `roomClasses[]` row (`parse_room`), unless it is a helmet (`roomType` `Helmet`, or any such class under `entities/scitem/characters/`), which goes into `helmetRooms[]`. Any of these classes with `SEntityComponentRoomConnectorParams` feeds `connectors[]` (`connector_sets`); on both channels all of them sit under `entities/scitem/doors`, `entities/scitem/airlocks` or `entities/roomsystem`.
   - `actorstatuscomponent/` (`ActorStatusComponent`): `playerstatuspu` → `actorThresholds.stats[]`; every record → `actorThresholds.profiles[]` (`parse_actor_thresholds`).
-  - `actorstaminacomponent/actorstaminacomponent.playerstamina.json` (`ActorStaminaComponent`) → `actorThresholds.breathing[]` and `hudWarnings`.
+  - `actorstaminacomponent/actorstaminacomponent.playerstamina.json` (`ActorStaminaComponent`, picked by that path; the build warns when it is missing) → `actorThresholds.breathing[]` and `hudWarnings`.
 - Localization for the gas symbols (`needs_localization`).
 - `prune` keeps only the three room components of each entity record, so the 7,000-odd door and character records held in memory are small.
-- Derives from no other dataset. Maps are keyed by record short name (the `_RecordName_` after its type prefix, e.g. `EarthAtmosphere`) and sorted by that name; references elsewhere in the file use the same short names. A reference to a record that is not loaded falls back to the referenced file stem.
+- Derives from no other dataset. Maps are keyed by record short name (the `_RecordName_` after its type prefix, e.g. `EarthAtmosphere`) and sorted by that name; references elsewhere in the file use the same short names. A reference to a record that is not loaded falls back to the referenced file stem, which matches no map key; the build warns for each such reference (`dangling_refs`). No reference dangles on LIVE or PTU.
 
 ## Shape
 
@@ -53,7 +53,7 @@ Keyed by `GasParams` short name (16 on both channels: `Ammonia`, `Argon`, `Carbo
 | `chemicalSymbolKey` | string | String-table key of the display symbol, without `@` | `ui_chemsymbol_<Name>` on all 16 | `chemicalSymbol` |
 | `chemicalSymbol` | string? | The symbol text as the string table gives it, UI markup included (`O<font size="%d">2</font>`); left out when the key does not resolve | resolved on all 16 | string table |
 | `fogDensity` | number | How much the gas fogs a room (inference from the name; scale not established) | 0 on 14; 50 `FineParticulateMatter`; 20 `HydrogenDioxide` | `fogDensity` |
-| `fogColor` | `{r, g, b}` | Fog tint, 0..1 | black on 14 | `fogColor` |
+| `fogColor` | `{r, g, b}` | Fog tint, channels 0..1 (inferred) | black on 14 | `fogColor` |
 
 A gas record has no toxicity, flammability, density or molar-mass field; none is published.
 
@@ -91,7 +91,7 @@ One row per entity class with a room or atmosphere component that is not a helme
 |---|---|---|---|---|
 | `className` | string | Record short name | | `_RecordName_` |
 | `roomType` | string? | Kind of room | `Area`, `AsteroidField`, `GasCloud`, `NavPoint`, `Planet` | `SEntityComponentRoomParams.roomType` |
-| `isPhysical` | bool? | false on signature-only and location volumes | false on 5 | `SEntityComponentRoomParams.isPhysical` |
+| `isPhysical` | bool? | false on what read as signature-only and location volumes (inferred from the class names) | false on 5 | `SEntityComponentRoomParams.isPhysical` |
 | `atmosphereType` | string? | `Dynamic` rooms simulate gas and heat, `Static` rooms hold their state (inference from the names) | `Dynamic` on `Room_RN`, `Room_RN_Cockpit`, `Room_RN_WithSeparateVent`; `Static` on the rest | `SEntityComponentAtmosphereContainerParams.atmosphereType` |
 | `state` | string? | `AtmosphereStateRef`: the `states` key | `Default`, `Vacuum` (13 airlocks), `GasCloudDefault_AtmosphereState` | `.state.stateTemplate` |
 | `stateProperties` | `{pressure?, temperature?, humidity?}` | `AtmosphereStateMultiRef`: one `stateProperties` key per property | the two `GasCloudVDB` classes | `.state.{pressure,temperature,humidity}Template` |
@@ -119,8 +119,8 @@ Helmets are rooms (682 LIVE, 762 PTU with `roomType` `Helmet`, plus one helmet w
 
 | Field | Type | Meaning | LIVE values | Source (`SEntityComponentRoomConnectorParams.`) |
 |---|---|---|---|---|
-| `defaultAreaBounds` | `[x, y, z]` | Box of the opening in metres; y is 1.0 on most and reads as the depth through the wall (inference) | (2.25, 1, 2.5) on 412 classes | `defaultAreaBounds` |
-| `apertureAreaSqmEstimate` | number | x · z, the aperture area under that inference, rounded to 4 places (estimate, `_assumptions`) | 0.3 .. 600 | computed |
+| `defaultAreaBounds` | `[x, y, z]` | Box of the opening in metres; the thinnest axis reads as the depth through the wall (inference). That is y on 556 of 694 classes, but not on hangar doors and lifts, e.g. `Hangar_door_top_xl_a` (300, 192, 2) and `DRAK_Caterpillar_SideElevator` (0.25, 9, 6) | (2.25, 1, 2.5) on 412 classes | `defaultAreaBounds` |
+| `apertureAreaSqmEstimate` | number | Product of the two largest axes, the aperture area under that inference, rounded to 4 places (estimate, `_assumptions`) | 1 .. 57,600, median 10.5 over the sets; 5.625 on the 412-class set | computed |
 | `apertureAnimateTime` | number | Seconds for the aperture to open (inference from the name) | 0.85, 1.2, 3.8, 4 | `apertureAnimateTime` |
 | `orientationMode` | string | How the connector axis is chosen | `AutoDetectWidest`; `RightLeft` on 2 classes | `orientationMode` |
 | `enableConnectorBridging` | bool | Meaning not established | false on `Station_DockingDoor_A`, `_B` | `enableConnectorBridging` |
@@ -137,7 +137,7 @@ Not read: `boundsOffset` (per-class placement of the box), and PTU's new `rotati
 | `record` | string | The status record the stats come from: `PlayerStatusPU` | `actorstatuscomponent/playerstatuspu.json` |
 | `stats[]` | object | Each environmental stat the record defines, in the order `Pressure`, `GasSaturationO2`, `GasSaturationCO2`, `GasSaturationCO`, `BodyTemperature`, `SuitTemperature`, `BodyRadiation`, `SuitRadiation` (the CO2 and CO stats are in no status record on either channel, so they are absent; they are listed so a build that adds them shows up) | `actorStats[]` |
 | `stats[].stat`, `initial`, `min`, `max` | | Stat type, `initialValue`, `minimumStatValue`, `maximumStatValue` | `ActorStatData` |
-| `stats[].statuses[]` | `{status, min, max, effects[]}` | A status is active while the stat is inside `[min, max]` | `effectSetup.actorStatuses[]` (`actorStatusType`, `statusTrigger.trigger{Min,Max}Threshold`) |
+| `stats[].statuses[]` | `{status, min, max, effects[]}` | A status is active while the stat is inside `[min, max]` (inferred from the field names) | `effectSetup.actorStatuses[]` (`actorStatusType`, `statusTrigger.trigger{Min,Max}Threshold`) |
 | `statuses[].effects[]` | object | `effect`, its own band `min` / `max`, `kind` (the value struct type without `StatusEffect`: `DamageOverTime`, `DamageToDeathOverTime`, `ValueLinear`, `ValueAbsolute`), then the value struct's scalar fields named as in the record (`effectMin`, `effectMax`, `damageAtMin`, `damageAtMax`, `valueAtMin`, `valueAtMax`, `value`, `ignoresMultiplier`, `damageCurveMultiplier`) and `damagedParts` (body-part file stems) when non-empty | `statusEffectTriggers[]` |
 | `stats[].linkedStats[]` | object | `stat` (the linked stat), `rule` and `pass` (struct types without `LinkedStatRule` / `LinkedStatPass`), then their scalar fields (`threshold`, `targetValue`) | `linkedStats[]` |
 | `breathing[]` | object | `source` (`oxygenGasParams` or `breathableGasesParams`), `gasToInhale`, `gasToExhale` (`gases` keys), `gasMasRatio`, `gasConversionRate`, `gasPressureMaxEffect`, `actorStatusToAffect`, `gasLowQualityPercentage`, named as in the record | `ActorStaminaComponent.PlayerStamina` |
@@ -155,7 +155,7 @@ LIVE values (identical on PTU):
 | `BodyRadiation` | 0..10000, 0 | `RadiationSicknessMild` 1000..3299, `Moderate` 3300..6599, `Severe` 6600..10000 | `RadiationDamageHigh` 0.35 → 3.5 and 3.5 → 140; six `linkedStats` raising `WearHead` to 100 / 230 / 350 and `WearTorso` to 115 / 270 / 420 at 1000 / 3300 / 6600 |
 | `SuitRadiation` | 0..55000, 0 | none | |
 
-Profiles on LIVE: every NPC record (`PlayerStatusAI` and its boss, captain, elite, juggernaut, Vlk, Yormandi variants), `PlayerStatusCreature` and `PlayerStatusCorpse` lack `BodyTemperature` and `SuitTemperature`, so NPCs cannot get hypothermia or hyperthermia. `PlayerStatusEA` and `PlayerStatus` (Arena Commander, SQ42) have only `Pressure` and `GasSaturationO2`. `PlayerStatusAI_Vanduul` differs on `Pressure` and `GasSaturationO2` (ranges 0..150 and 0..37). `PlayerStatusAI_VlkApex_irridatated` adds a different `BodyTemperature` (initial −300). `PlayerStatusAI_Unconscious_RescueMission` matches the player. `PowerSuitStatus`, `PowerSuitStatus_Combat` and `TransportStatus` have none. That the damage figures are per second is inferred, not stated (`_assumptions`).
+Profiles on LIVE: every NPC record (`PlayerStatusAI` and its boss, captain, elite, juggernaut, Vlk, Yormandi variants), `PlayerStatusCreature` and `PlayerStatusCorpse` lack `BodyTemperature` and `SuitTemperature`, which suggests NPCs do not take temperature effects; that is not established, since game code may handle a missing stat in other ways. `PlayerStatusEA` and `PlayerStatus` have only `Pressure` and `GasSaturationO2`. `PlayerStatusAI_Vanduul` differs on `Pressure` and `GasSaturationO2` (ranges 0..150 and 0..37). `PlayerStatusAI_VlkApex_irridatated` adds a different `BodyTemperature` (initial −300). `PlayerStatusAI_Unconscious_RescueMission` matches the player. `PowerSuitStatus`, `PowerSuitStatus_Combat` and `TransportStatus` have none. That the damage figures are per second is inferred, not stated (`_assumptions`).
 
 ### `summary`
 
@@ -166,7 +166,7 @@ Counts: `gasRules`, `gases`, `compositions`, `states`, `stateProperties`, `roomC
 `_assumptions` lists four entries. Values the domain computes rather than copies:
 
 - `compositions{}.totalParts` and every `share`: parts over the sum of parts of that list, rounded to 6 places.
-- `connectors[].apertureAreaSqmEstimate`: `defaultAreaBounds.x * z`, on the inference that y is the wall depth.
+- `connectors[].apertureAreaSqmEstimate`: the product of the two largest `defaultAreaBounds` axes, on the inference that the thinnest axis is the wall depth. A fixed x · z would be wrong by up to about 100x on the 138 LIVE classes (140 PTU) whose thinnest axis is not y.
 - `connectors[]` and `helmetRooms[]` grouping and counts; `connectorRules` hoisting.
 - `actorThresholds.profiles[]`: set comparison of each record's environmental stats against the player record.
 

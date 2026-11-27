@@ -32,7 +32,7 @@ pub struct Atmosphere;
 pub const ASSUMPTIONS: &[&str] = &[
     "Units are as the records give them; none is named in the records. Pressure reads as atmospheres, room temperature as kelvin, humidity as a 0..1 fraction, actor temperatures as degrees Celsius (all inferred, docs/datacore/rooms-atmosphere.md#units).",
     "compositions[].gases[].share is parts / sum(parts) of that composition, rounded to 6 places. Whether parts are by mass or by volume is not established.",
-    "connectors[].apertureAreaSqmEstimate is defaultAreaBounds.x * defaultAreaBounds.z, on the inference that y is the depth through the wall.",
+    "connectors[].apertureAreaSqmEstimate is the product of the two largest defaultAreaBounds axes, on the inference that the thinnest axis is the depth through the wall. No axis is fixed as depth: y is not the thinnest on about a fifth of the connector classes (hangar doors, lifts), and orientationMode AutoDetectWidest on 692 of 694 classes reads as the engine picking the opening plane from the bounds.",
     "actorThresholds damage figures are copied as given; that they are per second is inferred from StatusEffectDamageOverTime, not stated.",
 ];
 
@@ -50,6 +50,9 @@ const ENV_STATS: &[&str] = &[
 
 /// The player's PU status record: the reference for `actorThresholds`.
 const PLAYER_STATUS: &str = "actorstatuscomponent/playerstatuspu";
+
+/// The player's stamina record: the source of `actorThresholds.breathing` and `hudWarnings`.
+const PLAYER_STAMINA: &str = "actorstaminacomponent/actorstaminacomponent.playerstamina";
 
 /// Worn items: a room here is a helmet room even when the class lacks `roomType: Helmet`.
 const CHARACTER_ITEMS: &str = "entities/scitem/characters/";
@@ -213,7 +216,8 @@ fn short_of(record: &GameRecord) -> String {
         .to_string()
 }
 
-/// Short name of the record a reference points at; the file stem when the record is not loaded.
+/// Short name of the record a reference points at; the file stem when the record is not loaded
+/// (the stem matches no map key, and [`dangling_refs`] warns about it).
 fn ref_short(records: &RecordSet, value: Option<&Value>) -> Option<String> {
     if let Some(r) = records.follow(value) {
         return Some(short_of(r));
@@ -470,7 +474,7 @@ pub struct ConnectorSet {
     /// `[x, y, z]` in metres.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub default_area_bounds: Option<[f64; 3]>,
-    /// `x * z` of the bounds (estimate, see `_assumptions`).
+    /// Product of the two largest bounds axes (estimate, see `_assumptions`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub aperture_area_sqm_estimate: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -494,6 +498,13 @@ pub struct ConnectorRules {
     pub audio_sound_proofing: Option<f64>,
 }
 
+/// The opening area of a connector box, taking its thinnest axis as the depth through the wall.
+pub fn aperture_area_estimate(bounds: [f64; 3]) -> f64 {
+    let mut axes = bounds;
+    axes.sort_by(f64::total_cmp);
+    round_to(axes[1] * axes[2], 1e4)
+}
+
 fn connector_of(record: &GameRecord) -> Option<ConnectorSet> {
     let c = component(record, "SEntityComponentRoomConnectorParams")?;
     let b = c.get("defaultAreaBounds");
@@ -504,7 +515,7 @@ fn connector_of(record: &GameRecord) -> Option<ConnectorSet> {
     };
     Some(ConnectorSet {
         default_area_bounds: bounds,
-        aperture_area_sqm_estimate: bounds.map(|[x, _, z]| round_to(x * z, 1e4)),
+        aperture_area_sqm_estimate: bounds.map(aperture_area_estimate),
         aperture_animate_time: num(c.get("apertureAnimateTime")),
         orientation_mode: str_(c.get("orientationMode")).map(str::to_string),
         enable_connector_bridging: c.get("enableConnectorBridging").and_then(Value::as_bool),
@@ -850,6 +861,68 @@ fn under(record: &GameRecord, folder: &str) -> bool {
     record.record_path.to_lowercase().contains(folder)
 }
 
+/// One warning per published reference that names no key of the map it points into: the
+/// referenced record was not loaded, so [`ref_short`] fell back to its file stem.
+pub fn dangling_refs(body: &Map<String, Value>) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut check = |at: String, map: &str, key: Option<&Value>| {
+        let Some(key) = key.and_then(Value::as_str) else {
+            return;
+        };
+        if body.get(map).and_then(|m| m.get(key)).is_none() {
+            out.push(format!(
+                "game-atmosphere: {at} = \"{key}\" is not a {map} key (record not loaded; file stem published)"
+            ));
+        }
+    };
+    let rows = |k: &str| body.get(k).and_then(Value::as_array).into_iter().flatten();
+    for list in ["roomClasses", "helmetRooms"] {
+        for row in rows(list) {
+            let name = row
+                .get("className")
+                .or_else(|| row.get("example"))
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            check(format!("{list}[{name}].state"), "states", row.get("state"));
+            for p in ["pressure", "temperature", "humidity"] {
+                check(
+                    format!("{list}[{name}].stateProperties.{p}"),
+                    "stateProperties",
+                    row.get("stateProperties").and_then(|s| s.get(p)),
+                );
+            }
+            check(
+                format!("{list}[{name}].composition"),
+                "compositions",
+                row.get("composition"),
+            );
+            for g in objects(row.get("compositionInline")) {
+                check(
+                    format!("{list}[{name}].compositionInline"),
+                    "gases",
+                    g.get("gas"),
+                );
+            }
+        }
+    }
+    for (name, c) in body
+        .get("compositions")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+    {
+        for g in objects(c.get("gases")) {
+            check(format!("compositions.{name}.gases"), "gases", g.get("gas"));
+        }
+    }
+    for b in objects(body.get("actorThresholds").and_then(|a| a.get("breathing"))) {
+        for k in ["gasToInhale", "gasToExhale"] {
+            check(format!("actorThresholds.breathing.{k}"), "gases", b.get(k));
+        }
+    }
+    out
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Summary {
@@ -991,27 +1064,30 @@ impl Domain for Atmosphere {
                 .cmp(&a.count)
                 .then_with(|| locale_compare(&a.example, &b.example))
         });
-        let connector_holders = entities.iter().copied().filter(|r| {
-            under(r, "entities/scitem/doors/")
-                || under(r, "entities/scitem/airlocks/")
-                || under(r, "entities/roomsystem/")
-        });
-        let connector_classes = connector_holders
-            .clone()
+        // Every loaded entity class: `connector_of` skips one without the component.
+        let connector_classes = entities
+            .iter()
             .filter(|r| component(r, "SEntityComponentRoomConnectorParams").is_some())
             .count();
-        let (connectors, connector_rules) = connector_sets(connector_holders);
+        let (connectors, connector_rules) = connector_sets(entities.iter().copied());
 
         let status_records: Vec<&GameRecord> = by_name("ActorStatusComponent");
         let player = status_records
             .iter()
             .copied()
             .find(|r| r.record_path.to_lowercase().ends_with(PLAYER_STATUS));
-        let stamina = records.iter().find(|r| r.ty == "ActorStaminaComponent");
+        let stamina = records.iter().find(|r| {
+            r.ty == "ActorStaminaComponent" && r.record_path.to_lowercase().ends_with(PLAYER_STAMINA)
+        });
         let actor_thresholds =
             player.map(|p| parse_actor_thresholds(p, &status_records, stamina, records));
         if player.is_none() && !status_records.is_empty() {
             ctx.warn("game-atmosphere: no actorstatuscomponent/playerstatuspu record; actorThresholds left out");
+        }
+        if player.is_some() && stamina.is_none() {
+            ctx.warn(format!(
+                "game-atmosphere: no {PLAYER_STAMINA} record; actorThresholds.breathing and hudWarnings left out"
+            ));
         }
 
         let mut room_classes_by_type = Map::new();
@@ -1061,6 +1137,9 @@ impl Domain for Atmosphere {
             field(&mut body, "actorThresholds", a)?;
         }
         field(&mut body, "summary", &summary)?;
+        for message in dangling_refs(&body) {
+            ctx.warn(message);
+        }
         Ok(body)
     }
 }
@@ -1582,6 +1661,138 @@ mod tests {
                 {"record": "PlayerStatusPU", "stats": ["Pressure", "BodyTemperature", "BodyRadiation"]}])
         );
         assert_eq!(body["summary"]["statusRecords"], json!(3));
+    }
+
+    fn parse_warnings(records: Vec<GameRecord>) -> (Map<String, Value>, Vec<String>) {
+        let set = RecordSet::new(records);
+        let loc = Localization::new();
+        let ctx = ParseContext::new(&set, &loc, &NoFiles);
+        let body = DOMAIN.parse(&ctx).unwrap();
+        (body, ctx.take_warnings())
+    }
+
+    fn connector(short: &str, path: &str, x: f64, y: f64, z: f64) -> GameRecord {
+        rec(
+            "EntityClassDefinition",
+            short,
+            path,
+            json!({"Components": [{"_Type_": "SEntityComponentRoomConnectorParams",
+                "defaultAreaBounds": {"_Type_": "Vec3", "x": x, "y": y, "z": z},
+                "orientationMode": "AutoDetectWidest", "apertureAnimateTime": 0.85}]}),
+        )
+    }
+
+    #[test]
+    fn aperture_estimate_takes_the_thinnest_axis_as_depth() {
+        // y thinnest (the common door), z thinnest (hangar door), x thinnest (lift side).
+        assert_eq!(aperture_area_estimate([2.25, 1.0, 2.5]), 5.625);
+        assert_eq!(aperture_area_estimate([300.0, 192.0, 2.0]), 57600.0);
+        assert_eq!(aperture_area_estimate([0.25, 9.0, 6.0]), 54.0);
+        assert_eq!(aperture_area_estimate([13.7, 22.1, 0.5]), 302.77);
+        let body = parse(vec![connector(
+            "Hangar_door_top_xl_a",
+            "entities/scitem/doors/hangar_door_top_xl_a",
+            300.0,
+            192.0,
+            2.0,
+        )]);
+        assert_eq!(
+            body["connectors"][0]["defaultAreaBounds"],
+            json!([300.0, 192.0, 2.0])
+        );
+        assert_eq!(
+            body["connectors"][0]["apertureAreaSqmEstimate"],
+            json!(57600.0)
+        );
+    }
+
+    #[test]
+    fn connectors_are_read_from_every_loaded_folder() {
+        let body = parse(vec![
+            connector("Door_A", "entities/scitem/doors/door_a", 2.25, 1.0, 2.5),
+            connector("Vent_A", "entities/environment/vent_a", 2.25, 1.0, 2.5),
+        ]);
+        assert_eq!(body["connectors"][0]["classes"], json!(["Door_A", "Vent_A"]));
+        assert_eq!(body["summary"]["connectorClasses"], json!(2));
+    }
+
+    #[test]
+    fn helmet_rule_follows_the_path_whatever_the_room_type() {
+        let worn = rec(
+            "EntityClassDefinition",
+            "Suit_Area",
+            "entities/scitem/characters/human/armor/suit_area",
+            json!({"Components": [
+                {"_Type_": "SEntityComponentRoomParams", "roomType": "Area", "isPhysical": true}]}),
+        );
+        let body = parse(vec![worn]);
+        assert_eq!(body["roomClasses"], json!([]));
+        assert_eq!(
+            body["helmetRooms"],
+            json!([{"count": 1, "example": "Suit_Area", "roomType": "Area", "isPhysical": true}])
+        );
+    }
+
+    #[test]
+    fn stamina_record_is_picked_by_path_and_missing_one_warns() {
+        let player = || {
+            rec(
+                "ActorStatusComponent",
+                "PlayerStatusPU",
+                "actorstatuscomponent/playerstatuspu",
+                json!({"actorStats": [pressure_stat(100.0)]}),
+            )
+        };
+        let stamina = |short: &str, file: &str, ratio: f64| {
+            rec(
+                "ActorStaminaComponent",
+                short,
+                &format!("actorstaminacomponent/{file}"),
+                json!({"oxygenGasParams": {"_Type_": "BreathableOxygenParams", "gasMasRatio": ratio}}),
+            )
+        };
+        let (body, warnings) = parse_warnings(vec![
+            player(),
+            stamina("OtherStamina", "actorstaminacomponent.otherstamina", 9.0),
+            stamina("PlayerStamina", "actorstaminacomponent.playerstamina", 1.0),
+        ]);
+        assert_eq!(
+            body["actorThresholds"]["breathing"],
+            json!([{"source": "oxygenGasParams", "gasMasRatio": 1.0}])
+        );
+        assert!(warnings.is_empty(), "{warnings:?}");
+        let (body, warnings) = parse_warnings(vec![
+            player(),
+            stamina("OtherStamina", "actorstaminacomponent.otherstamina", 9.0),
+        ]);
+        assert!(body["actorThresholds"].get("breathing").is_none());
+        assert_eq!(warnings.len(), 1);
+        assert!(warnings[0].contains("playerstamina"), "{warnings:?}");
+    }
+
+    #[test]
+    fn dangling_references_warn() {
+        let cloud = rec(
+            "EntityClassDefinition",
+            "GasCloudVDB",
+            "entities/environment/gascloudvdb",
+            json!({"Components": [
+                {"_Type_": "SEntityComponentAtmosphereContainerParams", "atmosphereType": "Static",
+                    "state": {"_Type_": "AtmosphereStateMultiRef",
+                        "pressureTemplate": r("roomsystem/atmospherestatetemplates/gascloudproperties/gascloud_pressure")},
+                    "atmosphericComposition": {"_Type_": "SAtmosphericCompositionParams", "gases": [
+                        {"gasParams": r("roomsystem/gasparams/gasparams.oxygen"), "parts": 1.0},
+                        {"gasParams": r("roomsystem/gasparams/gasparams.argon"), "parts": 1.0}]}}]}),
+        );
+        let (body, warnings) = parse_warnings(vec![gas("Oxygen", "gasparams.oxygen"), cloud]);
+        // The stems are still published, so the reference is not lost.
+        assert_eq!(
+            body["roomClasses"][0]["stateProperties"],
+            json!({"pressure": "gascloud_pressure"})
+        );
+        assert_eq!(warnings.len(), 2, "{warnings:?}");
+        assert!(warnings[0].contains("stateProperties.pressure = \"gascloud_pressure\""));
+        assert!(warnings[1].contains("compositionInline = \"gasparams.argon\""));
     }
 
     #[test]
