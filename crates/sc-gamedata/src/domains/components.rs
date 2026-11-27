@@ -88,6 +88,10 @@ pub struct Component {
     /// Category-specific structure that does not flatten to one number.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<Map<String, Value>>,
+    /// `quantumEnforcement` only: `snare` or `dampener`, by [`interdiction_kind`]. A rule,
+    /// not a record field; stated in the dataset's `_assumptions`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<&'static str>,
 }
 
 impl Component {
@@ -186,6 +190,207 @@ fn spline_jump_stats(params: &Map<String, Value>, stats: &mut Map<String, Value>
             stats.insert(key, number(v));
         }
     }
+}
+
+/// `SCItemQuantumDriveParams.params` fields read after the drive's other stats, under their
+/// own names: the interdiction effect time and the calibration aim and delay fields that
+/// only the spline copy published before.
+const DRIVE_EXTRA_FIELDS: &[&str] = &[
+    "params.interdictionEffectTime",
+    "params.calibrationProcessAngleLimit",
+    "params.calibrationWarningAngleLimit",
+    "params.calibrationDelayInSeconds",
+];
+
+/// Interdiction device fields beyond the six read first, as (record path, stat name). The
+/// pulse and the jammer each carry `maxPowerDraw` and `greenZoneCheckRange`, so those get
+/// a `pulse` / `jammer` prefix; the existing `maxPowerDraw` stays the jammer's value.
+const INTERDICTION_EXTRA_FIELDS: &[(&str, &str)] = &[
+    (
+        "quantumInterdictionPulseSettings.activationPhaseDuration_seconds",
+        "activationPhaseDuration_seconds",
+    ),
+    (
+        "quantumInterdictionPulseSettings.disperseChargeTimeSeconds",
+        "disperseChargeTimeSeconds",
+    ),
+    (
+        "quantumInterdictionPulseSettings.increaseChargeRateTimeSeconds",
+        "increaseChargeRateTimeSeconds",
+    ),
+    (
+        "quantumInterdictionPulseSettings.decreaseChargeRateTimeSeconds",
+        "decreaseChargeRateTimeSeconds",
+    ),
+    (
+        "quantumInterdictionPulseSettings.greenZoneCheckRange",
+        "pulseGreenZoneCheckRange",
+    ),
+    (
+        "quantumInterdictionPulseSettings.stopChargingPowerDrawFraction",
+        "stopChargingPowerDrawFraction",
+    ),
+    (
+        "quantumInterdictionPulseSettings.maxChargeRatePowerDrawFraction",
+        "maxChargeRatePowerDrawFraction",
+    ),
+    (
+        "quantumInterdictionPulseSettings.activePowerDrawFraction",
+        "activePowerDrawFraction",
+    ),
+    (
+        "quantumInterdictionPulseSettings.tetheringPowerDrawFraction",
+        "tetheringPowerDrawFraction",
+    ),
+    (
+        "quantumInterdictionPulseSettings.maxPowerDraw",
+        "pulseMaxPowerDraw",
+    ),
+    ("jammerSettings.maxPowerDraw", "jammerMaxPowerDraw"),
+    ("jammerSettings.greenZoneCheckRange", "jammerGreenZoneCheckRange"),
+    ("basePowerDrawFraction", "basePowerDrawFraction"),
+    ("pulsePowerFraction", "pulsePowerFraction"),
+    ("jammerPowerFraction", "jammerPowerFraction"),
+];
+
+/// Appends [`INTERDICTION_EXTRA_FIELDS`] to an interdiction device's stats.
+fn interdiction_extra_stats(params: &Map<String, Value>, stats: &mut Map<String, Value>) {
+    for (path, key) in INTERDICTION_EXTRA_FIELDS {
+        if let Some(v) = num(at_map(params, path)) {
+            stats.insert((*key).to_string(), number(v));
+        }
+    }
+}
+
+/// A pulse radius above this many metres is a snare; at or below it the device only jams.
+/// The records store "no snare" as `radiusMeters` 1 (four player dampeners); the NPC
+/// `qig_prototype` has 10, the snares 20,000.
+pub const SNARE_RADIUS_MIN_M: f64 = 100.0;
+
+/// `snare` when `radiusMeters` > [`SNARE_RADIUS_MIN_M`], else `dampener`; `None` without
+/// a radius.
+pub fn interdiction_kind(radius_meters: Option<f64>) -> Option<&'static str> {
+    radius_meters.map(|r| {
+        if r > SNARE_RADIUS_MIN_M {
+            "snare"
+        } else {
+            "dampener"
+        }
+    })
+}
+
+/// The dataset's `_assumptions` note for `quantumEnforcement[].kind`.
+pub const INTERDICTION_KIND_ASSUMPTIONS: &str = "quantumEnforcement[].kind is a rule, not a record field: \"snare\" when stats.radiusMeters (SCItemQuantumInterdictionGeneratorParams.quantumInterdictionPulseSettings.radiusMeters) is above 100 m, else \"dampener\". The records store \"no snare\" as a 1 m radius; the NPC qig_prototype (10 m) is a dampener by this rule.";
+
+/// The dataset's `_assumptions` note for `jumpDrives[].stats.jumpFuelEstimate`.
+pub const JUMP_FUEL_ASSUMPTIONS: &str = "jumpDrives[].stats.jumpFuelEstimate = SJumpPointParams.requiredFuel of the jump point entity (entities/jumppoints/jumppoint_permanent) x the drive's fuelUsageEfficiencyMultiplier. The records do not state that the two multiply, nor the fuel unit.";
+
+/// `JumpDriveFlightParams` fields a jump drive's `flightTuning` record carries, as
+/// (record path, stat name). Axes keep the record's x / y / z names.
+const TUNNEL_FIELDS: &[(&str, &str)] = &[
+    ("linear.maxSpeed", "tunnelMaxSpeed"),
+    ("linear.linearAccelDecay", "tunnelLinearAccelDecay"),
+    ("rotation.maxAngularVelocity.x", "tunnelMaxAngularVelocityX"),
+    ("rotation.maxAngularVelocity.y", "tunnelMaxAngularVelocityY"),
+    ("rotation.maxAngularVelocity.z", "tunnelMaxAngularVelocityZ"),
+    (
+        "rotation.angularAccelerationDecay",
+        "tunnelAngularAccelerationDecay",
+    ),
+    ("respoolTime", "tunnelRespoolTime"),
+    ("exitRecoverySpeed", "tunnelExitRecoverySpeed"),
+];
+
+/// The six linear acceleration components of a flight tuning record.
+const TUNNEL_LINEAR_ACCEL: &[(&str, &str)] = &[
+    (
+        "linear.linearAccelerationPositive.x",
+        "tunnelLinearAccelerationPositiveX",
+    ),
+    (
+        "linear.linearAccelerationPositive.y",
+        "tunnelLinearAccelerationPositiveY",
+    ),
+    (
+        "linear.linearAccelerationPositive.z",
+        "tunnelLinearAccelerationPositiveZ",
+    ),
+    (
+        "linear.linearAccelerationNegative.x",
+        "tunnelLinearAccelerationNegativeX",
+    ),
+    (
+        "linear.linearAccelerationNegative.y",
+        "tunnelLinearAccelerationNegativeY",
+    ),
+    (
+        "linear.linearAccelerationNegative.z",
+        "tunnelLinearAccelerationNegativeZ",
+    ),
+];
+
+/// Appends the in-tunnel flight figures of a jump drive's `flightTuning` record. The
+/// linear acceleration is one `tunnelLinearAcceleration` when all six axis and sign
+/// components are equal (all five LIVE records), else one key per component.
+fn tunnel_stats(tuning: &Value, stats: &mut Map<String, Value>) {
+    let (first, rest) = TUNNEL_FIELDS.split_at(1);
+    for (path, key) in first {
+        if let Some(v) = num(at(tuning, path)) {
+            stats.insert((*key).to_string(), number(v));
+        }
+    }
+    let accel: Vec<(&str, Option<f64>)> = TUNNEL_LINEAR_ACCEL
+        .iter()
+        .map(|(path, key)| (*key, num(at(tuning, path))))
+        .collect();
+    let uniform = accel[0].1.filter(|a| accel.iter().all(|(_, v)| *v == Some(*a)));
+    if let Some(a) = uniform {
+        stats.insert("tunnelLinearAcceleration".into(), number(a));
+    } else {
+        for (key, v) in accel {
+            if let Some(v) = v {
+                stats.insert(key.to_string(), number(v));
+            }
+        }
+    }
+    for (path, key) in rest {
+        if let Some(v) = num(at(tuning, path)) {
+            stats.insert((*key).to_string(), number(v));
+        }
+    }
+}
+
+/// `SJumpPointParams.requiredFuel` of the first jump point entity in the set.
+pub fn jump_point_required_fuel(records: &RecordSet) -> Option<f64> {
+    records.of_type("EntityClassDefinition").find_map(|r| {
+        num(component(r, "SJumpPointParams").and_then(|c| c.get("requiredFuel")))
+    })
+}
+
+/// Jump drive joins that need other records: the `flightTuning` record's tunnel figures
+/// ([`tunnel_stats`], its name in `detail.flightTuning`) and `jumpFuelEstimate`. True when
+/// an estimate was added.
+fn join_jump_drive(
+    c: &mut Component,
+    record: &GameRecord,
+    records: &RecordSet,
+    required_fuel: Option<f64>,
+) -> bool {
+    let Some(params) = find_params(record, "SCItemJumpDriveParams") else {
+        return false;
+    };
+    if let Some(tuning) = records.follow(params.get("flightTuning")) {
+        tunnel_stats(&tuning.value, &mut c.stats);
+        c.detail
+            .get_or_insert_with(Map::new)
+            .insert("flightTuning".into(), Value::String(tuning.short_name.clone()));
+    }
+    let estimate = required_fuel.zip(c.stat("fuelUsageEfficiencyMultiplier"));
+    if let Some((fuel, multiplier)) = estimate {
+        c.stats
+            .insert("jumpFuelEstimate".into(), number(fuel * multiplier));
+    }
+    estimate.is_some()
 }
 
 /// `pickNumeric`: every top-level number on a struct.
@@ -309,6 +514,7 @@ const CATEGORIES: &[Category] = &[
                 stats.insert("splineDriveSpeed".into(), number(spline));
             }
             spline_jump_stats(s, &mut stats);
+            stats.extend(pick_stats(s, DRIVE_EXTRA_FIELDS));
             Parsed::stats(stats)
         },
     },
@@ -549,7 +755,7 @@ const CATEGORIES: &[Category] = &[
         params: Some("SCItemQuantumInterdictionGeneratorParams"),
         types: None,
         pick: |s, _, _| {
-            Parsed::stats(pick_stats(
+            let mut stats = pick_stats(
                 s,
                 &[
                     "jammerSettings.jammerRange",
@@ -559,7 +765,9 @@ const CATEGORIES: &[Category] = &[
                     "quantumInterdictionPulseSettings.cooldownTimeSecs",
                     "quantumInterdictionPulseSettings.radiusMeters",
                 ],
-            ))
+            );
+            interdiction_extra_stats(s, &mut stats);
+            Parsed::stats(stats)
         },
     },
     Category {
@@ -638,6 +846,11 @@ pub fn parse_component(
                 .collect()
         });
         let resources = resource_profile(record);
+        let kind = if cat.category == "quantumEnforcement" {
+            interdiction_kind(picked.stats.get("radiusMeters").and_then(Value::as_f64))
+        } else {
+            None
+        };
 
         return Some(Component {
             name: identity.name,
@@ -662,6 +875,7 @@ pub fn parse_component(
             volume: volume_of(record),
             stats: picked.stats,
             detail: detail.filter(|d| !d.is_empty()),
+            kind,
         });
     }
     None
@@ -674,11 +888,15 @@ pub fn parse_components(
     localization: &Localization,
 ) -> Vec<(&'static str, Vec<Component>)> {
     let containers = index_containers(records);
+    let required_fuel = jump_point_required_fuel(records);
     let mut by_category: Vec<(&'static str, Vec<Component>)> = Vec::new();
     for record in records.of_type("EntityClassDefinition") {
-        let Some(c) = parse_component(record, localization, Some(&containers)) else {
+        let Some(mut c) = parse_component(record, localization, Some(&containers)) else {
             continue;
         };
+        if c.category == "jumpDrives" {
+            join_jump_drive(&mut c, record, records, required_fuel);
+        }
         match by_category.iter_mut().find(|(k, _)| *k == c.category) {
             Some((_, list)) => list.push(c),
             None => by_category.push((c.category, vec![c])),
@@ -708,7 +926,12 @@ impl Domain for Components {
     }
 
     fn filters(&self) -> &'static [&'static str] {
-        &["**/entities/scitem/ships/**", "**/inventorycontainers/**"]
+        // The jump point entity carries `requiredFuel` for `jumpFuelEstimate`.
+        &[
+            "**/entities/scitem/ships/**",
+            "**/inventorycontainers/**",
+            "**/entities/jumppoints/**",
+        ]
     }
 
     fn needs_localization(&self) -> bool {
@@ -718,6 +941,21 @@ impl Domain for Components {
     fn parse(&self, ctx: &ParseContext<'_>) -> Result<Map<String, Value>, DomainError> {
         let by_category = parse_components(ctx.records, ctx.localization);
         let mut body = Map::new();
+        let has = |cat: &str, f: fn(&Component) -> bool| {
+            by_category
+                .iter()
+                .any(|(k, l)| *k == cat && l.iter().any(f))
+        };
+        let mut assumptions = Vec::new();
+        if has("quantumEnforcement", |c| c.kind.is_some()) {
+            assumptions.push(Value::from(INTERDICTION_KIND_ASSUMPTIONS));
+        }
+        if has("jumpDrives", |c| c.stats.contains_key("jumpFuelEstimate")) {
+            assumptions.push(Value::from(JUMP_FUEL_ASSUMPTIONS));
+        }
+        if !assumptions.is_empty() {
+            body.insert("_assumptions".into(), Value::Array(assumptions));
+        }
         let mut summary = Map::new();
         for (category, list) in &by_category {
             summary.insert((*category).to_string(), Value::from(list.len()));
@@ -936,6 +1174,161 @@ mod tests {
                 "splineCalibrationDelayInSeconds": 1.5})
             .to_string()
         );
+    }
+
+    #[test]
+    fn reads_the_drives_interdiction_effect_and_calibration_aim_after_the_spline_copy() {
+        let drive = ship_item(
+            "QDRV_Test",
+            "SCItemQuantumDriveParams",
+            json!({"params": {"driveSpeed": 161410900, "interdictionEffectTime": 2.5,
+                    "calibrationProcessAngleLimit": 5.0, "calibrationWarningAngleLimit": 8.0,
+                    "calibrationDelayInSeconds": 1.5},
+                "splineJumpParams": {"interdictionEffectTime": 5.0}}),
+            "@item_NameShield",
+        );
+        let c = parse_component(&drive, &localization(), None).unwrap();
+        assert_eq!(
+            Value::Object(c.stats).to_string(),
+            json!({"driveSpeed": 161410900.0, "splineInterdictionEffectTime": 5.0,
+                "interdictionEffectTime": 2.5, "calibrationProcessAngleLimit": 5.0,
+                "calibrationWarningAngleLimit": 8.0, "calibrationDelayInSeconds": 1.5})
+            .to_string()
+        );
+        assert_eq!(c.kind, None, "kind is for interdiction devices only");
+    }
+
+    fn interdiction_device(radius: f64) -> GameRecord {
+        // Trimmed from qed_wetk_s03_reynie.json (LIVE 4.10.201.48085).
+        ship_item(
+            "QED_Test",
+            "SCItemQuantumInterdictionGeneratorParams",
+            json!({"jammerSettings": {"jammerRange": 12000.0, "maxPowerDraw": 200.0, "greenZoneCheckRange": 4000.0},
+                "quantumInterdictionPulseSettings": {"chargeTimeSecs": 90.0, "dischargeTimeSecs": 30.0,
+                    "cooldownTimeSecs": 1.0, "radiusMeters": radius, "decreaseChargeRateTimeSeconds": 1.5,
+                    "increaseChargeRateTimeSeconds": 3.5, "activationPhaseDuration_seconds": 3.0,
+                    "disperseChargeTimeSeconds": 5.0, "maxPowerDraw": 1100.0,
+                    "stopChargingPowerDrawFraction": 0.2, "maxChargeRatePowerDrawFraction": 0.85,
+                    "activePowerDrawFraction": 0.95, "tetheringPowerDrawFraction": 0.8,
+                    "greenZoneCheckRange": 30000.0},
+                "basePowerDrawFraction": 0.18, "pulsePowerFraction": 0.82, "jammerPowerFraction": 0.18}),
+            "@item_NameShield",
+        )
+    }
+
+    #[test]
+    fn interdiction_device_keeps_the_jammer_max_power_draw_and_adds_the_pulse_fields() {
+        let c = parse_component(&interdiction_device(20000.0), &localization(), None).unwrap();
+        assert_eq!(c.category, "quantumEnforcement");
+        assert_eq!(
+            Value::Object(c.stats).to_string(),
+            json!({"jammerRange": 12000.0, "maxPowerDraw": 200.0, "chargeTimeSecs": 90.0,
+                "dischargeTimeSecs": 30.0, "cooldownTimeSecs": 1.0, "radiusMeters": 20000.0,
+                "activationPhaseDuration_seconds": 3.0, "disperseChargeTimeSeconds": 5.0,
+                "increaseChargeRateTimeSeconds": 3.5, "decreaseChargeRateTimeSeconds": 1.5,
+                "pulseGreenZoneCheckRange": 30000.0, "stopChargingPowerDrawFraction": 0.2,
+                "maxChargeRatePowerDrawFraction": 0.85, "activePowerDrawFraction": 0.95,
+                "tetheringPowerDrawFraction": 0.8, "pulseMaxPowerDraw": 1100.0,
+                "jammerMaxPowerDraw": 200.0, "jammerGreenZoneCheckRange": 4000.0,
+                "basePowerDrawFraction": 0.18, "pulsePowerFraction": 0.82, "jammerPowerFraction": 0.18})
+            .to_string()
+        );
+        assert_eq!(c.kind, Some("snare"));
+    }
+
+    #[test]
+    fn interdiction_kind_is_snare_above_100_m() {
+        assert_eq!(interdiction_kind(Some(20000.0)), Some("snare"));
+        assert_eq!(interdiction_kind(Some(100.0)), Some("dampener"));
+        assert_eq!(interdiction_kind(Some(10.0)), Some("dampener"));
+        assert_eq!(interdiction_kind(Some(1.0)), Some("dampener"));
+        assert_eq!(interdiction_kind(None), None);
+        let c = parse_component(&interdiction_device(1.0), &localization(), None).unwrap();
+        let json = serde_json::to_value(&c).unwrap();
+        assert_eq!(json["kind"], "dampener");
+        let shield = ship_item("S", "SCItemShieldGeneratorParams", json!({}), "@item_NameShield");
+        let json = serde_json::to_value(parse_component(&shield, &localization(), None).unwrap()).unwrap();
+        assert!(json.get("kind").is_none());
+    }
+
+    fn record(ty: &str, path: &str, value: Value) -> GameRecord {
+        let mut v = value;
+        v["_Type_"] = json!(ty);
+        let short = path.rsplit('/').next().unwrap();
+        normalize_record(
+            json!({"_RecordName_": format!("{ty}.{short}"), "_RecordId_": format!("id-{short}"), "_RecordValue_": v}),
+            &format!("libs/foundry/records/{path}"),
+        )
+        .unwrap()
+    }
+
+    fn jump_drive_set(tuning_accel_y: f64) -> RecordSet {
+        let drive = ship_item(
+            "JDRV_Test",
+            "SCItemJumpDriveParams",
+            json!({"alignmentRate": 0.33, "fuelUsageEfficiencyMultiplier": 1.5,
+                "flightTuning": "file://./../../libs/foundry/records/entities/scitem/ships/jumpdrive/jumpdriveflighttuning/jumpdriveflighttuning_s01.json"}),
+            "@item_NameShield",
+        );
+        let v3 = |x: f64, y: f64, z: f64| json!({"_Type_": "Vec3", "x": x, "y": y, "z": z});
+        // Trimmed from jumpdriveflighttuning_s01.json (LIVE 4.10.201.48085).
+        let tuning = record(
+            "JumpDriveFlightParams",
+            "entities/scitem/ships/jumpdrive/jumpdriveflighttuning/jumpdriveflighttuning_s01",
+            json!({"respoolTime": 3.0, "exitRecoverySpeed": 200.0,
+                "rotation": {"maxAngularVelocity": v3(60.0, 180.0, 60.0), "angularAccelerationDecay": 2.0},
+                "linear": {"linearAccelerationPositive": v3(500.0, tuning_accel_y, 500.0),
+                    "linearAccelerationNegative": v3(500.0, 500.0, 500.0), "maxSpeed": 1300.0,
+                    "linearAccelDecay": 2.0}}),
+        );
+        let jump_point = record(
+            "EntityClassDefinition",
+            "entities/jumppoints/jumppoint_permanent",
+            json!({"Components": [{"_Type_": "SJumpPointParams", "linkingRange": 80000.0, "requiredFuel": 240000.0}]}),
+        );
+        RecordSet::new(vec![drive, tuning, jump_point])
+    }
+
+    #[test]
+    fn jump_drive_joins_its_flight_tuning_and_estimates_fuel() {
+        let set = jump_drive_set(500.0);
+        let loc = localization();
+        let body = DOMAIN.parse(&ParseContext::new(&set, &loc, &NoFiles)).unwrap();
+        let d = &body["jumpDrives"][0];
+        assert_eq!(
+            d["stats"].to_string(),
+            json!({"alignmentRate": 0.33, "fuelUsageEfficiencyMultiplier": 1.5,
+                "tunnelMaxSpeed": 1300.0, "tunnelLinearAcceleration": 500.0,
+                "tunnelLinearAccelDecay": 2.0, "tunnelMaxAngularVelocityX": 60.0,
+                "tunnelMaxAngularVelocityY": 180.0, "tunnelMaxAngularVelocityZ": 60.0,
+                "tunnelAngularAccelerationDecay": 2.0, "tunnelRespoolTime": 3.0,
+                "tunnelExitRecoverySpeed": 200.0, "jumpFuelEstimate": 360000.0})
+            .to_string()
+        );
+        assert_eq!(d["detail"], json!({"flightTuning": "jumpdriveflighttuning_s01"}));
+        assert_eq!(body["_assumptions"], json!([JUMP_FUEL_ASSUMPTIONS]));
+        assert_eq!(body["summary"], json!({"jumpDrives": 1}), "the jump point is no component");
+    }
+
+    #[test]
+    fn unequal_tunnel_acceleration_is_published_per_component() {
+        let set = jump_drive_set(450.0);
+        let (_, list) = parse_components(&set, &localization()).remove(0);
+        let s = &list[0].stats;
+        assert!(!s.contains_key("tunnelLinearAcceleration"));
+        assert_eq!(s["tunnelLinearAccelerationPositiveY"], json!(450.0));
+        assert_eq!(s["tunnelLinearAccelerationNegativeZ"], json!(500.0));
+    }
+
+    #[test]
+    fn interdiction_kind_rule_goes_in_the_assumptions() {
+        let set = RecordSet::new(vec![interdiction_device(1.0)]);
+        let loc = localization();
+        let body = DOMAIN.parse(&ParseContext::new(&set, &loc, &NoFiles)).unwrap();
+        assert_eq!(body["_assumptions"], json!([INTERDICTION_KIND_ASSUMPTIONS]));
+        let set = RecordSet::new(vec![ship_item("A", "SCItemShieldGeneratorParams", json!({}), "@item_NameShield")]);
+        let body = DOMAIN.parse(&ParseContext::new(&set, &loc, &NoFiles)).unwrap();
+        assert!(!body.contains_key("_assumptions"));
     }
 
     #[test]
