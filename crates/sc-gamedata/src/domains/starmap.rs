@@ -122,6 +122,65 @@ pub struct Location {
     /// `size` + the global `minimumAltitudeForQuantum`. See [`QUANTUM_START_ASSUMPTIONS`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub minimum_quantum_start_estimate: Option<f64>,
+    /// `skipCollisionCheckIfInArrivalRadius`, only when true (a PTU 5.0 field).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub skip_collision_check_if_in_arrival_radius: Option<bool>,
+    /// `overrideShowInRouteOnly`, only when it is not `NoOverride`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub override_show_in_route_only: Option<String>,
+}
+
+/// One `SSolarSystem` record: the system's name, its star map records and where it sits
+/// in the galaxy.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SolarSystem {
+    /// `Name`, the record's own (not localized) name.
+    pub name: String,
+    pub record_name: String,
+    pub id: String,
+    /// `SolarSystemRecord`: record name of the system's root star map object.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub star_map_record: Option<String>,
+    /// `DefaultLocation`: record name of the star map object a player starts at.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_location: Option<String>,
+    /// `galacticPosition`; the unit is not stated in the record.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub galactic_position: Option<Xyz>,
+}
+
+/// A record reference resolved to the target's record name, or the referenced file's
+/// last path segment when the target was not extracted.
+fn referenced_record_name(value: Option<&Value>, records: &RecordSet) -> Option<String> {
+    resolve_record(value, records)
+        .map(|r| r.name.clone())
+        .or_else(|| ref_path(value).map(|p| last_segment(&p).to_string()))
+}
+
+/// `systems`: every `SSolarSystem` record, sorted by name.
+pub fn parse_solar_systems(records: &RecordSet) -> Vec<SolarSystem> {
+    let mut systems: Vec<SolarSystem> = records
+        .of_type("SSolarSystem")
+        .map(|r| {
+            let v = &r.value;
+            let pos = v.get("galacticPosition");
+            let axis = |k: &str| num(pos.and_then(|p| p.get(k)));
+            SolarSystem {
+                name: str_(v.get("Name")).unwrap_or(&r.short_name).to_string(),
+                record_name: r.name.clone(),
+                id: r.id.clone(),
+                star_map_record: referenced_record_name(v.get("SolarSystemRecord"), records),
+                default_location: referenced_record_name(v.get("DefaultLocation"), records),
+                galactic_position: match (axis("x"), axis("y"), axis("z")) {
+                    (Some(x), Some(y), Some(z)) => Some(Xyz { x, y, z }),
+                    _ => None,
+                },
+            }
+        })
+        .collect();
+    systems.sort_by(|a, b| compare_names(&a.name, &b.name));
+    systems
 }
 
 /// Used when the MonitoredZone entity record was not extracted.
@@ -282,6 +341,12 @@ pub fn parse_location(
         path: None,
         system: None,
         minimum_quantum_start_estimate: None,
+        skip_collision_check_if_in_arrival_radius: (v.get("skipCollisionCheckIfInArrivalRadius")
+            == Some(&Value::Bool(true)))
+        .then_some(true),
+        override_show_in_route_only: str_(v.get("overrideShowInRouteOnly"))
+            .filter(|s| *s != "NoOverride")
+            .map(str::to_string),
     }
 }
 
@@ -490,6 +555,7 @@ impl Domain for Starmap {
             "**/mission_entities/monitorzonejammer",
             "**/starmapamenitytypes/**",
             "**/globalquantumdriveparams/**",
+            "**/ssolarsystem/**",
         ]
     }
 
@@ -553,6 +619,10 @@ impl Domain for Starmap {
             body.insert("_assumptions".into(), json!([QUANTUM_START_ASSUMPTIONS]));
         }
         field(&mut body, "locations", &locations)?;
+        let systems = parse_solar_systems(ctx.records);
+        if !systems.is_empty() {
+            field(&mut body, "systems", &systems)?;
+        }
         body.insert("byType".into(), Value::Object(by_type));
         body.insert("summary".into(), summary);
         Ok(body)
@@ -691,6 +761,79 @@ pub(crate) mod tests {
         assert_eq!(by("S").minimum_quantum_start_estimate, None, "not a planet or moon");
         let json = serde_json::to_value(by("P")).unwrap();
         assert_eq!(json["minimumQuantumStartEstimate"], json!(297_167.0));
+    }
+
+    #[test]
+    fn route_flags_only_when_set() {
+        let set = RecordSet::new(vec![
+            rec(
+                "StarMapObject",
+                "starmap/pu/mission_item/beacon",
+                json!({"name": "B", "skipCollisionCheckIfInArrivalRadius": true,
+                    "overrideShowInRouteOnly": "True"}),
+                Some("B"),
+            ),
+            rec(
+                "StarMapObject",
+                "starmap/pu/c",
+                json!({"name": "C", "skipCollisionCheckIfInArrivalRadius": false,
+                    "overrideShowInRouteOnly": "NoOverride"}),
+                Some("C"),
+            ),
+        ]);
+        let locations = build_locations(&set, &Localization::new(), &none(), &none(), &none());
+        let by = |n: &str| serde_json::to_value(locations.iter().find(|l| l.name == n).unwrap()).unwrap();
+        assert_eq!(by("B")["skipCollisionCheckIfInArrivalRadius"], json!(true));
+        assert_eq!(by("B")["overrideShowInRouteOnly"], json!("True"));
+        assert!(by("C").get("skipCollisionCheckIfInArrivalRadius").is_none());
+        assert!(by("C").get("overrideShowInRouteOnly").is_none());
+    }
+
+    #[test]
+    fn solar_systems_with_galactic_position_and_resolved_records() {
+        let set = RecordSet::new(vec![
+            rec("StarMapObject", "starmap/pu/stantonsolarsystem", json!({"name": "Stanton"}), Some("StantonSolarSystem")),
+            rec(
+                "StarMapObject",
+                "starmap/pu/system/stanton/stanton2/landingzone/stanton2_orison",
+                json!({"name": "Orison"}),
+                Some("Stanton2_Orison"),
+            ),
+            // Trimmed from ssolarsystem/stanton.json (LIVE 4.10.201.48085).
+            rec(
+                "SSolarSystem",
+                "ssolarsystem/stanton",
+                json!({"Name": "Stanton",
+                    "DefaultLocation": file_ref("starmap/pu/system/stanton/stanton2/landingzone/stanton2_orison"),
+                    "SolarSystemRecord": file_ref("starmap/pu/stantonsolarsystem"),
+                    "galacticPosition": {"_Type_": "Vec3", "x": 49.53472, "y": -2.63396, "z": 16.47529}}),
+                Some("Stanton"),
+            ),
+            rec(
+                "SSolarSystem",
+                "ssolarsystem/nyx",
+                json!({"Name": "Nyx", "DefaultLocation": file_ref("starmap/pu/system/nyx/missing")}),
+                Some("Nyx"),
+            ),
+        ]);
+        let systems = serde_json::to_value(parse_solar_systems(&set)).unwrap();
+        assert_eq!(
+            systems,
+            json!([
+                {"name": "Nyx", "recordName": "SSolarSystem.Nyx", "id": "id-Nyx", "defaultLocation": "missing"},
+                {"name": "Stanton", "recordName": "SSolarSystem.Stanton", "id": "id-Stanton",
+                 "starMapRecord": "StarMapObject.StantonSolarSystem",
+                 "defaultLocation": "StarMapObject.Stanton2_Orison",
+                 "galacticPosition": {"x": 49.53472, "y": -2.63396, "z": 16.47529}}
+            ])
+        );
+        let loc = Localization::new();
+        let out = DOMAIN.parse(&ParseContext::new(&set, &loc, &MemFiles::default())).unwrap();
+        assert_eq!(out["systems"], systems);
+        let out = DOMAIN
+            .parse(&ParseContext::new(&RecordSet::new(vec![]), &loc, &MemFiles::default()))
+            .unwrap();
+        assert!(!out.contains_key("systems"));
     }
 
     #[test]

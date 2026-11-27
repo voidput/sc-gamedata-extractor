@@ -3,6 +3,8 @@
 //!
 //! - `game-ship-components` items get `stockOn[]`: the `recordName`s of the vehicles in
 //!   `game-ships` whose default `loadout` carries the item;
+//!   `quantumEnforcement` items also get `stockPorts[]`: `{vehicle, port, uneditable?}`
+//!   per loadout port, from the `ports` of the ship's loadout entry;
 //! - `game-weapons` items (guns, missiles) get `mountedOn[]`, the same list for weapons;
 //! - `game-ammo` entries get `firedBy[]`: the `recordName`s of the `game-weapons` weapons
 //!   whose `ammo.recordName` is that ammo.
@@ -45,6 +47,8 @@ pub struct Applied {
     pub files: Vec<PathBuf>,
     /// Components with a `stockOn`.
     pub stock_on: usize,
+    /// Components with a `stockPorts` (the [`PORT_LINKED`] categories only).
+    pub stock_ports: usize,
     /// Weapons with a `mountedOn`.
     pub mounted_on: usize,
     /// Ammo with a `firedBy`.
@@ -175,6 +179,87 @@ pub fn link_components(components: &mut Value, vehicles: &[Value]) -> usize {
     link(components, "stockOn", &stock_index(vehicles), class_key)
 }
 
+/// Loadout keys whose entries get a port-level reverse link ([`link_stock_ports`]).
+pub const PORT_LINKED: &[&str] = &["quantumEnforcement"];
+
+/// Lower-cased `item` of a vehicle's `loadout.<key>[]` entries -> one
+/// `{vehicle, port, uneditable?}` per port the entry lists. `uneditable` is the presence
+/// of `uneditable` in the port's `flags`, left out when the port has no `flags` list.
+pub fn port_index(vehicles: &[Value], key: &str) -> HashMap<String, Vec<Value>> {
+    let mut seen: HashMap<String, BTreeSet<(String, String, Option<bool>)>> = HashMap::new();
+    for v in vehicles {
+        let Some(rec) = v.get("recordName").and_then(Value::as_str) else {
+            continue;
+        };
+        let entries = v
+            .get("loadout")
+            .and_then(|l| l.get(key))
+            .and_then(Value::as_array);
+        for e in entries.into_iter().flatten() {
+            let Some(item) = e.get("item").and_then(Value::as_str) else {
+                continue;
+            };
+            let ports = e.get("ports").and_then(Value::as_array);
+            for p in ports.into_iter().flatten() {
+                let Some(port) = p.get("name").and_then(Value::as_str) else {
+                    continue;
+                };
+                let uneditable = p
+                    .get("flags")
+                    .and_then(Value::as_array)
+                    .map(|f| f.iter().any(|x| x.as_str() == Some("uneditable")));
+                seen.entry(item.to_lowercase()).or_default().insert((
+                    rec.to_string(),
+                    port.to_string(),
+                    uneditable,
+                ));
+            }
+        }
+    }
+    seen.into_iter()
+        .map(|(item, links)| {
+            let list = links
+                .into_iter()
+                .map(|(vehicle, port, uneditable)| {
+                    let mut o = Map::new();
+                    o.insert("vehicle".into(), Value::String(vehicle));
+                    o.insert("port".into(), Value::String(port));
+                    if let Some(u) = uneditable {
+                        o.insert("uneditable".into(), Value::Bool(u));
+                    }
+                    Value::Object(o)
+                })
+                .collect();
+            (item, list)
+        })
+        .collect()
+}
+
+/// `stockPorts` on the [`PORT_LINKED`] arrays of the components dataset: the vehicle and
+/// port of every default loadout entry carrying the item (sorted by vehicle, then port).
+/// Returns the item count linked.
+pub fn link_stock_ports(components: &mut Value, vehicles: &[Value]) -> usize {
+    let mut n = 0;
+    for key in PORT_LINKED {
+        let index = port_index(vehicles, key);
+        let Some(arr) = components.get_mut(*key).and_then(Value::as_array_mut) else {
+            continue;
+        };
+        for item in arr.iter_mut().filter_map(Value::as_object_mut) {
+            match class_key(item).and_then(|k| index.get(&k)) {
+                Some(l) if !l.is_empty() => {
+                    item.insert("stockPorts".into(), Value::Array(l.clone()));
+                    n += 1;
+                }
+                _ => {
+                    item.shift_remove("stockPorts");
+                }
+            }
+        }
+    }
+    n
+}
+
 /// `mountedOn` on the weapons dataset; returns the item count linked.
 pub fn link_weapons(weapons: &mut Value, vehicles: &[Value]) -> usize {
     link(weapons, "mountedOn", &stock_index(vehicles), class_key)
@@ -227,6 +312,7 @@ pub fn apply_reverse_links(dir: &Path) -> std::io::Result<Option<Applied>> {
         && same_build(&doc, ships.as_ref())
     {
         applied.stock_on = link_components(&mut doc, vs);
+        applied.stock_ports = link_stock_ports(&mut doc, vs);
         write_if_changed(&components_file, &doc, &mut applied.files)?;
         any = true;
     }
@@ -358,6 +444,49 @@ mod tests {
         assert_eq!(comps, before);
         link_components(&mut comps, &[]);
         assert!(comps["powerPlants"][0].get("stockOn").is_none());
+    }
+
+    #[test]
+    fn stock_ports_list_vehicle_port_and_uneditable() {
+        // Shaped like game-ships LIVE 4.10.201.48085 loadout.quantumEnforcement entries.
+        let vs = vec![
+            json!({"recordName": "EntityClassDefinition.RSI_Mantis", "loadout": {"quantumEnforcement": [
+                {"item": "QED_WETK_S03_Reynie", "name": "Reynie QED", "size": 1,
+                 "ports": [{"name": "hardpoint_interdiction_device", "flags": ["uneditable"]}]}]}}),
+            json!({"recordName": "EntityClassDefinition.RSI_Andromeda_QIG", "loadout": {"quantumEnforcement": [
+                {"item": "qig_prototype", "size": 2, "ports": [{"name": "hardpoint_QIG", "flags": []}]}]}}),
+            json!({"recordName": "EntityClassDefinition.SHIP_X", "loadout": {"quantumEnforcement": [
+                {"item": "QIG_Prototype", "ports": [{"name": "b"}, {"name": "a"}]}],
+                "powerPlants": [{"item": "POWR_A", "ports": [{"name": "p"}]}]}}),
+        ];
+        let mut comps = json!({
+            "quantumEnforcement": [rec("QED_WETK_S03_Reynie"), rec("QIG_Prototype"), rec("QED_Template")],
+            "powerPlants": [rec("POWR_A")]
+        });
+        assert_eq!(link_stock_ports(&mut comps, &vs), 2);
+        let q = &comps["quantumEnforcement"];
+        assert_eq!(
+            q[0]["stockPorts"],
+            json!([{"vehicle": "EntityClassDefinition.RSI_Mantis", "port": "hardpoint_interdiction_device", "uneditable": true}])
+        );
+        assert_eq!(
+            q[1]["stockPorts"],
+            json!([
+                {"vehicle": "EntityClassDefinition.RSI_Andromeda_QIG", "port": "hardpoint_QIG", "uneditable": false},
+                {"vehicle": "EntityClassDefinition.SHIP_X", "port": "a"},
+                {"vehicle": "EntityClassDefinition.SHIP_X", "port": "b"}
+            ])
+        );
+        assert!(q[2].get("stockPorts").is_none());
+        assert!(
+            comps["powerPlants"][0].get("stockPorts").is_none(),
+            "port links are for quantumEnforcement only"
+        );
+        let before = comps.clone();
+        link_stock_ports(&mut comps, &vs);
+        assert_eq!(comps, before);
+        link_stock_ports(&mut comps, &[]);
+        assert!(comps["quantumEnforcement"][0].get("stockPorts").is_none());
     }
 
     #[test]

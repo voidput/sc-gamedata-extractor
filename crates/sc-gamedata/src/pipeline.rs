@@ -25,7 +25,8 @@ use serde_json::Value;
 /// air it joins (`roomsystem/atmospherestatetemplates`, `gascompositiontemplates`,
 /// `gasparams`) and the room classes in `entities/roomsystem`; the
 /// mission joins: `factions/factionreputation`, `missiondata/pu_missionlocality`,
-/// `missiongiver`).
+/// `missiongiver`; the jump rules: `jumppoints`, `entities/jumppoints`; the solar systems:
+/// `ssolarsystem`).
 /// A ported domain's `filters()` must be a subset; a test checks the registry.
 pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/actor/actors/**",
@@ -43,6 +44,7 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/damage/**",
     "**/entities/commodities/**",
     "**/entities/groundvehicles/**",
+    "**/entities/jumppoints/**",
     "**/entities/mineable/**",
     "**/entities/monitoredzone",
     "**/entities/roomsystem/**",
@@ -64,6 +66,7 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/globalshopparams/**",
     "**/harvestable/**",
     "**/inventorycontainers/**",
+    "**/jumppoints/**",
     "**/lawsystem/infractiondefinitions/**",
     "**/lawsystem/jurisdictions/**",
     "**/loadoutkits/**",
@@ -82,6 +85,7 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/roomsystem/gasparams/**",
     "**/scitemmanufacturer/**",
     "**/sglobalsalvagerepairbeamparams/**",
+    "**/ssolarsystem/**",
     "**/starmap/**",
     "**/starmap/pu/*",
     "**/starmapamenitytypes/**",

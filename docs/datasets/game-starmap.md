@@ -15,6 +15,7 @@ Every `StarMapObject` record (star systems, stars, planets, moons, stations, out
   - `StarMapObjectTypes.types[]` (`_RecordId_` → `name`) for `type` (`build_type_names`, starmap.rs:205).
   - `StarMapAmenityTypes.amenityTypes[]` for `amenities` (starmap.rs:210).
   - `Jurisdiction` records under `**/lawsystem/jurisdictions/**`, so `jurisdiction` names match [game-law](game-law.md).
+  - `SSolarSystem` records under `**/ssolarsystem/**` (Stanton, Pyro, Nyx) for `systems[]` (`parse_solar_systems`, starmap.rs).
   - `EntityClassDefinition.MonitoredZone` and `MonitorZoneJammer` for zone reach (`entity_radius`, starmap.rs:129). The module comment (starmap.rs:15) says the `**/entities/monitoredzone` filter never selects anything, so `monitoredRadius` is always the 50,000 km default (`DEFAULT_MONITORED_KM`, starmap.rs:124).
 - Archive files: `**/ObjectContainers/PU/system/*/*system.socpak` and the containers they reference (`Domain::files`, starmap.rs:464), read by `crates/sc-gamedata/src/domains/socpak.rs` (`Containers::extract` :661, `load_placements` :808, `load_zones` :853, `load_spins` :875). DataCore places nothing in space; positions, rotation and zone radii come only from these containers, joined to the record by id.
 - Code: `parse_location` (starmap.rs:222), `build_locations` (starmap.rs:294), `Domain::parse` (starmap.rs:473).
@@ -22,7 +23,7 @@ Every `StarMapObject` record (star systems, stars, planets, moons, stations, out
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `locations[]`, `byType{}`, `summary{}`. `_schema: "game-starmap@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys: `_source`, `_extracted`, `_build`, `locations[]`, `systems[]` (left out when no `SSolarSystem` record is extracted), `byType{}`, `summary{}`. `_schema: "game-starmap@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
 
 `summary` (LIVE): `locations` 2132, `visible` 958, `hidden` 1174, `positioned` 459, `turning` 548, `rotating` 27, `armistice` 26, `monitored` 101, `jammed` 1, `typeNamesResolved` 21.
 
@@ -63,6 +64,22 @@ Top-level keys: `_source`, `_extracted`, `_build`, `locations[]`, `byType{}`, `s
 | `jammerRadius` | number? | Comms-jammer reach | m; 1 | container jammer, else `MonitorZoneJammer` entity, else 40 km default |
 | `path` | string[]? | Names from the root down to the parent | 2038 | walk of `parent` |
 | `system` | string? | First entry of `path` | Stanton 960, Pyro 584, Nyx 494, none 94 | walk of `parent` |
+| `skipCollisionCheckIfInArrivalRadius` | true? | Present only when the record's flag is true. Inference: the route collision test is skipped when the ship is already inside the object's arrival radius | absent on LIVE (the field does not exist there); PTU 5.0.202.46035: 24, all under `starmap/pu/mission_item/` (quantum, distress, patrol, refuel, bounty and rendezvous beacons) | `skipCollisionCheckIfInArrivalRadius` |
+| `overrideShowInRouteOnly` | string? | The record's enum value, present only when it is not `NoOverride`. Meaning beyond the name not established | absent on LIVE (all 2132 are `NoOverride`); PTU: `True` on 293, 200 of them under `starmap/pu/system/pyro/pyro1/lagrange/pyro1_l3/` plus `pyro1_l3` itself | `overrideShowInRouteOnly` |
+
+### `systems[]`
+
+One entry per `SSolarSystem` record, sorted by name. The same 3 on LIVE and PTU, with the same values.
+
+| Field | Type | Meaning | LIVE values | Source path |
+|---|---|---|---|---|
+| `name` | string | The record's `Name` (not localized) | Nyx, Pyro, Stanton | `SSolarSystem.Name` |
+| `recordName`, `id` | string | `SSolarSystem.<short>`, GUID | 3 | record |
+| `starMapRecord` | string? | `recordName` of the system's root star map object | `StarMapObject.NyxSolarSystem`, `.PyroSolarSystem`, `.StantonSolarSystem` | `SolarSystemRecord` (`file://` path) |
+| `defaultLocation` | string? | `recordName` of the star map object the record names as the default location | Nyx `StarMapObject.Nyx_Levski`, Pyro `StarMapObject.RR_P2_L4`, Stanton `StarMapObject.Stanton2_Orison` | `DefaultLocation` (`file://` path) |
+| `galacticPosition` | {x,y,z}? | The system's position in the galaxy; the unit is not stated in the record | Stanton 49.53472, −2.63396, 16.47529; Pyro 40.12613, 8.414866, −17.2174; Nyx 20, 8.414866, −17.2174 | `galacticPosition` |
+
+A reference whose target was not extracted falls back to the referenced file's name. The two tint colours (`organicFallbackBedrockTint`, `organicFallbackSoilTint`) and `landingZoneInventory` are not read.
 
 Example (trimmed, real):
 
@@ -83,7 +100,7 @@ Example (trimmed, real):
 - `local`/`turnsWith` versus `position` is a rule of the domain, not a record field: a place is "turning" when its distance from the parent container is under the parent's `gridRadius`, and it loses `position` when that distance is under the parent's `obstructionRadius` (starmap.rs:346-371).
 - `path` and `system` come from walking `parent` with a cycle guard (starmap.rs:400).
 - `byType` counts visible locations only.
-- No `Estimate` fields, no `_assumptions`, no curated sources.
+- No curated sources. The one estimate is `minimumQuantumStartEstimate`, explained in `_assumptions`. `systems[]` and the two route flags are copied as is.
 
 ## Redaction
 
