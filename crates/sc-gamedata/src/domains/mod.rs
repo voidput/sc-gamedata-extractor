@@ -76,6 +76,8 @@ registry! {
 
     npc_loadouts, // Rust only (starorg-codex npc_loadouts.rs)
 
+    ordnance, // Rust only (missiles, bombs, mines, racks, controllers, countermeasures)
+
     paints, // Rust only (paint items and the vehicles their tags fit)
 
     quantum, // quantum.ts

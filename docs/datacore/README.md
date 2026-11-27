@@ -63,7 +63,7 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 
 | Folder | LIVE | PTU | Root struct types | Read by |
 |---|---|---|---|---|
-| `entities` | 27,679 | 28,547 | `EntityClassDefinition` 27394, `VehicleLandingGearSystem` 137, `OperatorModeAvailabilityParams` 36, +21 more | game-armor, game-blueprints, game-commodities, game-ship-components, game-consumables, game-fire, game-fps-weapons, game-item-sources, game-item-tags, game-mining-spawns, game-npc-loadouts, game-paints, game-salvage, game-ships, game-starmap, game-weapons |
+| `entities` | 27,679 | 28,547 | `EntityClassDefinition` 27394, `VehicleLandingGearSystem` 137, `OperatorModeAvailabilityParams` 36, +21 more | game-armor, game-blueprints, game-commodities, game-ship-components, game-consumables, game-fire, game-fps-weapons, game-item-sources, game-item-tags, game-mining-spawns, game-npc-loadouts, game-ordnance, game-paints, game-salvage, game-ships, game-starmap, game-weapons |
 | `missionbroker` | 2,584 | 2,584 | `MissionBrokerEntry` | game-missions |
 | `actor` | 2,511 | 2,905 | `EntityClassDefinition` 2313, `ActorStanceSpeedsInfo` 53, `ActorStanceDimensionsInfo` 35, +36 more | game-npc-loadouts |
 | `missiondata` | 2,476 | 2,718 | `MissionLocationTemplate` 2105, `MissionItem` 228, `MissionOrganization` 69, +7 more | game-missions |
@@ -77,7 +77,7 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 | `lootgeneration` | 528 | 572 | `LootArchetype` 233, `LootTable` 161, `LootTableV3Record` 59, +5 more | game-loot |
 | `loadoutkits` | 426 | 705 | `SLoadoutAssortment` 320, `LoadoutKit` 106 | game-npc-loadouts |
 | `mining` | 307 | 309 | `MineableComposition` 249, `MineableElement` 46, `MiningGlobalParams` 7, +2 more | game-commodities, game-mining, game-mining-spawns |
-| `ammoparams` | 249 | 256 | `AmmoParams` | game-ammo, game-ships, game-weapons |
+| `ammoparams` | 249 | 256 | `AmmoParams` | game-ammo, game-ordnance, game-ships, game-weapons |
 | `lawsystem` | 249 | 264 | `SecurityNetworkManifest` 82, `SecurityNetworkRoomSettings` 70, `InfractionDefinition` 43, +2 more | game-law, game-missions, game-starmap |
 | `roomsystem` | 220 | 230 | `AtmosphereStateTemplate` 67, `RadiationStateTemplate` 60, `AtmosphericCompositionTemplate` 30, +13 more | game-fire |
 | `factions` | 137 | 179 | `Faction` 60, `FactionReputation` 39, `EntityClassDefinition` 38 | game-missions, game-wikelo-trades |
@@ -130,7 +130,7 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 | `weaponproceduralrecoil` | 96 | 98 | `WeaponProceduralRecoilConfigDef` |  |
 | `musiclogic` | 95 | 96 | `MusicLogicSwitchValue` 47, `MusicLogicParameter` 31, `MusicLogicEventList` 9, +2 more |  |
 | `instancedinterior` | 85 | 85 | `EntityClassDefinition` 84, `InstancedInteriorLocationMap` 1 |  |
-| `radarsystem` | 82 | 82 | `ScanDisplayInstanceParams` 40, `ScanDisplayLayoutParams` 16, `ScanCustomDataDef` 15, +7 more | [ordnance-sensors](ordnance-sensors.md) |
+| `radarsystem` | 82 | 82 | `ScanDisplayInstanceParams` 40, `ScanDisplayLayoutParams` 16, `ScanCustomDataDef` 15, +7 more | game-ordnance, game-ship-components (`RadarSystemGlobalParams` only); [ordnance-sensors](ordnance-sensors.md) |
 | `vehicle` | 76 | 77 | `VehicleRole` 61, `VehicleCareer` 11, `VehicleCareerList` 1, +3 more | [quantum-flight](quantum-flight.md) |
 | `crewmanifest` | 58 | 68 | `CrewManifest` |  |
 | `actorproceduralrecoil` | 66 | 66 | `ActorProceduralRecoilModifiers` 33, `ActorProceduralRecoilConfig` 33 |  |
