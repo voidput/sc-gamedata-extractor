@@ -42,6 +42,7 @@ The raw game records, documented per system. Datasets are built from these.
 - [The data pack](datasets/README.md) — what a tag holds, header fields, dependencies, consumer matrix
 - [game-ammo](datasets/game-ammo.md) — Every `AmmoParams` record
 - [game-armor](datasets/game-armor.md) — Personal armour and clothing
+- [game-atmosphere](datasets/game-atmosphere.md) — The room-system reference: gas and heat transfer rates, every gas, composition and atmosphere state, room classes, connector sets, and the player's pressure, oxygen, temperature and radiation thresholds
 - [game-attributes](datasets/game-attributes.md) — The game's default option values (graphics, audio, camera, flight, HUD, input), one row per `<Attr>` in…
 - [game-blueprints](datasets/game-blueprints.md) — Crafting blueprints
 - [game-cargo](datasets/game-cargo.md) — What NPC and mission ships spawn carrying (`CargoManifest` records), and the freight elevator and…
@@ -61,6 +62,7 @@ The raw game records, documented per system. Datasets are built from these.
 - [game-mining](datasets/game-mining.md) — The physics of breaking rock, per mineable element
 - [game-missions](datasets/game-missions.md) — Every `MissionBrokerEntry` record, the contracts the mobiGlas contract manager offers
 - [game-npc-loadouts](datasets/game-npc-loadouts.md) — What each NPC type (actor) can spawn wearing and wielding, which is what its body can be looted for…
+- [game-ordnance](datasets/game-ordnance.md) — Guided ordnance and what launches and decoys it: missiles with seeker, fuse and flight phases, bombs, mines, countermeasure ammo and launchers, racks, controllers, and each ship's rack and controller ids
 - [game-paints](datasets/game-paints.md) — Every ship paint and the vehicles it fits, by the game's port tag rule
 - [game-quantum](datasets/game-quantum.md) — The global quantum-travel rules every quantum drive obeys
 - [game-refining](datasets/game-refining.md) — What the client knows about refining

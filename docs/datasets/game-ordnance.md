@@ -1,3 +1,9 @@
+---
+title: game-ordnance (game-ordnance.json)
+tags: [docs, datasets]
+updated: 2026-11-27
+---
+
 # game-ordnance (game-ordnance.json)
 
 Guided ordnance and what launches and decoys it: every ship missile, torpedo, ground missile and rocket with its seeker and lock fields, fuse, lifetime, three flight phases with their acceleration limits, own emission and hit explosion; bombs and mines with the same fuse block; every missile, ground-missile and bomb rack with its release fields and ports; the missile controllers; the flare and chaff rounds with their signatures; the countermeasure launchers with their fire action; and per vehicle the racks and controllers its default loadout names. On LIVE 4.10.201.48085 it holds 64 missiles, 3 bombs, 2 mines, 6 countermeasure rounds, 198 countermeasure launchers, 173 racks, 18 controllers and 871 vehicles; the file is 1,109,667 bytes as written (pretty-printed), 627,981 bytes minified and 42,959 bytes with gzip -9. PTU 5.0.202.46035 has 65 missiles (adds `MISL_S02_CS_FSKI_Tempest_TURRET`), 171 racks (`BMBRCK_CRUS_STARL_S03_Left` and `_Right` are gone) and 875 vehicles, 1,097,066 bytes as written (624,062 minified). The record-level background is [ordnance-sensors](../datacore/ordnance-sensors.md). The consumer is MCsim, which read these fields raw in `persim/scripts/build_ordnance.py` before this dataset existed ([consumer-datasets](../plans/specs/consumer-datasets.md) section 3).

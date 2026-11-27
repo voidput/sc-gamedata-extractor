@@ -90,6 +90,7 @@ Who reads which file, from the consumer repos (read-only grep, file:line evidenc
 |---|---|---|---|---|---|---|---|
 | game-ammo | | | | | ● | ● | |
 | game-armor | | | | | | ● | |
+| game-atmosphere | | | | | | | |
 | game-attributes | | | ● | | | | |
 | game-blueprints | | | | | ● | ● | item-obtain |
 | game-cargo | | | | | g | ● | |
@@ -134,6 +135,7 @@ Sizes are published bytes at `4.10.201.48085`, from that tag's `build.json` (whi
 |---|---:|---|
 | [game-ammo](game-ammo.md) | 91,477 | 249 `AmmoParams` projectiles: where weapon damage actually lives |
 | [game-armor](game-armor.md) | 2,115,994 | 2,497 armour and 1,874 clothing pieces, with resistance multipliers and storage |
+| [game-atmosphere](game-atmosphere.md) | not published (local parse 92,331 minified) | 13 gas rules, 16 gases, 30 compositions, 67 atmosphere states, 45 room classes, 139 connector sets, player environment thresholds |
 | [game-attributes](game-attributes.md) | 76,700 | 345 default Options-screen values and the cvars they drive |
 | [game-blueprints](game-blueprints.md) | 3,269,568 | 1,634 crafting blueprints, recipe cost trees and the missions that award them |
 | [game-cargo](game-cargo.md) | 52,441 | 82 NPC and mission cargo manifests, plus freight elevator timings |

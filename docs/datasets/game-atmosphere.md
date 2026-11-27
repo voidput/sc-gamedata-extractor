@@ -1,3 +1,9 @@
+---
+title: game-atmosphere (game-atmosphere.json)
+tags: [docs, datasets]
+updated: 2026-11-27
+---
+
 # game-atmosphere (game-atmosphere.json)
 
 The room-system reference: the global rates that move gas and heat between rooms and price life support, every gas, gas composition and atmosphere state template, the room entity classes with their state, gas mix and life support, the helmet rooms, the distinct door and airlock connector parameter sets, and the actor thresholds for pressure, oxygen, body temperature and radiation together with the breathing parameters and a profile of which status records lack which stats. On LIVE 4.10.201.48085 it holds 16 gases, 30 compositions, 67 states, 8 single-property states, 45 room classes, 683 helmet rooms in 3 sets, 694 connector classes in 139 sets and 25 status-record profiles; the file is 92,331 bytes minified. PTU 5.0.202.46035 has 33 compositions, 71 states, 46 room classes, 763 helmet rooms, 697 connector classes in 140 sets and 34 profiles (95,390 bytes). The record-level background is [rooms-atmosphere](../datacore/rooms-atmosphere.md). `game-fire` keeps its own `rooms[]` for the 8 burnable room classes; this dataset does not replace it.
