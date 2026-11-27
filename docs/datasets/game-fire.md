@@ -16,11 +16,12 @@ The fire-hazard rules every fire obeys (ignition by damage type, oxygen window, 
 - Localization (`Data/Localization/english/global.ini`) for item names (`needs_localization`, fire.rs:529).
 - Inclusion rule (`parse_fire_item`): an item is listed when it has an `EntityComponentFireIgniter` (since the DataCore pass; adds the 3 gravity generators), an ignite event, a death explosion with a thermal part, a misfire that can pick `SFireMisfireEffect`, a damaging hit explosion, or it is a `FuelTank` / `QuantumFuelTank` / `ExternalFuelTank` with health or a death explosion (`FUEL_TANK_TYPES`, fire.rs:446).
 - Also read, for the joins: `roomsystem/gascompositiontemplates`, `gasparams`, `atmospherestatetemplates`, `entities/roomsystem` (room classes), `entities/scitem/weapons` (extinguishers), `entities/scitem/carryables` (cargo count) and `ammoparams` (ignition overrides). Only records under `entities/scitem/ships/` become `items[]`.
+- Since the item-resource-network pass ([item-resource-network](../datacore/item-resource-network.md)): `itemresourcenetwork/itemresourcenetworkglobal.json` (`_Type_` `ItemResourceNetworkGlobal`, filter `**/itemresourcenetwork/**`) → `network`, `parse_network`; the temperature blocks of every ship record with `SCItemThrusterParams` → `thrusterDefaults`, `thruster_defaults`. An item is now also listed when its `EntityComponentMisfireParams` has at least one trigger condition, level or effect; on LIVE and PTU every such item was already listed by another path, so the item count does not change.
 - Derives from no other dataset. Items are sorted by type, then size, then record name (fire.rs:544).
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `rules{}`, `items[]`, `rooms[]`, `extinguishers[]`, `ignitionOverrides[]` (only when there are any; none on LIVE or PTU), `summary{}`. `_schema: "game-fire@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
+Top-level keys: `_source`, `_extracted`, `_build`, `rules{}`, `items[]`, `rooms[]`, `extinguishers[]`, `ignitionOverrides[]` (only when there are any; none on LIVE or PTU), `network{}`, `thrusterDefaults{}`, `summary{}`. `network` and `thrusterDefaults` were added without a schema bump; both are present on LIVE 4.10.201.48085 and PTU 5.0.202.46035. The item-resource-network fields take the minified LIVE file from 455,894 to 698,498 bytes (PTU 465,837 to 710,206), most of it `misfireParams`. `_schema: "game-fire@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
 
 Per-damage-type maps use the six keys `physical`, `energy`, `distortion`, `thermal`, `biochemical`, `stun`. In `rules` they come from positional arrays in that order (`per_type`, fire.rs:224).
 
@@ -86,7 +87,22 @@ Per-damage-type maps use the six keys `physical`, `energy`, `distortion`, `therm
 | `fireHazard` | bool? | `EntityTemperature.fireHazard.enable`: whether the item takes part in fire | true on every listed item | fire.rs `fire_flags` |
 | `temperatureEnabled` | bool? | `EntityTemperature.enable`: whether the item tracks its own temperature. False on coolers, jump drives and tanks | | fire.rs `fire_flags` |
 | `ignite[].offset` | number[3]? | Where on the item the fire starts; only when not the origin | never set on LIVE or PTU | `FireHazardIgniteEvent.offset` |
-| `temperature` | object? | Cooling law: `enabled`, `coolingEqualizationRate`, `temperatureDifference`, `heatGen`, `minCoolingTemperature` | 406 items; `heatGen` 0 – 12.5 | fire.rs:388 |
+| `temperature` | object? | Cooling law: `enabled`, `coolingEqualizationRate`, `temperatureDifference`, `heatGen`, `minCoolingTemperature`. Present only when the record uses the rate form of cooling (`CoolingEqualizationRateAtTemperatureDifference`) | 409 items; `heatGen` 0 – 12.5 | fire.rs `temperature_of` |
+| `temperature.coolingForm` | string? | `coolingEqualizationParams._Type_` as `rateAtDifference` or `multiplier` (an unknown struct keeps its type name). Since `temperature` exists only for the rate form, every row reads `rateAtDifference`; the multiplier form appears in `thrusterDefaults` | `rateAtDifference` on 409 | `temperature.coolingEqualizationParams._Type_` |
+| `temperature.heatGenByState[]` | array? | Every `stateHeatGenerationValues[]` entry: `state` (name of the `ItemResourceState` the entry points at), `resource` (the resource the heat is tied to), `value` (`baselineTemperatureChange`). `heatGen` stays the maximum of `value`. Absent when the record has no entries (coolers) | 325 items, 388 entries: `Online`/`Power` 325, `Travelling`/`Power` 63 (quantum drives); value 0 – 12.5 | `itemResourceParams.stateHeatGenerationValues[]`, state joined to `ItemResourceComponentParams.states[]` by `_Pointer_` |
+| `overheatEnabled` | bool? | `itemResourceParams.enableOverheat` as an explicit boolean, wherever the temperature block has it. `overheat` is still present only when this is true | 526 items: true on Radar 79, Shield 73, QuantumDrive 63, JumpDrive 12, LifeSupportGenerator 12, Battery 6, GravityGenerator 3; false on PowerPlant 89, Cooler 84, Missile 67, ExternalFuelTank 31, Bomb 3, FuelTank 2, SpaceMine 2 | `temperature.itemResourceParams.enableOverheat` |
+| `misfireParams` | object? | The whole misfire chain of every listed item whose `EntityComponentMisfireParams` has a condition, level or effect, fire effect or not. `misfire` keeps its fire-only meaning | 418 items: PowerPlant 89, Cooler 84, Radar 79, Shield 73, QuantumDrive 63, JumpDrive 12, LifeSupportGenerator 12, Battery 6 | `EntityComponentMisfireParams` (fire.rs `misfire_params_of`) |
+| `misfireParams.window` | `{min, max}` | `minWindowLength` / `maxWindowLength` | 15 – 120, or 45 – 600 on shields | |
+| `misfireParams.conditions[]` | array? | One per `triggerConditions[]` entry: `type` (struct name) and its fields. `SMisfireStatCondition`: `degradation`, `damage`, `heat`, `distortion`. `SMisfireCriticalItemStateCondition`: `criticalConditions[]`, `effects[]`. `SMisfireFunctionalityCondition`: `functionalityMin`, `minTimeForTrigger`, `meanTimeForCondition`, `effects[]`. `effects` lists the struct types `misfireArray` points at; `nullEffects` counts null entries. Whether the stat numbers are thresholds or weights is not established | stat 412 (heat 0.8 on the 73 shields, 0.6 on the rest; degradation 1, damage 0.9, distortion 0.6 on all); critical 89 (`["Damage"]`, effect `SHostExplosionEffect` on 82, none on 7); functionality 6 (batteries: 0 / 60 / 1, `effects` empty, `nullEffects` 2 on one and 1 on five) | `triggerConditions[]` |
+| `misfireParams.levelCount` | number | Length of `misfireLevels[]` | 4 on 215, 3 on 113, 2 on 84, 0 on 6 | |
+| `misfireParams.levels[][]` | array? | Per level, its weighted picks `{weight, effects[]}` (an empty level is `[]`) | Only level 3 of radars, shields and quantum drives has a pick (weight 5, `SFireMisfireEffect`) | `misfireLevels[].misfireProbabilityArray[]` |
+| `misfireParams.effects[]` | array? | One per `misfires[]` entry: `type`, `referenced` (whether a level pick or condition points at it), and for `SLegacyMisfireEventParams` `severity`, `duration`, `regenReductionRatio`, `healthReductionRatio` | `SFireMisfireEffect` 215 (all referenced), `SHostExplosionEffect` 89 (82 referenced), `SLegacyMisfireEventParams` 292 (four per shield, none referenced) | `misfires[]` |
+| explosion `.minPhysRadius`, `.maxPhysRadius` | number? | Radii of the explosion's physics impulse (inference from the name) | death 0.5 – 250; hit 10 – 250 | `ExplosionParams.minPhysRadius` / `maxPhysRadius` |
+| explosion `.pressure` | number? | `ExplosionParams.pressure`; unit not stated | death 0.5 – 273,280 (200 on 90); hit 1 – 273,280 | `ExplosionParams.pressure` |
+| explosion `.friendlyFire` | string? | `None`, `Self` or `Team` | death `None` on all 188; hit `None` 71, `Team` 1 | `ExplosionParams.friendlyFire` |
+| explosion `.hitType` | string? | Hit type the explosion deals | `explosion` on every death and hit explosion | `ExplosionParams.hitType` |
+| `deathExplosion.delay`, `.randomDelay` | number? | The owner's `SHealthComponentParams.ExplosionDelayTime` and `ExplosionRandomDelayRange`: seconds between death and the explosion, and a random addition to it (inference; unit not stated). Death explosions only | delay 0 on 187, 587 on `POWR_VNCL_S04_Mauler`; randomDelay 0 on all 188 | `SHealthComponentParams.ExplosionDelayTime` / `ExplosionRandomDelayRange` |
+| `deathGas[]` | array? | `SHealthComponentParams.DeathGasComposition[]`: `gas` (short name of the `GasParams` record, absent when the record's gas is null) and `mass`, released into the room on death (inference from the name) | No listed ship item has an entry on LIVE or PTU; the 38 LIVE entries sit on props, canisters and destructible tanks outside `entities/scitem/ships/` | `SHealthComponentParams.DeathGasComposition[]`, gas joined to `roomsystem/gasparams` |
 
 ### `rooms[]`
 
@@ -121,7 +137,46 @@ Every weapon with an `SWeaponActionFireExtinguisherParams` action (2: `kegr_fire
 
 Ammo whose `BulletProjectileParams.ignitionChanceOverride` is not −1: `{recordName, chance}`. Empty, and so absent, on both builds: no bullet can start a fire today. The key appearing in a diff is the signal that one can.
 
+### `network`
+
+`ItemResourceNetworkGlobal`, the resource network's constants, copied once. It sits in game-fire rather than game-ship-components because its gameplay fields (`misfireRepairGracePeriod`, the coolant ratio, the thruster coolant multiplier) belong with the heat and misfire data this dataset carries, and because game-ship-components' top level is one array per category, which consumers walk (MCsim `build_ordnance.py`, `build_fire.py` `comp_index`); a lone object there would be the only non-category key besides `summary`. It is not in `rules`, which is `FireHazardGlobalParams` only.
+
+| Field | Type | Meaning | LIVE | PTU | Source (`ItemResourceNetworkGlobal.`) |
+|---|---|---|---|---|---|
+| `maxPowerToCoolantRatio` | number? | Meaning not established; inference from the name: a bound between power served and coolant | 2.5 | 2.5 | `maxPowerToCoolantRatio` |
+| `thrusterCoolantMultiplier` | number? | Scales thruster coolant demand (inference from the name) | 1 | 1 | `thrusterCoolantMultiplier` |
+| `powerBaseConversionRate` | number? | Meaning not established | 1 | 1 | `powerBaseConversionRate` |
+| `misfireRepairGracePeriod` | number? | Seconds after a repair during which no misfire starts (inference from the name) | 1.5 | 1.5 | `misfireRepairGracePeriod` |
+| `powerModifiers[]` | number[] | `powerParams.modifiers[].additiveModifier` in order; which quantity they add to is not established | 0, 1, 2, 3, 4 | same | `powerParams.modifiers[]` |
+| `defaultPowerDistribution` | object? | `poolsFillMin`, `coolerMin`, `poolsProportion`, `poolDefaultWeapons`, `poolDefaultEngines`, `poolDefaultShields` | true, 0.5 × 5 | true, 0.2 × 5 | `defaultPowerDistributionParams.powerDist*` / `poolDefault*` |
+| `resources[]` | array | One per `networkResources[]` entry: `index` (position, the engine's resource order), `nameKey` (`name` without `@`), `containerResources[]` (`ResourceType` short names), `isShared`, `affectsItemFunctionality`, `itemMustBeOnline` | 10 entries; Power is the only one with `isShared` false; Coolant the only one with `affectsItemFunctionality` and `itemMustBeOnline` false; Fuel holds `PlasmaFuel` | Fuel holds `HydrogenFuel` | `networkResources[]` |
+
+### `thrusterDefaults`
+
+Thrusters have no fire path and so are never `items[]`. Their temperature blocks are published here once instead of per row: `thrusters` is the number of ship records with `SCItemThrusterParams` and a temperature block, and `sets[]` lists each distinct block with `count`, most common first. A patch that tunes one thruster then shows as a second set.
+
+| Field | Type | Meaning | LIVE | PTU | Source (`SEntityPhysicsControllerParams.PhysType.temperature.`) |
+|---|---|---|---|---|---|
+| `thrusters` | number | Thruster records counted | 1485 | 1485 | |
+| `sets[].count` | number | Records with this block | one set, 1485 | one set, 1485 | |
+| `sets[].enabled` | bool? | `enable` | true | true | `enable` |
+| `sets[].coolingForm` | string? | As `temperature.coolingForm` | `multiplier` | `multiplier` | `coolingEqualizationParams._Type_` |
+| `sets[].coolingEqualizationMultiplier` | number? | The multiplier on a base cooling rate that is not in the DataCore | 1 | 1 | `coolingEqualizationParams.coolingEqualizationMultiplier` |
+| `sets[].coolingEqualizationRate`, `.temperatureDifference` | number? | Rate form only | absent | absent | `coolingEqualizationParams.*` |
+| `sets[].minCoolingTemperature` | number? | | 300 | 300 | `itemResourceParams.minCoolingTemperature` |
+| `sets[].overheatEnabled` | bool? | | true | true | `itemResourceParams.enableOverheat` |
+| `sets[].overheat` | object? | `warning`, `at`, `recovery` as the record holds them | 370, 525, 350 | same | `itemResourceParams.overheat*Temperature` |
+| `sets[].misfireTemperature` | `{min, max}`? | | 370 – 525 | same | `misfireTemperatureRange` |
+| `sets[].heatGenByState[]` | array | As `temperature.heatGenByState` | `Online` / `Fuel` / 1 | same | `itemResourceParams.stateHeatGenerationValues[]` |
+| `sets[].fireHazard` | bool? | | false | false | `fireHazard.enable` |
+| `sets[].irSignatureEnabled` | bool? | Whether temperature makes IR signature | false | false | `signatureParams.enable` |
+| `sets[].useParentRoomOccupant` | bool? | Use the parent's room for ambient conditions (inference from the name) | false | **true** | `useParentRoomOccupant` |
+
+The system note counts 1,486 thruster temperature blocks; the 1,486th is a `MainThruster`-typed record without `SCItemThrusterParams`, which this grouping does not count.
+
 ### `summary`
+
+Since the item-resource-network pass: `withMisfireParams` 418, `withDeathGas` 0 (both channels).
 
 New counts: `withIgniter` 493, `withCriticalExplosion` 89, `rooms` 8, `extinguishers` 2, `fireHazardOffByType` (ship items that track temperature with the fire flag off: MainThruster 429, ManneuverThruster 949, UNDEFINED 108; they are counted, not listed), `burnableCargo` 1339 (carryables of type `Cargo` with temperature and the fire flag on), `bulletIgnitionOverrides` 0.
 
@@ -157,6 +212,9 @@ No `Estimate` fields, no `_assumptions`, no curated sources. Values the domain c
 - `misfire.fireByLevel`: a weight share, Σ weight of picks naming the fire effect ÷ Σ all weights, per level (fire.rs:351).
 - `temperature.heatGen`: the largest `stateHeatGenerationValues[].baselineTemperatureChange` across states (one per state, e.g. a quantum drive's Online and Travelling; the code assumes only one is active, fire.rs:409).
 - Explosion damage maps drop zero entries; `damageMultipliers` keeps all six.
+- `temperature.heatGenByState[].state`: the state pointer resolved to the state's `name` through `ItemResourceComponentParams.states[]._Pointer_`.
+- `misfireParams.levelCount` counts `misfireLevels[]`; `misfireParams.effects[].referenced` is true when any level pick or trigger condition's `misfireArray` points at the effect's `_Pointer_`; condition and pick `effects[]` resolve pointers to struct types.
+- `thrusterDefaults.sets[]`: thruster temperature blocks grouped by equality of every published field, with counts.
 
 ## Redaction
 
@@ -167,7 +225,7 @@ Nothing. `game-fire.json` is not in `PROSE_FIELDS`. Items carry `nameKey` / `des
 - **MCsim** `persim/scripts/build_fire.py`:
   - `:265` needs `game-ships`, `game-ship-components`, `game-fire` and `game-weapons` in one data dir; `:268-271` aborts unless `game-ships._build == game-fire._build`.
   - `rules()` `:54` reads every `rules` field listed above by name.
-  - `item_fire()` `:86` reads `health`, `damageMultipliers`, `ignite[]` (`state`, `belowHealthRatio`, `chance`, `strength`, `radius`), `deathExplosion`, `overheat` (`warning`, `at`, `recovery`), `misfireTemperature`, `temperature` (`coolingEqualizationRate`, `temperatureDifference`, `heatGen`, `minCoolingTemperature`, `enabled`) and `misfire` (`fireByLevel`, `trigger`, `window`).
+  - `item_fire()` `:86` reads `health`, `damageMultipliers`, `ignite[]` (`state`, `belowHealthRatio`, `chance`, `strength`, `radius`), `deathExplosion`, `overheat` (`warning`, `at`, `recovery`), `misfireTemperature`, `temperature` (`coolingEqualizationRate`, `temperatureDifference`, `heatGen`, `minCoolingTemperature`, `enabled`) and `misfire` (`fireByLevel`, `trigger`, `window`). It treats the presence of `misfire` as "can start a fire by misfiring", which is why the fuller chain is a separate `misfireParams` and `misfire` was not widened. It reads `temperature.coolingEqualizationRate` without a guard, which is why `temperature` is still emitted only for the rate form.
   - `fire_index()` `:114` keys items by lower-cased `recordName` stem.
   - `explosives()` `:136` reads `hitExplosion` (falling back to `game-weapons` missile damage), `deathExplosion` and `size`.
   - `ships()` `:156` joins game-ships loadout slots to these items; parts without `health` are skipped.
@@ -208,5 +266,7 @@ Per item:
 - **Placeholder names.** 61 of 526 items are `isTemplate` (the three gravity generators, `GRGN_S00/S01/S03_Template`, are all templates) (e.g. `MISC_FuelRefinery_L`, `BATT_AMRS_S00_FortCell`); MCsim falls back to its own `pretty()` names. game-ship-components or the string table may hold nothing better either.
 - **Only "Destroyed" ignites.** Every LIVE `ignite[]` entry is on the `Destroyed` state. The parser reads any state, so this reflects the records.
 - **Manufacturer missing** on 55 items, most of them placeholder-named templates.
+- **Multiplier-form heat rows.** `temperature` (and so `coolingForm` and `heatGenByState`) exists only for the rate form of cooling, because MCsim reads `temperature.coolingEqualizationRate` unconditionally. The 12 jump drives carry heat entries (`Idle` → Power, 0.0) with the multiplier form and temperature off; those entries are in no row. Missiles, bombs, mines and tanks use the multiplier form and have no heat entries.
+- **Empty misfire shells.** 17 ship records carry an `EntityComponentMisfireParams` with no condition, level or effect (15 relays, `Fuse_subItem_standard`, `ARGO_ATLS_Battery`), and the 3 gravity generators carry the same empty shell. They get no `misfireParams`, and the relays and fuse are not listed.
 
 Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md) sections 1–3, [tool-data-sync](../plans/specs/tool-data-sync.md) step 6, [rust-pipeline](../plans/specs/rust-pipeline.md).
