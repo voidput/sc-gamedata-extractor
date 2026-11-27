@@ -372,7 +372,7 @@ Jump: align within `alignmentAngle` 22.5° ± 10° inside `alignmentRange` 15,00
 10. `GlobalJumpPointParams` and `GlobalJumpTunnelHostParams.tunnelGenerationParams` → game-quantum `jump{}` (`alignmentAngle`, `alignmentRange`, `requiredTuningAmount`, `startClosingTime`, `tunnelLength`, `tunnelRadius`). Serves snares. Copy.
 11. `SSolarSystem.galacticPosition` and `DefaultLocation` → game-starmap `systems[]`. Serves snares (system layout). Copy.
 12. `StarMapObject.skipCollisionCheckIfInArrivalRadius` and `overrideShowInRouteOnly` (PTU) → game-starmap `locations[]`. Serves snares routing. Copy.
-13. `SCItemFuelIntakeParams.{fuelPushRate, minimumRate}` → game-ship-components `fuelIntakes[]`; `SCItemFuelTankParams.{hydrogenMaxFlowMultiplier, quantumMaxFlowMultiplier}` on fuel pods. Serves sc-telemetry. Copy. **Built**: game-ship-components `fuelIntakes[].stats.fuelPushRate`, `minimumRate`; `fuelTanks[]` / `quantumFuelTanks[]` `stats.hydrogenMaxFlowMultiplier`, `quantumMaxFlowMultiplier`.
+13. `SCItemFuelIntakeParams.{fuelPushRate, minimumRate}` → game-ship-components `fuelIntakes[]`; `SCItemFuelTankParams.{hydrogenMaxFlowMultiplier, quantumMaxFlowMultiplier}` on fuel pods. Serves sc-telemetry. Copy. **Built**: game-ship-components `fuelIntakes[].stats.fuelPushRate`, `minimumRate` (joined to ships through game-ships `loadout.fuelIntakes` and the `stockOn` it gives); `fuelTanks[]` / `quantumFuelTanks[]` `stats.hydrogenMaxFlowMultiplier`, `quantumMaxFlowMultiplier`.
 14. Quantum trip time per route → not a dataset field until the acceleration profile is settled; if added, name it `travelTimeEstimate` with an `_assumptions` note. Estimate.
 
 ## Open questions

@@ -1020,6 +1020,7 @@ pub fn parse_loadout(record: &GameRecord, ctx: &VehicleContext<'_>) -> Resolved 
                 push(&mut loadout, "fuelTanks", base(vec![]));
             }
             Some("QuantumFuelTank") => push(&mut loadout, "quantumFuelTanks", base(vec![])),
+            Some("FuelIntake") => push(&mut loadout, "fuelIntakes", base(vec![])),
             Some("CargoGrid") => push(&mut loadout, "cargoGrids", base(vec![])),
             Some(t @ ("MainThruster" | "ManneuverThruster")) => {
                 if sub_type == Some("Retro") || retro_port(&entry.port) {
@@ -1407,12 +1408,9 @@ pub fn build_vehicle_context<'a>(
     let mut fire_parts = HashSet::new();
     for (key, record) in &items {
         if let Some(c) = parse_component(record, localization, Some(&containers)) {
-            // Intakes became a component category after `byStateEstimate` was defined;
-            // keep that sum over the categories it was defined on.
-            let in_by_state = c.category != "fuelIntakes";
             components.insert(key.clone(), c);
             let s = resource_states(record);
-            if in_by_state && !s.is_empty() {
+            if !s.is_empty() {
                 states.insert(key.clone(), s);
             }
         }
@@ -2013,6 +2011,46 @@ mod tests {
         assert!(v.capabilities.salvage, "a salvage head sets salvage whatever the role");
         assert!(carries_salvage_head(&hyun(), &index_ship_items(&set)));
         assert!(!carries_salvage_head(&gladius(), &index_ship_items(&records())));
+    }
+
+    #[test]
+    fn fuel_intakes_list_in_the_loadout_and_count_in_by_state() {
+        let ship = |entries: Vec<Value>| {
+            record(
+                "S",
+                "libs/foundry/records/entities/spaceships/s",
+                json!([{"_Type_": "VehicleComponentParams", "vehicleName": "@x"},
+                    {"_Type_": "SEntityComponentDefaultLoadoutParams", "loadout": {"entries": entries}}]),
+            )
+        };
+        let power = |units: f64| {
+            json!({"_Type_": "ItemResourceComponentParams", "states": [{"name": "Online", "deltas": [
+                {"consumption": {"resource": "Power", "resourceAmountPerSecond": {"units": units}}}]}]})
+        };
+        let with_intake = ship(vec![
+            entry("hardpoint_power_plant", "POWR_T", None),
+            entry("hardpoint_fuel_intake", "INTK_T", None),
+        ]);
+        let set = RecordSet::new(vec![
+            with_intake.clone(),
+            ship_item("POWR_T", "powerplant", "PowerPlant", "@x", vec![power(2.0)]),
+            ship_item("INTK_T", "fuel_intakes", "FuelIntake", "@x", vec![
+                json!({"_Type_": "SCItemFuelIntakeParams", "fuelPushRate": 11.0, "minimumRate": 0.2}),
+                power(3.0),
+            ]),
+        ]);
+        let loc = parse_global_ini("");
+        let entities = index_entities(&set);
+        let ctx = build_vehicle_context(&set, &loc, &entities);
+        let v = parse_vehicle(&with_intake, &loc, Some(&ctx)).unwrap();
+        let with_ports = Value::Object(v.loadout.clone().unwrap());
+        let l = without_ports(&with_ports);
+        assert_eq!(l["fuelIntakes"], json!([{"item": "INTK_T", "size": 1.0}]));
+        assert!(l.get("fuelTanks").is_none());
+        // No intake record has resource states today; one that does counts like any part.
+        let t = Value::Object(v.totals.clone().unwrap());
+        assert_eq!(t["byStateEstimate"], json!({"Online": {"powerDraw": 5.0}}));
+        assert!(v.fire_parts.is_none());
     }
 
     #[test]

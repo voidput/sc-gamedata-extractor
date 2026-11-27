@@ -72,6 +72,7 @@ List slots hold `{item, name?, size?, count?}` (identical entries collapse with 
 | `shields`, `powerPlants`, `coolers`, `quantumDrives`, `jumpDrives`, `radars`, `lifeSupport`, `quantumFuelTanks`, `cargoGrids` | items of that `AttachDef.Type` | | 1065, 1087, 1075, 986, 924, 1073, 1032, 985, 436 |
 | `quantumEnforcement` | `QuantumInterdictionGenerator` items | | 41 |
 | `fuelTanks` | `FuelTank` and `ExternalFuelTank` | | 1035 |
+| `fuelIntakes` | `FuelIntake` items (since the DataCore pass) | | 1017 LIVE (2094 items over 1055 entries), 1021 PTU. Gives game-ship-components `fuelIntakes[]` its `stockOn`. `KRIG_P72_Archimedes_Intake` is typed `FuelIntake` and listed here, while game-ship-components files it under `fuelTanks` because it also has a tank component; it was in no loadout list before, so `totals.fuel` is unchanged. Intakes have no resource states on LIVE or PTU (0 of 159 records carry `ItemResourceComponentParams`), so they add nothing to `totals.byStateEstimate`; one that gains states will be summed like any other component |
 | `armor` | single object, the `Armor` item | | 1074 |
 | `weapons` | `WeaponGun`, `WeaponMining`, `TractorBeam`, `EMP` | `type`, `mount` (parent item), `dps` | 1038 |
 | `missiles` | `Missile` items | `rack` (parent item), `damage` (total of the missile's damage map) | 758 |
