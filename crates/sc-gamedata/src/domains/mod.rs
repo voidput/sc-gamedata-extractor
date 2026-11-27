@@ -36,6 +36,8 @@ registry! {
 
     armor, // armor.ts
 
+    atmosphere, // Rust only (room system: gases, states, rooms, connectors, actor thresholds)
+
     attributes, // attributes.ts (feat/keybinds-domain; archive file, no records)
 
     blueprints, // blueprints.ts
