@@ -24,6 +24,12 @@
 //! the hull's damage multipliers are surfaced instead. Flight numbers come from the stock
 //! flight controller's `IFCSParams`.
 //!
+//! Since the DataCore pass (`docs/datacore/damage-health.md`, `quantum-flight.md`):
+//! `damageModel` copies the vehicle's damage settings, `shieldEmitter` the stock shield
+//! controller's emitter, `armor.poolResistances` the armour item's own health-pool
+//! multipliers, `flight` gains the per-axis scales, decay rates and `boost`, and the
+//! top-level `rules.gameModes` carries each game mode's ship-destruction switches.
+//!
 //! Known difference from the golden `game-ships.json` (LIVE 4.10.200.58746): the golden
 //! has 54 extra vehicles (`AEGS_Hammerhead*` without `_GS`, `RSI_Constellation_Andromeda*`,
 //! `_Aquila*`, `_Phoenix*`, `_Taurus*` variants, `RSI_Aurora_*_PU_AI_*`) and the
@@ -63,7 +69,11 @@ pub static DOMAIN: Ships = Ships;
 pub const ASSUMPTIONS: &[&str] = &[
     "totals.byStateEstimate: per power state, the sum over the stock loadout's components (items in game-ship-components) of the resource-network Power and Coolant consumption (powerDraw, coolantDraw) and the EM / IR nominalSignature (em, ir). Every stock part is assumed to be in that state at once: Online is every part in its Online state (its first state when it has no Online, e.g. Idle); another key (Travelling, Transiting, ...) switches the parts that record that state to it and keeps the rest as in Online, and is left out when its sums equal Online's. How the game combines the parts (power allocation, signature falloff) is not stated.",
     "fireParts: the stock radars, power plants, coolers, shields, quantum and jump drives, life support, batteries, fuel and quantum fuel tanks, missiles and bombs that game-fire lists with a health pool (MCsim build_fire.py's slots).",
+    "flight.boost.durationEstimate: seconds a full boost capacitor lasts, afterburnerNew.capacitorMax / capacitorAfterburnerIdleCost. Assumes the idle cost is the whole drain (capacitorAfterburnerLinearCost and AngularCost are 0 on nearly every controller and are not added), that the capacitor does not regenerate while boosting, and that boosting stops at an empty capacitor rather than at afterburnerCapacitorThresholdRatio.",
 ];
+
+/// The top-level `GameMode` records (not their subfolders), for `rules.gameModes`.
+pub const GAME_MODE_FILTER: &str = "**/gamemode/*";
 
 pub struct Ships;
 
@@ -101,6 +111,10 @@ pub struct Vehicle {
     pub bounding_box: Option<Map<String, Value>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hull: Option<Hull>,
+    /// `VehicleComponentParams` damage settings: penetration multipliers, explosion reach,
+    /// armour modifiers by item type and the AI engineering switches.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub damage_model: Option<DamageModel>,
     /// Radar cross section, metres squared per axis.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cross_section: Option<Map<String, Value>>,
@@ -112,6 +126,9 @@ pub struct Vehicle {
     pub flight: Option<Flight>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub armor: Option<Map<String, Value>>,
+    /// The stock shield controller's `SCItemShieldEmitterParams`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shield_emitter: Option<ShieldEmitter>,
     /// Power pips the ship can route to each item type.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub power_pools: Option<Map<String, Value>>,
@@ -241,6 +258,220 @@ pub struct Flight {
     /// G-load that stuns the pilot.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stun_threshold_gs: Option<f64>,
+    /// Per-axis scales on linear and angular acceleration (`IFCSParams` top level), x/y/z
+    /// as recorded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub positive_linear_scale: Option<Map<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub negative_linear_scale: Option<Map<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub positive_angular_scale: Option<Map<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub negative_angular_scale: Option<Map<String, Value>>,
+    /// `speedProfile.*LinearTimeToFullSpeed`: seconds to full speed per axis.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub positive_linear_time_to_full_speed: Option<Map<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub negative_linear_time_to_full_speed: Option<Map<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub linear_accel_decay: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub angular_accel_decay: Option<f64>,
+    /// `afterburnerNew` beyond the capacitor figures.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub boost: Option<Boost>,
+}
+
+/// `IFCSParams.afterburnerNew` fields besides `boostCapacitor`. Vectors are x/y/z as
+/// recorded.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Boost {
+    /// `capacitorAfterburnerIdleCost`: capacitor drained per second while boosting.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub idle_cost: Option<f64>,
+    /// `capacitorAfterburnerLinearCost` / `AngularCost`: extra drain by input.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub linear_cost: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub angular_cost: Option<f64>,
+    /// `afterburnerCapacitorThresholdRatio`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub threshold_ratio: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub accel_multiplier_positive: Option<Map<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub accel_multiplier_negative: Option<Map<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lin_speed_multiplier_positive: Option<Map<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lin_speed_multiplier_negative: Option<Map<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ang_accel_multiplier: Option<Map<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ang_velocity_multiplier: Option<Map<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ramp_up_time: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ramp_down_time: Option<f64>,
+    /// `capacitorMax / capacitorAfterburnerIdleCost`, seconds (see [`ASSUMPTIONS`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration_estimate: Option<f64>,
+}
+
+/// One `SVehicleArmourModifier`: a modifier for a set of item types.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ArmourModifier {
+    pub types: Vec<String>,
+    pub modifier: f64,
+}
+
+/// `VehicleComponentParams` damage settings, copied.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DamageModel {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub component_penetration_damage_multiplier: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fuse_penetration_damage_multiplier: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub critical_part_explosion_chance: Option<f64>,
+    /// Item types an explosion may damage; left out when the record's list is empty.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub types_to_hit_with_explosions: Option<Vec<String>>,
+    /// `vehicleArmourModifiers`; left out when the record has none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub armour_modifiers: Option<Vec<ArmourModifier>>,
+    /// `aiEngineeringOptions`, its booleans as recorded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ai_engineering_options: Option<Map<String, Value>>,
+}
+
+/// `SCItemShieldEmitterParams` of the stock `ShieldController`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShieldEmitter {
+    /// The controller item.
+    pub item: String,
+    /// `Bubble` or `Quadrant`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub face_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_reallocation: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reconfiguration_cooldown: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_electrical_charge_damage_rate: Option<f64>,
+}
+
+/// `ResourceNetworkParams` ship-destruction fields of one game mode.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameModeRules {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ship_destruction_health_threshold: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ship_destruction_buffer_multiplier: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enable_experimental_armor_penetration: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ship_pass_destroyed_part_damage_to_component: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ship_pass_destroyed_part_damage_to_child: Option<bool>,
+}
+
+/// `parseDamageModel`: the damage settings on a vehicle's `VehicleComponentParams`.
+pub fn parse_damage_model(record: &GameRecord) -> Option<DamageModel> {
+    let p = component(record, "VehicleComponentParams")?;
+    let strings = |v: Option<&Value>| {
+        let list: Vec<String> = array(v)
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_string)
+            .collect();
+        (!list.is_empty()).then_some(list)
+    };
+    let modifiers: Vec<ArmourModifier> = array(p.get("vehicleArmourModifiers"))
+        .iter()
+        .filter_map(|m| {
+            Some(ArmourModifier {
+                types: strings(m.get("types")).unwrap_or_default(),
+                modifier: num(m.get("modifier"))?,
+            })
+        })
+        .collect();
+    let ai: Map<String, Value> = p
+        .get("aiEngineeringOptions")
+        .and_then(Value::as_object)
+        .map(|o| {
+            o.iter()
+                .filter(|(k, v)| k.as_str() != "_Type_" && v.is_boolean())
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect()
+        })
+        .unwrap_or_default();
+    let model = DamageModel {
+        component_penetration_damage_multiplier: num(p.get("componentPenetrationDamageMultiplier")),
+        fuse_penetration_damage_multiplier: num(p.get("fusePenetrationDamageMultiplier")),
+        critical_part_explosion_chance: num(p.get("criticalPartExplosionChance")),
+        types_to_hit_with_explosions: strings(p.get("typesToHitWithExplosions")),
+        armour_modifiers: (!modifiers.is_empty()).then_some(modifiers),
+        ai_engineering_options: (!ai.is_empty()).then_some(ai),
+    };
+    let empty = model.component_penetration_damage_multiplier.is_none()
+        && model.fuse_penetration_damage_multiplier.is_none()
+        && model.critical_part_explosion_chance.is_none()
+        && model.types_to_hit_with_explosions.is_none()
+        && model.armour_modifiers.is_none()
+        && model.ai_engineering_options.is_none();
+    (!empty).then_some(model)
+}
+
+/// The emitter of the first `ShieldController` in a vehicle's stock loadout.
+pub fn parse_shield_emitter(record: &GameRecord, items: &HashMap<String, &GameRecord>) -> Option<ShieldEmitter> {
+    loadout_entries(record).iter().find_map(|e| {
+        let item = items.get(&e.item.to_lowercase())?;
+        if str_(attach_def(item).get("Type")) != Some("ShieldController") {
+            return None;
+        }
+        let p = component(item, "SCItemShieldEmitterParams")?;
+        Some(ShieldEmitter {
+            item: item.short_name.clone(),
+            face_type: str_(p.get("FaceType")).map(str::to_string),
+            max_reallocation: num(p.get("MaxReallocation")),
+            reconfiguration_cooldown: num(p.get("ReconfigurationCooldown")),
+            max_electrical_charge_damage_rate: num(p.get("MaxElectricalChargeDamageRate")),
+        })
+    })
+}
+
+/// `rules.gameModes`: each `GameMode` record's `params.resourceNetworkParams` ship-destruction
+/// fields, keyed by the record's short name, in record-name order.
+pub fn parse_game_mode_rules(records: &RecordSet) -> Map<String, Value> {
+    let mut modes: Vec<(&str, GameModeRules)> = records
+        .of_type("GameMode")
+        .filter_map(|r| {
+            let p = at(&r.value, "params.resourceNetworkParams").filter(|v| v.is_object())?;
+            let b = |k: &str| p.get(k).and_then(Value::as_bool);
+            Some((
+                r.short_name.as_str(),
+                GameModeRules {
+                    ship_destruction_health_threshold: num(p.get("shipDestructionHealthThreshold")),
+                    ship_destruction_buffer_multiplier: num(p.get("shipDestructionBufferMultiplier")),
+                    enable_experimental_armor_penetration: b("enableExperimentalArmorPenetration"),
+                    ship_pass_destroyed_part_damage_to_component: b(
+                        "shipPassDestroyedPartDamageToComponent",
+                    ),
+                    ship_pass_destroyed_part_damage_to_child: b("shipPassDestroyedPartDamageToChild"),
+                },
+            ))
+        })
+        .collect();
+    modes.sort_by(|a, b| a.0.cmp(b.0));
+    modes
+        .into_iter()
+        .filter_map(|(k, v)| serde_json::to_value(v).ok().map(|v| (k.to_string(), v)))
+        .collect()
 }
 
 /// The records a loadout resolves against (`VehicleContext`).
@@ -465,9 +696,55 @@ pub fn parse_flight(controller: &GameRecord) -> Option<Flight> {
         pitch: a("x"),
         yaw: a("z"),
         roll: a("y"),
-        boost_capacitor: has_capacitor.then_some(capacitor),
+        boost_capacitor: has_capacitor.then_some(capacitor.clone()),
         stun_threshold_gs: num(at_map(ifcs, "ifcsCoreParams.stunThresholdGs")),
+        positive_linear_scale: vec(ifcs.get("positiveLinearScale")),
+        negative_linear_scale: vec(ifcs.get("negativeLinearScale")),
+        positive_angular_scale: vec(ifcs.get("positiveAngularScale")),
+        negative_angular_scale: vec(ifcs.get("negativeAngularScale")),
+        positive_linear_time_to_full_speed: vec(at_map(
+            ifcs,
+            "speedProfile.positiveLinearTimeToFullSpeed",
+        )),
+        negative_linear_time_to_full_speed: vec(at_map(
+            ifcs,
+            "speedProfile.negativeLinearTimeToFullSpeed",
+        )),
+        linear_accel_decay: num(ifcs.get("linearAccelDecay")),
+        angular_accel_decay: num(ifcs.get("angularAccelDecay")),
+        boost: parse_boost(boost, capacitor.max),
     })
+}
+
+/// `flight.boost`: `afterburnerNew` beyond the capacitor, with the boost duration estimate.
+fn parse_boost(boost: Option<&Value>, capacitor_max: Option<f64>) -> Option<Boost> {
+    let ab = boost.filter(|b| b.is_object())?;
+    let n = |k: &str| num(ab.get(k));
+    let v = |k: &str| vec(ab.get(k));
+    let idle_cost = n("capacitorAfterburnerIdleCost");
+    let out = Boost {
+        idle_cost,
+        linear_cost: n("capacitorAfterburnerLinearCost"),
+        angular_cost: n("capacitorAfterburnerAngularCost"),
+        threshold_ratio: n("afterburnerCapacitorThresholdRatio"),
+        accel_multiplier_positive: v("afterburnAccelMultiplierPositive"),
+        accel_multiplier_negative: v("afterburnAccelMultiplierNegative"),
+        lin_speed_multiplier_positive: v("afterburnLinSpeedMultiplierPositive"),
+        lin_speed_multiplier_negative: v("afterburnLinSpeedMultiplierNegative"),
+        ang_accel_multiplier: v("afterburnAngAccelMultiplier"),
+        ang_velocity_multiplier: v("afterburnAngVelocityMultiplier"),
+        ramp_up_time: n("afterburnerRampUpTime"),
+        ramp_down_time: n("afterburnerRampDownTime"),
+        duration_estimate: match (capacitor_max, idle_cost) {
+            (Some(max), Some(cost)) if cost > 0.0 => Some(round2(max / cost)),
+            _ => None,
+        },
+    };
+    let any = serde_json::to_value(&out)
+        .ok()
+        .and_then(|v| v.as_object().map(|o| !o.is_empty()))
+        .unwrap_or(false);
+    any.then_some(out)
 }
 
 fn parse_armor(component: Option<&Component>) -> Option<Map<String, Value>> {
@@ -486,6 +763,13 @@ fn parse_armor(component: Option<&Component>) -> Option<Map<String, Value>> {
         (
             "signals",
             (!c.stats.is_empty()).then(|| Value::Object(c.stats.clone())),
+        ),
+        (
+            "poolResistances",
+            c.durability
+                .as_ref()
+                .and_then(|d| d.get("resistances"))
+                .cloned(),
         ),
     ]))
 }
@@ -736,6 +1020,7 @@ pub fn parse_loadout(record: &GameRecord, ctx: &VehicleContext<'_>) -> Resolved 
                 push(&mut loadout, "fuelTanks", base(vec![]));
             }
             Some("QuantumFuelTank") => push(&mut loadout, "quantumFuelTanks", base(vec![])),
+            Some("FuelIntake") => push(&mut loadout, "fuelIntakes", base(vec![])),
             Some("CargoGrid") => push(&mut loadout, "cargoGrids", base(vec![])),
             Some(t @ ("MainThruster" | "ManneuverThruster")) => {
                 if sub_type == Some("Retro") || retro_port(&entry.port) {
@@ -1085,6 +1370,7 @@ pub fn parse_vehicle(
         is_gravlev: (params.get("isGravlevVehicle") == Some(&Value::Bool(true))).then_some(true),
         bounding_box: vec(params.get("maxBoundingBoxSize")),
         hull: parse_hull(record),
+        damage_model: parse_damage_model(record),
         cross_section: vec(component(record, "SSCSignatureSystemParams").and_then(|c| {
             at_map(c, "radarProperties.crossSectionParams.crossSection")
         })),
@@ -1092,6 +1378,7 @@ pub fn parse_vehicle(
         totals: resolved.totals,
         flight: resolved.flight,
         armor: resolved.armor,
+        shield_emitter: ctx.and_then(|c| parse_shield_emitter(record, &c.items)),
         power_pools: parse_power_pools(record),
         dynamic_power_pools: parse_dynamic_power_pools(record),
         fire_parts: resolved.fire_parts,
@@ -1243,6 +1530,7 @@ impl Domain for Ships {
             "**/ammoparams/**",
             "**/inventorycontainers/**",
             crate::domains::manufacturers::MANUFACTURER_FILTER,
+            GAME_MODE_FILTER,
         ]
     }
 
@@ -1308,6 +1596,13 @@ impl Domain for Ships {
         );
         body.insert("byRole".into(), Value::Object(by_count_desc(&by_role)));
         field(&mut body, "summary", &summary)?;
+        let game_modes = parse_game_mode_rules(ctx.records);
+        if !game_modes.is_empty() {
+            body.insert(
+                "rules".into(),
+                serde_json::json!({ "gameModes": Value::Object(game_modes) }),
+            );
+        }
         Ok(body)
     }
 }
@@ -1719,6 +2014,46 @@ mod tests {
     }
 
     #[test]
+    fn fuel_intakes_list_in_the_loadout_and_count_in_by_state() {
+        let ship = |entries: Vec<Value>| {
+            record(
+                "S",
+                "libs/foundry/records/entities/spaceships/s",
+                json!([{"_Type_": "VehicleComponentParams", "vehicleName": "@x"},
+                    {"_Type_": "SEntityComponentDefaultLoadoutParams", "loadout": {"entries": entries}}]),
+            )
+        };
+        let power = |units: f64| {
+            json!({"_Type_": "ItemResourceComponentParams", "states": [{"name": "Online", "deltas": [
+                {"consumption": {"resource": "Power", "resourceAmountPerSecond": {"units": units}}}]}]})
+        };
+        let with_intake = ship(vec![
+            entry("hardpoint_power_plant", "POWR_T", None),
+            entry("hardpoint_fuel_intake", "INTK_T", None),
+        ]);
+        let set = RecordSet::new(vec![
+            with_intake.clone(),
+            ship_item("POWR_T", "powerplant", "PowerPlant", "@x", vec![power(2.0)]),
+            ship_item("INTK_T", "fuel_intakes", "FuelIntake", "@x", vec![
+                json!({"_Type_": "SCItemFuelIntakeParams", "fuelPushRate": 11.0, "minimumRate": 0.2}),
+                power(3.0),
+            ]),
+        ]);
+        let loc = parse_global_ini("");
+        let entities = index_entities(&set);
+        let ctx = build_vehicle_context(&set, &loc, &entities);
+        let v = parse_vehicle(&with_intake, &loc, Some(&ctx)).unwrap();
+        let with_ports = Value::Object(v.loadout.clone().unwrap());
+        let l = without_ports(&with_ports);
+        assert_eq!(l["fuelIntakes"], json!([{"item": "INTK_T", "size": 1.0}]));
+        assert!(l.get("fuelTanks").is_none());
+        // No intake record has resource states today; one that does counts like any part.
+        let t = Value::Object(v.totals.clone().unwrap());
+        assert_eq!(t["byStateEstimate"], json!({"Online": {"powerDraw": 5.0}}));
+        assert!(v.fire_parts.is_none());
+    }
+
+    #[test]
     fn classifiers_keep_the_meaningful_tail() {
         assert_eq!(tidy_classifier(Some("@vehicle_focus_combat")).as_deref(), Some("combat"));
         assert_eq!(tidy_classifier(Some("@Vehicle_Class_LightFighter")).as_deref(), Some("LightFighter"));
@@ -1754,6 +2089,162 @@ mod tests {
         let grid = json!({"cargoGrids": [{"item": "g"}]});
         let caps = derive_capabilities(None, grid.as_object(), None);
         assert!(caps.cargo && caps.cargo_scu.is_none() && caps.cargo_known.is_none());
+    }
+
+    #[test]
+    fn flight_axes_decay_and_boost() {
+        let v3 = |x: f64, y: f64, z: f64| json!({"_Type_": "Vec3", "x": x, "y": y, "z": z});
+        let c = record(
+            "Controller_Flight_AEGS_Gladius",
+            "libs/foundry/records/entities/scitem/ships/controller/controller_flight_aegs_gladius",
+            json!([{"_Type_": "IFCSParams", "scmSpeed": 226,
+                "positiveLinearScale": v3(1.0, 1.0, 1.036), "negativeLinearScale": v3(1.0, 1.0, 0.518),
+                "positiveAngularScale": v3(0.1615, 0.0958, 0.306), "negativeAngularScale": v3(0.176, 0.0958, 0.306),
+                "speedProfile": {"positiveLinearTimeToFullSpeed": v3(1.85, 1.64, 1.85),
+                    "negativeLinearTimeToFullSpeed": v3(1.85, 1.5, 1.85)},
+                "linearAccelDecay": 6.0, "angularAccelDecay": 12.0,
+                "afterburnerNew": {"capacitorMax": 20.0, "capacitorAfterburnerIdleCost": 1.0,
+                    "capacitorAfterburnerLinearCost": 0.0, "capacitorAfterburnerAngularCost": 0.0,
+                    "afterburnerCapacitorThresholdRatio": 0.25,
+                    "afterburnAccelMultiplierPositive": v3(1.3, 1.55, 1.3),
+                    "afterburnAccelMultiplierNegative": v3(1.3, 1.2, 1.3),
+                    "afterburnLinSpeedMultiplierPositive": v3(1.2, 1.35, 1.2),
+                    "afterburnLinSpeedMultiplierNegative": v3(1.2, 1.0, 1.2),
+                    "afterburnAngAccelMultiplier": v3(1.15, 1.0, 1.15),
+                    "afterburnAngVelocityMultiplier": v3(1.15, 1.0, 1.15),
+                    "afterburnerRampUpTime": 0.6, "afterburnerRampDownTime": 0.3}}]),
+        );
+        let f = serde_json::to_value(parse_flight(&c).unwrap()).unwrap();
+        assert_eq!(f["boostCapacitor"], json!({"max": 20.0}), "existing capacitor keys unchanged");
+        assert_eq!(f["positiveLinearScale"], json!({"x": 1.0, "y": 1.0, "z": 1.036}));
+        assert_eq!(f["negativeAngularScale"], json!({"x": 0.176, "y": 0.0958, "z": 0.306}));
+        assert_eq!(f["negativeLinearTimeToFullSpeed"], json!({"x": 1.85, "y": 1.5, "z": 1.85}));
+        assert_eq!((f["linearAccelDecay"].clone(), f["angularAccelDecay"].clone()), (json!(6.0), json!(12.0)));
+        assert_eq!(
+            f["boost"],
+            json!({"idleCost": 1.0, "linearCost": 0.0, "angularCost": 0.0, "thresholdRatio": 0.25,
+                "accelMultiplierPositive": {"x": 1.3, "y": 1.55, "z": 1.3},
+                "accelMultiplierNegative": {"x": 1.3, "y": 1.2, "z": 1.3},
+                "linSpeedMultiplierPositive": {"x": 1.2, "y": 1.35, "z": 1.2},
+                "linSpeedMultiplierNegative": {"x": 1.2, "y": 1.0, "z": 1.2},
+                "angAccelMultiplier": {"x": 1.15, "y": 1.0, "z": 1.15},
+                "angVelocityMultiplier": {"x": 1.15, "y": 1.0, "z": 1.15},
+                "rampUpTime": 0.6, "rampDownTime": 0.3, "durationEstimate": 20.0})
+        );
+        let bare = record(
+            "C",
+            "libs/foundry/records/entities/scitem/ships/controller/c",
+            json!([{"_Type_": "IFCSParams", "scmSpeed": 100, "afterburnerNew": {"capacitorAfterburnerIdleCost": 0}}]),
+        );
+        let b = serde_json::to_value(parse_flight(&bare).unwrap()).unwrap();
+        assert_eq!(b["boost"], json!({"idleCost": 0.0}), "no estimate without a positive cost");
+        assert!(b.get("positiveLinearScale").is_none());
+    }
+
+    #[test]
+    fn damage_model_from_vehicle_params() {
+        let ship = record(
+            "AEGS_Gladius",
+            "libs/foundry/records/entities/spaceships/aegs_gladius",
+            json!([{"_Type_": "VehicleComponentParams", "componentPenetrationDamageMultiplier": 0.4,
+                "fusePenetrationDamageMultiplier": 0.0, "criticalPartExplosionChance": 0.0,
+                "typesToHitWithExplosions": ["WeaponGun", "Door"],
+                "vehicleArmourModifiers": [
+                    {"_Type_": "SVehicleArmourModifier", "types": ["Shield", "Radar"], "modifier": 0.0},
+                    {"_Type_": "SVehicleArmourModifier", "types": ["Turret"], "modifier": 0.2}],
+                "aiEngineeringOptions": {"_Type_": "SAIEngineeringOptions", "penetrationCanDamagePowerPlants": true,
+                    "powerPlantsCanExplodeOnDeath": false}}]),
+        );
+        assert_eq!(
+            serde_json::to_value(parse_damage_model(&ship)).unwrap(),
+            json!({"componentPenetrationDamageMultiplier": 0.4, "fusePenetrationDamageMultiplier": 0.0,
+                "criticalPartExplosionChance": 0.0, "typesToHitWithExplosions": ["WeaponGun", "Door"],
+                "armourModifiers": [{"types": ["Shield", "Radar"], "modifier": 0.0}, {"types": ["Turret"], "modifier": 0.2}],
+                "aiEngineeringOptions": {"penetrationCanDamagePowerPlants": true, "powerPlantsCanExplodeOnDeath": false}})
+        );
+        // A ground vehicle: empty lists are left out.
+        let tank = record(
+            "T",
+            "libs/foundry/records/entities/groundvehicles/t",
+            json!([{"_Type_": "VehicleComponentParams", "fusePenetrationDamageMultiplier": 2.727273,
+                "typesToHitWithExplosions": [], "vehicleArmourModifiers": []}]),
+        );
+        assert_eq!(
+            serde_json::to_value(parse_damage_model(&tank)).unwrap(),
+            json!({"fusePenetrationDamageMultiplier": 2.727273})
+        );
+        assert!(parse_damage_model(&record("X", "x", json!([]))).is_none());
+    }
+
+    #[test]
+    fn shield_emitter_from_the_stock_controller_and_armour_pool() {
+        let ship = record(
+            "TEST_Ship",
+            "libs/foundry/records/entities/spaceships/test_ship",
+            json!([
+                {"_Type_": "VehicleComponentParams", "vehicleName": "@x"},
+                {"_Type_": "SEntityComponentDefaultLoadoutParams", "loadout": {"entries": [
+                    entry("hardpoint_armor", "ARMR_Test", None),
+                    entry("hardpoint_controller_shield", "Controller_Shield_Test", None)]}}
+            ]),
+        );
+        let set = RecordSet::new(vec![
+            ship.clone(),
+            ship_item("Controller_Shield_Test", "controller", "ShieldController", "@x", vec![
+                json!({"_Type_": "SCItemShieldEmitterParams", "FaceType": "Quadrant", "MaxReallocation": 1.0,
+                    "ReconfigurationCooldown": 2.5, "MaxElectricalChargeDamageRate": 100.0}),
+            ]),
+            ship_item("ARMR_Test", "armor", "Armor", "@x", vec![
+                json!({"_Type_": "SCItemVehicleArmorParams", "damageMultiplier": {"DamagePhysical": 0.75}}),
+                json!({"_Type_": "SHealthComponentParams", "Health": 3900, "DamageResistances": {
+                    "PhysicalResistance": {"Multiplier": 0.81}, "EnergyResistance": {"Multiplier": 1.21},
+                    "StunResistance": {"Multiplier": 1}}}),
+            ]),
+        ]);
+        let loc = Localization::new();
+        let entities = index_entities(&set);
+        let ctx = build_vehicle_context(&set, &loc, &entities);
+        let v = parse_vehicle(&ship, &loc, Some(&ctx)).unwrap();
+        assert_eq!(
+            serde_json::to_value(&v.shield_emitter).unwrap(),
+            json!({"item": "Controller_Shield_Test", "faceType": "Quadrant", "maxReallocation": 1.0,
+                "reconfigurationCooldown": 2.5, "maxElectricalChargeDamageRate": 100.0})
+        );
+        let armor = Value::Object(v.armor.clone().unwrap());
+        assert_eq!(armor["damageMultiplier"], json!({"physical": 0.75}));
+        assert_eq!(armor["poolResistances"], json!({"physical": 0.81, "energy": 1.21}));
+        assert!(
+            !Value::Object(v.loadout.unwrap()).to_string().contains("Controller_Shield"),
+            "the controller stays out of the loadout"
+        );
+        assert!(parse_vehicle(&ship, &loc, None).unwrap().shield_emitter.is_none());
+    }
+
+    #[test]
+    fn game_mode_rules_by_mode() {
+        let mode = |short: &str, threshold: f64| {
+            normalize_record(
+                json!({"_RecordName_": format!("GameMode.{short}"), "_RecordId_": short,
+                    "_RecordValue_": {"_Type_": "GameMode", "params": {"resourceNetworkParams": {
+                        "_Type_": "ResourceNetworkParams", "enableItemResourceNetwork": true,
+                        "enableExperimentalArmorPenetration": true, "shipPassDestroyedPartDamageToComponent": false,
+                        "shipPassDestroyedPartDamageToChild": true, "shipDestructionBufferMultiplier": 10.0,
+                        "shipDestructionHealthThreshold": threshold}}}}),
+                &format!("libs/foundry/records/gamemode/{}", short.to_lowercase()),
+            )
+            .unwrap()
+        };
+        let set = RecordSet::new(vec![mode("SC_Default", 1.22), mode("None", 0.5)]);
+        assert_eq!(
+            Value::Object(parse_game_mode_rules(&set)),
+            json!({"None": {"shipDestructionHealthThreshold": 0.5, "shipDestructionBufferMultiplier": 10.0,
+                    "enableExperimentalArmorPenetration": true, "shipPassDestroyedPartDamageToComponent": false,
+                    "shipPassDestroyedPartDamageToChild": true},
+                "SC_Default": {"shipDestructionHealthThreshold": 1.22, "shipDestructionBufferMultiplier": 10.0,
+                    "enableExperimentalArmorPenetration": true, "shipPassDestroyedPartDamageToComponent": false,
+                    "shipPassDestroyedPartDamageToChild": true}})
+        );
+        assert!(Ships.filters().contains(&GAME_MODE_FILTER));
     }
 
     #[test]

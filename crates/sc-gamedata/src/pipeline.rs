@@ -25,6 +25,7 @@ use serde_json::Value;
 /// air it joins (`roomsystem/atmospherestatetemplates`, `gascompositiontemplates`,
 /// `gasparams`) and the room classes in `entities/roomsystem`; the
 /// mission joins: `factions/factionreputation`, `missiondata/pu_missionlocality`,
+/// `missiongiver`; `game-ships` rules: the top-level `gamemode` records).
 /// `missiongiver`; the jump rules: `jumppoints`, `entities/jumppoints`; the solar systems:
 /// `ssolarsystem`; `game-atmosphere`: `roomsystem/globalgasparams.*`, the room classes in
 /// `entities/environment`, `entities/objectcontainers`, `entities/rastar`, `entities/area`,
@@ -73,6 +74,7 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/entities/scitem/weapons/**",
     "**/entities/spaceships/**",
     "**/factions/factionreputation/**",
+    "**/gamemode/*",
     "**/globalcargoloadingparams/**",
     "**/globalquantumdriveparams/**",
     "**/globalshopparams/**",

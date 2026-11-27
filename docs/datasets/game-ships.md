@@ -10,7 +10,7 @@ Every ship and ground vehicle record: identity (name, manufacturer, career, role
 
 ## Source
 
-- DataCore, filters in `crates/sc-gamedata/src/domains/ships.rs:929`: `**/entities/spaceships/**`, `**/entities/groundvehicles/**`, `**/entities/scitem/ships/**`, `**/ammoparams/**`, `**/inventorycontainers/**`.
+- DataCore, filters in `crates/sc-gamedata/src/domains/ships.rs:929`: `**/entities/spaceships/**`, `**/entities/groundvehicles/**`, `**/entities/scitem/ships/**`, `**/ammoparams/**`, `**/inventorycontainers/**`, and (since the DataCore pass) `**/gamemode/*` for `rules`.
 - A vehicle is an `EntityClassDefinition` under `entities/spaceships/` or `entities/groundvehicles/` (`is_vehicle_path`, ships.rs:883) that has `VehicleComponentParams` (`parse_vehicle`, ships.rs:756). Components read from the vehicle record:
   - `VehicleComponentParams`: `vehicleName`, `vehicleDescription`, `vehicleCareer`, `vehicleRole`, `manufacturer`, `movementClass`, `crewSize`, `isGravlevVehicle`, `maxBoundingBoxSize`, `vehicleHullDamageNormalizationValue`.
   - `SAttachableComponentParams.AttachDef.Size`; `SHealthComponentParams.DamageResistances` (`parse_hull`, ships.rs:258).
@@ -24,7 +24,7 @@ Every ship and ground vehicle record: identity (name, manufacturer, career, role
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, (published: `_redacted`), `vehicles[]`, `byManufacturer{}`, `byRole{}`, `summary{}`. `_schema: "game-ships@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
+Top-level keys: `_source`, `_extracted`, `_build`, (published: `_redacted`), `_assumptions[]`, `vehicles[]`, `byManufacturer{}`, `byRole{}`, `summary{}`, `rules{}` (since the DataCore pass). `_schema: "game-ships@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
 
 - `summary`: `vehicles` 1104, `named` 1099, `templates` 5, `withLoadout` 1088.
 - `byManufacturer` / `byRole`: count of named vehicles per `manufacturer` / `role`, largest first (aegs 176, anvl 165, drak 143, ...; Light Fighter 104, Heavy Fighter 83, ...). 23 manufacturer keys, 59 role keys, including `procedural_text_null` 14 and `rsi_2025` / `mrai_2025` / `gama_2026` manufacturer records.
@@ -49,11 +49,14 @@ Top-level keys: `_source`, `_extracted`, `_build`, (published: `_redacted`), `ve
 | `boundingBox` | `{x, y, z}` | Metres (doc comment) | 1104 | `maxBoundingBoxSize` |
 | `hull.damageNormalization` | number? | Hull damage normalisation; real hull HP is in the vehicle XML, not DataCore (ships.rs:20) | 800 – 5,000,000; on all 1104 | `vehicleHullDamageNormalizationValue` |
 | `hull.resistances` | damage map? | Hull multipliers that differ from 1 | 12 vehicles (all 0, e.g. `AEGS_Idris_P_FW_25`) | `SHealthComponentParams.DamageResistances` |
+| `damageModel` | object? | `VehicleComponentParams` damage settings, copied; see below (since the DataCore pass) | 1104 | `VehicleComponentParams` |
 | `crossSection` | `{x, y, z}`? | Radar cross section per axis, m² per the doc comment | 1053 | `crossSectionParams.crossSection` |
 | `loadout` | object? | Stock loadout by item type, see below | 1088 | default loadout |
 | `totals` | object? | Sums over the loadout, see below | 1088 | derived |
 | `flight` | object? | Stock flight controller numbers, see below | 1029 (35 spaceships and all 40 ground vehicles have none) | `IFCSParams` |
 | `armor` | object? | Armour item: `item`, `health`, `deflection`, `damageMultiplier`, `signals {signalInfrared, signalElectromagnetic, signalCrossSection}` | 1074 | armour component (`parse_armor`, ships.rs:407) |
+| `armor.poolResistances` | damage map? | Multipliers that differ from 1 on the armour item's own health pool (`SHealthComponentParams.DamageResistances`), a second set beside `damageMultiplier`. That they scale damage taken by the armour pool itself is inference from the name and placement. `deflect` and `engage` read `damageMultiplier` only (since the DataCore pass) | 1074; physical 0.68 – 0.95 (0.81 on 531), energy 0.96 – 1.43 | armour item `SHealthComponentParams.DamageResistances.*.Multiplier` |
+| `shieldEmitter` | object? | The stock shield controller's emitter, see below (since the DataCore pass) | 1063 | `ShieldController` item `SCItemShieldEmitterParams` |
 | `powerPools` | object? | Power pips per item type, positive fixed pools only | 1097, all `{"WeaponGun": n}` | `itemPools[].poolSize` |
 | `capabilities` | object | Always present, see below | 1104 | derived |
 | `isTemplate` | true? | Name is a placeholder | 5 | |
@@ -69,6 +72,7 @@ List slots hold `{item, name?, size?, count?}` (identical entries collapse with 
 | `shields`, `powerPlants`, `coolers`, `quantumDrives`, `jumpDrives`, `radars`, `lifeSupport`, `quantumFuelTanks`, `cargoGrids` | items of that `AttachDef.Type` | | 1065, 1087, 1075, 986, 924, 1073, 1032, 985, 436 |
 | `quantumEnforcement` | `QuantumInterdictionGenerator` items | | 41 |
 | `fuelTanks` | `FuelTank` and `ExternalFuelTank` | | 1035 |
+| `fuelIntakes` | `FuelIntake` items (since the DataCore pass) | | 1017 LIVE (2094 items over 1055 entries), 1021 PTU. Gives game-ship-components `fuelIntakes[]` its `stockOn`. `KRIG_P72_Archimedes_Intake` is typed `FuelIntake` and listed here, while game-ship-components files it under `fuelTanks` because it also has a tank component; it was in no loadout list before, so `totals.fuel` is unchanged. Intakes have no resource states on LIVE or PTU (0 of 159 records carry `ItemResourceComponentParams`), so they add nothing to `totals.byStateEstimate`; one that gains states will be summed like any other component |
 | `armor` | single object, the `Armor` item | | 1074 |
 | `weapons` | `WeaponGun`, `WeaponMining`, `TractorBeam`, `EMP` | `type`, `mount` (parent item), `dps` | 1038 |
 | `missiles` | `Missile` items | `rack` (parent item), `damage` (total of the missile's damage map) | 758 |
@@ -92,6 +96,63 @@ A gun nested under another gun is skipped (AI variants keep a stale child entry,
 | `pitch`, `yaw`, `roll` | Degrees per second (doc comment); IFCS x = pitch, y = roll, z = yaw | | `maxAngularVelocity`, falling back to `speedProfile.angularVelocity` (a 60/200/60 placeholder on most hulls, ships.rs:376) |
 | `boostCapacitor {max, regenPerSecond, regenDelay}` | | | `afterburnerNew.capacitorMax / capacitorRegenPerSec / capacitorRegenDelayAfterUse` |
 | `stunThresholdGs` | G-load that stuns the pilot | 50 on every LIVE vehicle | `ifcsCoreParams.stunThresholdGs` |
+| `positiveLinearScale`, `negativeLinearScale` | `{x, y, z}`: per-axis scale on linear acceleration in the positive and negative direction (name). Which world axis x, y and z are for linear motion is not stated; by the values y is the forward axis (inference) | x 0.81 – 2.985, y 0.288 – 2.273, z 0.216 – 2.67; 1.0 on most axes | `positiveLinearScale`, `negativeLinearScale` (top level; the `accelerationData.*Scale` copy is not read) |
+| `positiveAngularScale`, `negativeAngularScale` | `{x, y, z}`: per-axis scale on angular acceleration; x pitch, y roll, z yaw as for the rates | 0.029 – 6.155 | `positiveAngularScale`, `negativeAngularScale` |
+| `positiveLinearTimeToFullSpeed`, `negativeLinearTimeToFullSpeed` | `{x, y, z}`: seconds to reach full speed per axis and direction (name) | 1.5 – 4.75; 3 on 935 of 1029 | `speedProfile.positiveLinearTimeToFullSpeed`, `speedProfile.negativeLinearTimeToFullSpeed` |
+| `linearAccelDecay`, `angularAccelDecay` | Decay rates; what decays and in which unit is not stated | 1 – 12.5 (3 on 441) / 2.5 – 14.25 (12 on 257) | `linearAccelDecay`, `angularAccelDecay` |
+| `boost` | object: the boost (afterburner) model beyond the capacitor, see below | 1029 | `afterburnerNew` |
+
+All flight additions are since the DataCore pass; the keys above them are unchanged.
+
+`flight.boost` fields. Vectors are `{x, y, z}` as recorded. On LIVE every published controller has the same scalars (idle cost 1, linear and angular cost 0, threshold 0.25, ramp 0.6 / 0.3 s), so a patch that tunes them shows in a diff.
+
+| Field | Meaning | LIVE values | Source (`IFCSParams.afterburnerNew.`) |
+|---|---|---|---|
+| `idleCost` | Capacitor drained per second while boosting (inference from the name) | 1.0 on all 1029 | `capacitorAfterburnerIdleCost` |
+| `linearCost`, `angularCost` | Extra drain by linear and angular input (name) | 0 on all | `capacitorAfterburnerLinearCost`, `capacitorAfterburnerAngularCost` |
+| `thresholdRatio` | Minimum capacitor share to start boosting (inference) | 0.25 on all | `afterburnerCapacitorThresholdRatio` |
+| `accelMultiplierPositive`, `accelMultiplierNegative` | Multiplier on acceleration per axis while boosting | 1.2 – 1.55 / 1.2 – 1.35 | `afterburnAccelMultiplierPositive`, `afterburnAccelMultiplierNegative` |
+| `linSpeedMultiplierPositive`, `linSpeedMultiplierNegative` | Multiplier on linear speed per axis | 1.0 – 1.35 / 1.0 – 1.2 | `afterburnLinSpeedMultiplierPositive`, `afterburnLinSpeedMultiplierNegative` |
+| `angAccelMultiplier`, `angVelocityMultiplier` | Multipliers on angular acceleration and rate | 1.0 – 1.15 | `afterburnAngAccelMultiplier`, `afterburnAngVelocityMultiplier` |
+| `rampUpTime`, `rampDownTime` | Boost onset and release, seconds | 0.6 / 0.3 on all | `afterburnerRampUpTime`, `afterburnerRampDownTime` |
+| `durationEstimate` | **Estimate.** Seconds a full capacitor lasts: `capacitorMax / idleCost`, rounded to 2 dp; left out when the cost is not positive. Assumptions in `_assumptions` | 20 on all 1029 | derived |
+
+### `damageModel`
+
+Copied from the vehicle's `VehicleComponentParams` (`parse_damage_model`). Present on all 1104 LIVE vehicles. What each value does in the damage chain is not stated by the records; see [damage-health](../datacore/damage-health.md).
+
+| Field | Type | Meaning | LIVE values | Source |
+|---|---|---|---|---|
+| `componentPenetrationDamageMultiplier` | number | Multiplier on penetrating damage that reaches a component (name) | 0.3 – 1.0, 8 distinct; 0.4 on 375. Gladius 0.4, Idris 1.0 | `componentPenetrationDamageMultiplier` |
+| `fusePenetrationDamageMultiplier` | number | The same for fuses (name) | 0.7 (637), 0 (404), 2.727273 (40, the ground vehicles), 1.0 (23) | `fusePenetrationDamageMultiplier` |
+| `criticalPartExplosionChance` | number | Chance that a critical part's death explodes (name) | 1.0 (606), 0 (498) | `criticalPartExplosionChance` |
+| `typesToHitWithExplosions` | string[]? | Item types an explosion may damage (name); left out when the record's list is empty | 11 types on 1029, 12 (adds `Misc`) on 35, absent on the 40 ground vehicles | `typesToHitWithExplosions` |
+| `armourModifiers` | `{types[], modifier}[]`? | `SVehicleArmourModifier` entries: a modifier per group of item types. What it scales is not established | the same two entries on all 1064 spaceships (0.0 for `Shield`, `Radar`, `PowerPlant`, `Cooler`, `LifeSupportGenerator`; 0.2 for `Turret`, `MainThruster`, `ManneuverThruster`, `UtilityTurret`, `WeaponGun`, `WeaponMining`, `WeaponDefensive`); absent on ground vehicles | `vehicleArmourModifiers` |
+| `aiEngineeringOptions` | object? | The record's four booleans as recorded: `penetrationCanDamagePowerPlants` (true 999), `powerPlantsCanExplodeOnDeath` (true 558), `explosionCountdown` (true 1059), `canExplodeFromHullDamage` (true 551). Whether they apply only to AI-flown ships is not established | 1104 | `aiEngineeringOptions` |
+
+### `shieldEmitter`
+
+The `SCItemShieldEmitterParams` of the first `ShieldController` item in the stock loadout (`parse_shield_emitter`). The controller itself is still not listed in `loadout`.
+
+| Field | Type | Meaning | LIVE values | Source |
+|---|---|---|---|---|
+| `item` | string | Controller record short name | 1063 vehicles | loadout entry |
+| `faceType` | string | `Bubble` or `Quadrant`: the number of faces the shield pool is split across (inference from the values and name) | `Bubble` 777, `Quadrant` 286 | `FaceType` |
+| `maxReallocation` | number | | 1.0 on all | `MaxReallocation` |
+| `reconfigurationCooldown` | number | Seconds (inference) | 2.5 on all | `ReconfigurationCooldown` |
+| `maxElectricalChargeDamageRate` | number | | 100 on all | `MaxElectricalChargeDamageRate` |
+
+### `rules`
+
+`rules.gameModes` maps each `GameMode` record's short name (`SC_Default`, `EA_Duel`, `None`, ... 24 on both channels) to the ship-destruction fields of its `params.resourceNetworkParams` (`ResourceNetworkParams`), sorted by name (`parse_game_mode_rules`). The block sits in game-ships, not in a dataset of its own, because these switches act on ships (when a ship counts as destroyed, whether destroyed-part damage passes on) and game-ships is the file MCsim and sc-telemetry already load; they are game-wide values, so they appear once here rather than on every vehicle. `SC_Default` is the persistent universe's mode by its name (inference).
+
+| Field | Type | Meaning | LIVE | PTU 5.0.202.46035 | Source (`ResourceNetworkParams.`) |
+|---|---|---|---|---|---|
+| `shipDestructionHealthThreshold` | number | Governs when a ship counts as destroyed (name); the ratio it is compared with is not stated | 0.5 in all 24 | **1.22** in 23 modes, 0.5 in `None` | `shipDestructionHealthThreshold` |
+| `shipDestructionBufferMultiplier` | number | | 10 in all | 10 in all | `shipDestructionBufferMultiplier` |
+| `enableExperimentalArmorPenetration` | bool | Armour penetration switch | true in all | true in all | `enableExperimentalArmorPenetration` |
+| `shipPassDestroyedPartDamageToComponent` | bool | Damage on a destroyed part passes to the component in it (name) | false in all | false in all | `shipPassDestroyedPartDamageToComponent` |
+| `shipPassDestroyedPartDamageToChild` | bool | Damage on a destroyed part passes to its child parts (name) | true in all | true in all | `shipPassDestroyedPartDamageToChild` |
 
 ### `capabilities`
 
@@ -134,7 +195,9 @@ Trimmed: `loadout` keeps 7 of the Gladius's 16 keys and one entry per list, `tot
 
 ## Derived, estimated and curated values
 
-No `Estimate` fields and no `_assumptions`; no curated sources. Derived (not copied):
+One `Estimate` field, `flight.boost.durationEstimate`, whose assumptions are in `_assumptions` (beside the `totals.byStateEstimate` and `fireParts` entries); no curated sources. Derived (not copied):
+
+- **`flight.boost.durationEstimate`**: `capacitorMax / capacitorAfterburnerIdleCost`. Assumes the idle cost is the whole drain, no regeneration while boosting, and that boosting runs to an empty capacitor rather than stopping at `thresholdRatio`.
 
 - **`totals`**: sums over the stock loadout, through game-ship-components stats. `cargoScu` rests on cargo grid `scu`, itself approximate (interior volume ÷ 1.953125 m³; see [game-ship-components](game-ship-components.md)).
 - **`loadout.weapons[].dps`** and so `totals.weaponDps`: per-shot damage × pellets × damage multiplier × fire rate ÷ 60, the best fire mode, bursts averaged over their cooldown (`fire_mode_dps`, `helpers_ships/weapons.rs:198`). Heat, ammo and power limits are not applied, so it is a peak figure.
@@ -173,7 +236,7 @@ From `extracted-data/libs/foundry/records/entities/spaceships/aegs_gladius.json`
 - **Dynamic power pools.** `resourceNetworkPowerPools.itemPools[]` mixes `FixedPowerPool` (`WeaponGun` `poolSize` 4) with `DynamicPowerPool` entries that have `maxItemCount` instead of `poolSize` (Gladius: `Shield` 2; `FlightController`, `TractorBeam`, `TowingBeam`, `WeaponMining`, `SalvageHead` −1). `parse_power_pools` keeps positive `poolSize` only, which is why every LIVE `powerPools` is `{"WeaponGun": n}`.
 - **Emergency thresholds.** `emergencyStatusDamageThreshold` 0.25 and `emergencyStatusChargeThreshold` 0.8. Meaning not established beyond the names.
 - **Other `VehicleComponentParams`**: `landingSystem` (→ `scitem/ships/landingsystem/aegs_gladius_landingsystem.json`), `dogfightEnabled`, `allowSoftDestruction`, `aiDamageModifiers` (→ `vehiclecombat/aidamagemodifiers/vehicleaidamagemodifier_one.json`), `objectContainers[].fileName` (interior socpaks, e.g. `objectcontainers\ships\aegs\gladius\base_int_all_main.socpak`), `cargoEntrySize` (0, 0 on the Gladius).
-- **Damage model inputs.** `componentPenetrationDamageMultiplier` 0.4, `fusePenetrationDamageMultiplier` 0.0, `criticalPartExplosionChance` 0.0, `vehicleArmourModifiers[]` (`modifier` 0.0 for `Shield`, `Radar`, `PowerPlant`, `Cooler`, `LifeSupportGenerator`; 0.2 for turrets, thrusters, guns and `WeaponDefensive`), `typesToHitWithExplosions[]` (11 item types) and `aiEngineeringOptions` (`penetrationCanDamagePowerPlants` true, `powerPlantsCanExplodeOnDeath` false, `canExplodeFromHullDamage` false). Meaning not established beyond the names; MCsim's fire and damage pages would be the consumer.
+- **Damage model inputs** (published as `damageModel` since the DataCore pass). `componentPenetrationDamageMultiplier` 0.4, `fusePenetrationDamageMultiplier` 0.0, `criticalPartExplosionChance` 0.0, `vehicleArmourModifiers[]` (`modifier` 0.0 for `Shield`, `Radar`, `PowerPlant`, `Cooler`, `LifeSupportGenerator`; 0.2 for turrets, thrusters, guns and `WeaponDefensive`), `typesToHitWithExplosions[]` (11 item types) and `aiEngineeringOptions` (`penetrationCanDamagePowerPlants` true, `powerPlantsCanExplodeOnDeath` false, `canExplodeFromHullDamage` false). Meaning not established beyond the names; MCsim's fire and damage pages would be the consumer.
 - **Hull HP.** `vehicleDefinition` = `scripts/entities/vehicles/implementations/xml/aegs_gladius.xml`, an archive file. The module comment (ships.rs:20) says the real hull figure is there; the extractor does not read it, so hull part health is a derivable gap, not an invention.
 - **Wear.** `SDegradationParams.accumulators[0].MaxLifetimeHours` 25.0 (vehicle-level; components already expose theirs).
 - **Cargo handling.** `CargoControllerParams.cargoRequiresDocking`, `loadBatchAmount.microSCU` 1, `unloadBatchAmount.microSCU` 1.

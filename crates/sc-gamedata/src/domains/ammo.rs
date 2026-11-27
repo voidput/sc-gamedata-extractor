@@ -152,6 +152,94 @@ pub struct Ammo {
     pub falloff: Option<Map<String, Value>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pierce: Option<Pierce>,
+    /// `projectileParams.detonationParams`: the explosion an explosive round sets off,
+    /// separate from `damage`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub explosion: Option<Explosion>,
+    /// Tachyon beam ammo: `fullDamageRange` and `zeroDamageRange`, metres.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub beam_falloff: Option<BeamFalloff>,
+}
+
+/// `ProjectileDetonationParams` with its `ExplosionParams`. Times and the safe distance are
+/// left out when zero; the four trigger flags are always written.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Explosion {
+    pub explode_on_impact: bool,
+    pub explode_on_final_impact: bool,
+    pub explode_on_expire: bool,
+    pub explode_on_target_range: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arm_time: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub safe_distance: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub destruct_delay: Option<f64>,
+    /// Non-zero damage types of `explosionParams.damage`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub damage: Option<DamageInfo>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub damage_total: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_radius: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_radius: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_phys_radius: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_phys_radius: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pressure: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BeamFalloff {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub full_damage_range: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zero_damage_range: Option<f64>,
+}
+
+/// `projectileParams.detonationParams`, when the round has one.
+pub fn parse_explosion(value: Option<&Value>) -> Option<Explosion> {
+    let d = value.filter(|v| v.is_object())?;
+    let flag = |k: &str| d.get(k).and_then(Value::as_bool) == Some(true);
+    let nonzero = |k: &str| num(d.get(k)).filter(|x| *x != 0.0);
+    let e = d.get("explosionParams").filter(|v| v.is_object());
+    let en = |k: &str| num(e.and_then(|e| e.get(k)));
+    let damage = parse_damage_info(e.and_then(|e| e.get("damage")));
+    Some(Explosion {
+        explode_on_impact: flag("explodeOnImpact"),
+        explode_on_final_impact: flag("explodeOnFinalImpact"),
+        explode_on_expire: flag("explodeOnExpire"),
+        explode_on_target_range: flag("explodeOnTargetRange"),
+        arm_time: nonzero("armTime"),
+        safe_distance: nonzero("safeDistance"),
+        destruct_delay: nonzero("destructDelay"),
+        damage_total: damage.as_ref().map(|d| round_to(d.sum(), 100.0)),
+        damage,
+        min_radius: en("minRadius"),
+        max_radius: en("maxRadius"),
+        min_phys_radius: en("minPhysRadius"),
+        max_phys_radius: en("maxPhysRadius"),
+        pressure: en("pressure"),
+    })
+}
+
+/// `fullDamageRange` / `zeroDamageRange` of a `TachyonProjectileParams`.
+pub fn parse_beam_falloff(projectile: Option<&Value>) -> Option<BeamFalloff> {
+    let p = projectile?;
+    if p.get("_Type_").and_then(Value::as_str) != Some("TachyonProjectileParams") {
+        return None;
+    }
+    let falloff = BeamFalloff {
+        full_damage_range: num(p.get("fullDamageRange")),
+        zero_damage_range: num(p.get("zeroDamageRange")),
+    };
+    (falloff.full_damage_range.is_some() || falloff.zero_damage_range.is_some())
+        .then_some(falloff)
 }
 
 /// `parseDamageInfo`: the non-zero damage types of a `DamageInfo`.
@@ -249,6 +337,8 @@ pub fn parse_ammo(record: &GameRecord) -> Ammo {
             .then_some(PenetrationRadius { near, far }),
         falloff: parse_falloff(at(v, "projectileParams.damageDropParams")),
         pierce: parse_pierce(at(v, "projectileParams.pierceabilityParams")),
+        explosion: parse_explosion(at(v, "projectileParams.detonationParams")),
+        beam_falloff: parse_beam_falloff(v.get("projectileParams")),
     }
 }
 
@@ -393,5 +483,57 @@ mod tests {
         );
         assert!(a.pierce.is_none(), "all-zero pierce is dropped");
         assert!(a.range.is_none());
+        assert!(a.explosion.is_none() && a.beam_falloff.is_none());
+    }
+
+    #[test]
+    fn explosion_is_separate_from_impact_damage() {
+        let a = parse_ammo(&rec(
+            "AmmoParams",
+            "G",
+            json!({"projectileParams": {"_Type_": "BulletProjectileParams",
+                "damage": {"_Type_": "DamageInfo", "DamagePhysical": 20},
+                "detonationParams": {"_Type_": "ProjectileDetonationParams", "armTime": 0,
+                    "safeDistance": 2.5, "destructDelay": 0, "explodeOnImpact": false,
+                    "explodeOnFinalImpact": true, "explodeOnExpire": true, "explodeOnTargetRange": false,
+                    "explosionParams": {"_Type_": "ExplosionParams", "minRadius": 5, "maxRadius": 8,
+                        "minPhysRadius": 2.5, "maxPhysRadius": 3.5, "pressure": 10,
+                        "damage": {"_Type_": "DamageInfo", "DamagePhysical": 60, "DamageEnergy": 0}}}}}),
+        ));
+        let v = serde_json::to_value(&a).unwrap();
+        assert_eq!(v["damage"], json!({"physical": 20.0}), "impact damage untouched");
+        assert_eq!(
+            v["explosion"],
+            json!({"explodeOnImpact": false, "explodeOnFinalImpact": true, "explodeOnExpire": true,
+                "explodeOnTargetRange": false, "safeDistance": 2.5, "damage": {"physical": 60.0},
+                "damageTotal": 60.0, "minRadius": 5.0, "maxRadius": 8.0, "minPhysRadius": 2.5,
+                "maxPhysRadius": 3.5, "pressure": 10.0})
+        );
+        let none = parse_ammo(&rec(
+            "AmmoParams",
+            "H",
+            json!({"projectileParams": {"detonationParams": null}}),
+        ));
+        assert!(none.explosion.is_none());
+    }
+
+    #[test]
+    fn beam_falloff_only_on_tachyon_ammo() {
+        let beam = parse_ammo(&rec(
+            "AmmoParams",
+            "B",
+            json!({"projectileParams": {"_Type_": "TachyonProjectileParams",
+                "fullDamageRange": 0, "zeroDamageRange": 19500}}),
+        ));
+        assert_eq!(
+            serde_json::to_value(&beam).unwrap()["beamFalloff"],
+            json!({"fullDamageRange": 0.0, "zeroDamageRange": 19500.0})
+        );
+        let bullet = parse_ammo(&rec(
+            "AmmoParams",
+            "C",
+            json!({"projectileParams": {"_Type_": "BulletProjectileParams", "zeroDamageRange": 5}}),
+        ));
+        assert!(bullet.beam_falloff.is_none());
     }
 }
