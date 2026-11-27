@@ -297,6 +297,13 @@ pub fn durability_of(record: &GameRecord) -> Option<Map<String, Value>> {
                     "overheatMultiplier",
                     num_v(w("HeatMultipliers.OverheatTemperatureMultiplier")),
                 ),
+                ("atmosphereMultiplier", num_v(w("AtmosphereMultiplier"))),
+                (
+                    "onlyWhenAttached",
+                    wear.and_then(|w| w.get("AccumulateOnlyWhenAttached"))
+                        .and_then(Value::as_bool)
+                        .map(Value::Bool),
+                ),
             ])
             .map(Value::Object),
         ),
@@ -342,6 +349,155 @@ pub fn distortion_of(record: &GameRecord) -> Option<Map<String, Value>> {
         ("recoveryRatio", num_v(recovery_ratio)),
         ("secondsToRecover", num_v(seconds_to_recover)),
     ])
+}
+
+/// The resource state the headline columns read (`Online`, else the first), as
+/// [`resource_profile`] picks it.
+fn headline_state(record: &GameRecord) -> Option<&Value> {
+    let states =
+        array(component(record, "ItemResourceComponentParams").and_then(|r| r.get("states")));
+    states
+        .iter()
+        .find(|s| s.get("name").and_then(Value::as_str) == Some("Online"))
+        .or_else(|| states.first())
+        .filter(|s| s.is_object())
+}
+
+/// `ItemResourceComponentParams.defaultPriority`.
+pub fn power_priority(record: &GameRecord) -> Option<f64> {
+    num(component(record, "ItemResourceComponentParams").and_then(|r| r.get("defaultPriority")))
+}
+
+/// The headline state's `powerRanges` bands: `[{band, start, modifier, registered}]`, every
+/// band the record has. Absent when no band is registered and every modifier is 1 (the
+/// neutral layout most items carry).
+pub fn power_bands(record: &GameRecord) -> Option<Vec<Value>> {
+    let ranges = headline_state(record)?.get("powerRanges")?;
+    let mut informative = false;
+    let bands: Vec<Value> = ["low", "medium", "high"]
+        .iter()
+        .filter_map(|band| {
+            let r = ranges.get(*band)?;
+            let registered = r.get("registerRange").and_then(Value::as_bool);
+            let modifier = num(r.get("modifier"));
+            informative |= registered == Some(true) || modifier.is_some_and(|m| m != 1.0);
+            let mut o = Map::new();
+            o.insert("band".into(), Value::String((*band).to_string()));
+            if let Some(s) = num(r.get("start")) {
+                o.insert("start".into(), number(s));
+            }
+            if let Some(m) = modifier {
+                o.insert("modifier".into(), number(m));
+            }
+            if let Some(reg) = registered {
+                o.insert("registered".into(), Value::Bool(reg));
+            }
+            Some(Value::Object(o))
+        })
+        .collect();
+    (informative && !bands.is_empty()).then_some(bands)
+}
+
+/// `minimumConsumptionFraction` of the headline state's delta that consumes `Power`.
+pub fn power_min(record: &GameRecord) -> Option<f64> {
+    array(headline_state(record)?.get("deltas"))
+        .iter()
+        .find(|d| at(d, "consumption.resource").and_then(Value::as_str) == Some("Power"))
+        .and_then(|d| num(d.get("minimumConsumptionFraction")))
+}
+
+/// An `ItemResourceDeltaAmount` as `{resource, amount, unit}`; the unit is named by the
+/// amount field the record uses.
+fn delta_amount(block: Option<&Value>) -> Option<Map<String, Value>> {
+    let block = block?;
+    let resource = str_(block.get("resource"))?;
+    let mut o = Map::new();
+    o.insert("resource".into(), Value::String(resource.to_string()));
+    for (key, unit) in [
+        ("units", "segment"),
+        ("standardResourceUnits", "standard"),
+        ("centiResourceUnits", "centi"),
+        ("microResourceUnits", "micro"),
+    ] {
+        if let Some(x) = num(at(block, &format!("resourceAmountPerSecond.{key}"))) {
+            o.insert("amount".into(), number(x));
+            o.insert("unit".into(), Value::String(unit.to_string()));
+            break;
+        }
+    }
+    Some(o)
+}
+
+/// `ItemResourceDelta<Kind>` → `kind` in lower camel case.
+fn delta_kind(delta: &Value) -> Option<String> {
+    let kind = str_(delta.get("_Type_"))?.strip_prefix("ItemResourceDelta")?;
+    let mut chars = kind.chars();
+    let first = chars.next()?;
+    Some(first.to_lowercase().chain(chars).collect())
+}
+
+/// Every `ItemResourceState` with what each delta consumes and generates:
+/// `[{name, consumption?, generation?, reflects?}]`.
+pub fn network_states(record: &GameRecord) -> Option<Vec<Value>> {
+    let resources = component(record, "ItemResourceComponentParams")?;
+    let states: Vec<Value> = array(resources.get("states"))
+        .iter()
+        .filter(|s| s.is_object())
+        .map(|state| {
+            let mut consumption = Vec::new();
+            let mut generation = Vec::new();
+            let mut reflects = Vec::new();
+            for delta in array(state.get("deltas")).iter().filter(|d| d.is_object()) {
+                let kind = delta_kind(delta);
+                if kind.as_deref() == Some("networkReflection") {
+                    if let Some(r) = str_(delta.get("resource")) {
+                        reflects.push(Value::String(r.to_string()));
+                    }
+                    continue;
+                }
+                let has = |k: &str| delta.get(k).is_some_and(|v| !v.is_null());
+                let storage_dynamic = has("dynamicResourceOverride");
+                if let Some(mut c) = delta_amount(delta.get("consumption")) {
+                    if let Some(k) = &kind {
+                        c.insert("delta".into(), Value::String(k.clone()));
+                    }
+                    if let Some(f) = num(delta.get("minimumConsumptionFraction")) {
+                        c.insert("minFraction".into(), number(f));
+                    }
+                    if has("dynamicAmountOverride") || storage_dynamic {
+                        c.insert("dynamic".into(), Value::Bool(true));
+                    }
+                    consumption.push(Value::Object(c));
+                }
+                if let Some(mut g) = delta_amount(delta.get("generation")) {
+                    if let Some(k) = &kind {
+                        g.insert("delta".into(), Value::String(k.clone()));
+                    }
+                    if storage_dynamic {
+                        g.insert("dynamic".into(), Value::Bool(true));
+                    }
+                    if delta.get("discharge").and_then(Value::as_bool) == Some(true) {
+                        g.insert("discharge".into(), Value::Bool(true));
+                    }
+                    generation.push(Value::Object(g));
+                }
+            }
+            let list = |v: Vec<Value>| (!v.is_empty()).then_some(Value::Array(v));
+            Value::Object(
+                compact_obj(vec![
+                    (
+                        "name",
+                        str_(state.get("name")).map(|n| Value::String(n.to_string())),
+                    ),
+                    ("consumption", list(consumption)),
+                    ("generation", list(generation)),
+                    ("reflects", list(reflects)),
+                ])
+                .unwrap_or_default(),
+            )
+        })
+        .collect();
+    (!states.is_empty()).then_some(states)
 }
 
 #[cfg(test)]
@@ -444,6 +600,90 @@ mod tests {
         );
         assert_eq!(distortion_of(&half).unwrap()["secondsToRecover"], 5.0);
         assert!(distortion_of(&item(json!([]))).is_none());
+    }
+
+    #[test]
+    fn wear_atmosphere_and_attached_flags() {
+        let r = item(
+            json!([{"_Type_": "SDegradationParams", "accumulators": [{"MaxLifetimeHours": 25,
+            "AtmosphereMultiplier": 1.5, "AccumulateOnlyWhenAttached": false}]}]),
+        );
+        assert_eq!(
+            durability_of(&r).unwrap()["wear"],
+            json!({"maxLifetimeHours": 25.0, "atmosphereMultiplier": 1.5, "onlyWhenAttached": false})
+        );
+    }
+
+    #[test]
+    fn power_priority_bands_min_and_every_state() {
+        let r = item(
+            json!([{"_Type_": "ItemResourceComponentParams", "defaultPriority": 30, "states": [
+            {"name": "Idle", "deltas": [{"_Type_": "ItemResourceDeltaNetworkReflection", "resource": "Power"}]},
+            {"name": "Online",
+             "deltas": [
+                {"_Type_": "ItemResourceDeltaConversion", "minimumConsumptionFraction": 0.3333333,
+                 "consumption": {"resource": "Power", "resourceAmountPerSecond": {"units": 3}},
+                 "generation": {"resource": "Coolant", "resourceAmountPerSecond": {"standardResourceUnits": 34}},
+                 "dynamicAmountOverride": null},
+                {"_Type_": "ItemResourceDeltaConsumption", "minimumConsumptionFraction": 1,
+                 "consumption": {"resource": "QuantumFuel", "resourceAmountPerSecond": {"microResourceUnits": 5}},
+                 "dynamicAmountOverride": {"_Type_": "ItemResourceDynamicAmountQuantumTravelFuel"}},
+                {"_Type_": "ItemResourceDeltaStorage", "discharge": true,
+                 "consumption": {"resource": "Fuel", "resourceAmountPerSecond": {"centiResourceUnits": 1}},
+                 "generation": {"resource": "Fuel", "resourceAmountPerSecond": {"standardResourceUnits": 1.15}},
+                 "dynamicResourceOverride": {"_Type_": "ItemResourceDynamicResourceFuelTank"}}],
+             "powerRanges": {"low": {"start": 1, "modifier": 0.7, "registerRange": true},
+                "medium": {"start": 0, "modifier": 1, "registerRange": false},
+                "high": {"start": 3, "modifier": 1, "registerRange": true}}}]}]),
+        );
+        assert_eq!(power_priority(&r), Some(30.0));
+        assert_eq!(power_min(&r), Some(0.3333333));
+        assert_eq!(
+            Value::Array(power_bands(&r).unwrap()),
+            json!([{"band": "low", "start": 1.0, "modifier": 0.7, "registered": true},
+                {"band": "medium", "start": 0.0, "modifier": 1.0, "registered": false},
+                {"band": "high", "start": 3.0, "modifier": 1.0, "registered": true}])
+        );
+        // An unregistered band with a non-neutral modifier keeps the bands; all-neutral drops them.
+        let bands = |ranges: Value| {
+            power_bands(&item(json!([{"_Type_": "ItemResourceComponentParams",
+                "states": [{"name": "Online", "powerRanges": ranges}]}])))
+        };
+        let off = |m: f64| json!({"start": 0, "modifier": m, "registerRange": false});
+        assert_eq!(
+            bands(json!({"low": off(0.7), "medium": off(1.0), "high": off(1.0)}))
+                .map(|b| b[0].clone()),
+            Some(json!({"band": "low", "start": 0.0, "modifier": 0.7, "registered": false}))
+        );
+        assert_eq!(
+            bands(json!({"low": off(1.0), "medium": off(1.0), "high": off(1.0)})),
+            None
+        );
+        assert_eq!(
+            Value::Array(network_states(&r).unwrap()),
+            json!([
+                {"name": "Idle", "reflects": ["Power"]},
+                {"name": "Online",
+                 "consumption": [
+                    {"resource": "Power", "amount": 3.0, "unit": "segment", "delta": "conversion", "minFraction": 0.3333333},
+                    {"resource": "QuantumFuel", "amount": 5.0, "unit": "micro", "delta": "consumption",
+                        "minFraction": 1.0, "dynamic": true},
+                    {"resource": "Fuel", "amount": 1.0, "unit": "centi", "delta": "storage", "dynamic": true}],
+                 "generation": [
+                    {"resource": "Coolant", "amount": 34.0, "unit": "standard", "delta": "conversion"},
+                    {"resource": "Fuel", "amount": 1.15, "unit": "standard", "delta": "storage", "dynamic": true,
+                        "discharge": true}]}])
+        );
+        let bare = item(json!([]));
+        assert_eq!(
+            (
+                power_priority(&bare),
+                power_min(&bare),
+                power_bands(&bare),
+                network_states(&bare)
+            ),
+            (None, None, None, None)
+        );
     }
 
     #[test]

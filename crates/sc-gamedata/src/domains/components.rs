@@ -28,6 +28,7 @@ use crate::helpers_ships::item_common::{
     damage_type_map, damage_type_ranges, distortion_max_of, distortion_of, durability_of,
     health_of, item_identity, mass_of, resource_profile, volume_of,
 };
+use crate::helpers_ships::item_common::{network_states, power_bands, power_min, power_priority};
 use crate::helpers_ships::{at_map, number};
 use crate::localization::{LocRefs, Localization};
 use crate::records::{GameRecord, RecordSet, array, at, num, str_};
@@ -88,9 +89,17 @@ pub struct Component {
     /// Category-specific structure that does not flatten to one number.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<Map<String, Value>>,
+    /// `ItemResourceComponentParams.defaultPriority`.
     /// `quantumEnforcement` only: `snare` or `dampener`, by [`interdiction_kind`]. A rule,
     /// not a record field; stated in the dataset's `_assumptions`.
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub power_priority: Option<f64>,
+    /// `minimumConsumptionFraction` of the power draw in the state `power` comes from.
+    pub power_min: Option<f64>,
+    /// Registered `powerRanges` bands of that state.
+    pub power_bands: Option<Vec<Value>>,
+    /// Every resource-network state with its deltas.
+    pub states: Option<Vec<Value>>,
     pub kind: Option<&'static str>,
 }
 
@@ -856,6 +865,10 @@ pub fn parse_component(
             volume: volume_of(record),
             stats: picked.stats,
             detail: detail.filter(|d| !d.is_empty()),
+            power_priority: power_priority(record),
+            power_min: power_min(record),
+            power_bands: power_bands(record),
+            states: network_states(record),
             kind,
         });
     }
@@ -1112,6 +1125,35 @@ mod tests {
         assert_eq!((c.em, c.health, c.mass, c.distortion_max), (Some(7920.0), Some(270.0), Some(250.0), Some(4100.0)));
         assert_eq!(c.durability.unwrap()["health"], 270.0);
         assert_eq!(Value::Object(c.stats), json!({"powerOutput": 16.0}));
+    }
+
+    #[test]
+    fn carries_power_priority_bands_min_and_states() {
+        let cooler = ship_item_of_type(
+            "COOL_Test",
+            "Cooler",
+            vec![json!({"_Type_": "ItemResourceComponentParams", "defaultPriority": 30, "states": [
+                {"name": "Online", "deltas": [{"_Type_": "ItemResourceDeltaConversion",
+                    "minimumConsumptionFraction": 0.5,
+                    "consumption": {"resource": "Power", "resourceAmountPerSecond": {"units": 2}},
+                    "generation": {"resource": "Coolant", "resourceAmountPerSecond": {"standardResourceUnits": 20}}}],
+                 "powerRanges": {"low": {"start": 1, "modifier": 0.7, "registerRange": true}}}]})],
+            "x",
+        );
+        let c = parse_component(&cooler, &localization(), None).unwrap();
+        let v = serde_json::to_value(&c).unwrap();
+        assert_eq!(v["power"], json!(2.0));
+        assert_eq!(v["powerPriority"], json!(30.0));
+        assert_eq!(v["powerMin"], json!(0.5));
+        assert_eq!(v["powerBands"], json!([{"band": "low", "start": 1.0, "modifier": 0.7, "registered": true}]));
+        assert_eq!(
+            v["states"],
+            json!([{"name": "Online",
+                "consumption": [{"resource": "Power", "amount": 2.0, "unit": "segment", "delta": "conversion", "minFraction": 0.5}],
+                "generation": [{"resource": "Coolant", "amount": 20.0, "unit": "standard", "delta": "conversion"}]}])
+        );
+        // The existing stat keeps its value.
+        assert_eq!(v["stats"], json!({"coolantOutput": 20.0}));
     }
 
     #[test]

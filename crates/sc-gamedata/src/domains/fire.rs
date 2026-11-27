@@ -19,6 +19,14 @@
 //! `temperatureEnabled` flags; `rules` gains the remaining gameplay fields and the smoke
 //! gases; `rooms[]` lists the room classes that can burn with their air, and
 //! `extinguishers[]` the hand extinguishers with their magazine.
+//!
+//! From `docs/datacore/item-resource-network.md`: items carry `misfireParams` (the whole
+//! misfire chain, beside the fire-only `misfire`), `overheatEnabled`, `cooling` (the cooling
+//! law's form, either form) and `heatGenByState`, both beside `temperature`, which stays the
+//! rate-form view MCsim reads; explosions carry their physics radii, pressure,
+//! friendly-fire and hit type, and a death explosion its owner's delay; `deathGas` is the gas
+//! released on death. `network` holds `ItemResourceNetworkGlobal`, and `thrusterDefaults` the
+//! thruster temperature blocks (thrusters have no fire path, so they are never items).
 
 use crate::domain::{Domain, DomainError, ParseContext, field};
 use crate::entity::{component, components};
@@ -228,6 +236,24 @@ pub struct Explosion {
     pub min_radius: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_radius: Option<f64>,
+    /// `ExplosionParams.minPhysRadius` / `maxPhysRadius`: the radii of the physics push.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_phys_radius: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_phys_radius: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pressure: Option<f64>,
+    /// `None`, `Self` or `Team`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub friendly_fire: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hit_type: Option<String>,
+    /// Death explosions only: the owner's `SHealthComponentParams.ExplosionDelayTime`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delay: Option<f64>,
+    /// Death explosions only: the owner's `ExplosionRandomDelayRange`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub random_delay: Option<f64>,
 }
 
 impl Explosion {
@@ -264,6 +290,207 @@ pub struct Temperature {
     pub heat_gen: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub min_cooling_temperature: Option<f64>,
+}
+
+/// `EntityTemperature.coolingEqualizationParams` of an item, either form.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Cooling {
+    /// `_Type_`: `rateAtDifference` or `multiplier` (an unknown struct keeps its type).
+    pub form: String,
+    /// `coolingEqualizationMultiplier`, multiplier form only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub multiplier: Option<f64>,
+}
+
+/// One `EntityTemperatureResourceHeatGeneration`: heat made in a resource state.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct HeatGen {
+    /// Name of the `ItemResourceState` the entry points at.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resource: Option<String>,
+    /// `baselineTemperatureChange`.
+    pub value: f64,
+}
+
+/// One `triggerConditions[]` entry of `EntityComponentMisfireParams`, with its struct type.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MisfireCondition {
+    #[serde(rename = "type")]
+    pub ty: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub degradation: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub damage: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub heat: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub distortion: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub critical_conditions: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub functionality_min: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_time_for_trigger: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mean_time_for_condition: Option<f64>,
+    /// Struct types of the effects `misfireArray` points at.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub effects: Option<Vec<String>>,
+    /// `misfireArray` entries that are null.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub null_effects: Option<usize>,
+}
+
+/// One weighted pick of a misfire level.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct MisfirePick {
+    pub weight: f64,
+    /// Struct types of the effects the pick points at.
+    pub effects: Vec<String>,
+}
+
+/// One `misfires[]` entry.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MisfireEffect {
+    #[serde(rename = "type")]
+    pub ty: String,
+    /// Whether any level pick or trigger condition points at this effect.
+    pub referenced: bool,
+    /// `SLegacyMisfireEventParams.uiSeverity`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub severity: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub regen_reduction_ratio: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub health_reduction_ratio: Option<f64>,
+}
+
+/// The whole `EntityComponentMisfireParams` chain of an item, fire effect or not.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MisfireParams {
+    pub window: Range,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub conditions: Vec<MisfireCondition>,
+    pub level_count: usize,
+    /// Per level, its weighted picks (an empty level is `[]`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub levels: Vec<Vec<MisfirePick>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<MisfireEffect>,
+}
+
+/// One `SHealthComponentParams.DeathGasComposition[]` entry (`SGasMass`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct DeathGas {
+    /// Short name of the `GasParams` record; absent when the record's gas is null.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gas: Option<String>,
+    pub mass: f64,
+}
+
+/// One `networkResources[]` entry of `ItemResourceNetworkGlobal`, by position.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkResource {
+    pub index: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name_key: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub container_resources: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_shared: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub affects_item_functionality: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub item_must_be_online: Option<bool>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PowerDistribution {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pools_fill_min: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cooler_min: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pools_proportion: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pool_default_weapons: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pool_default_engines: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pool_default_shields: Option<f64>,
+}
+
+/// `ItemResourceNetworkGlobal`: the resource network's constants.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Network {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_power_to_coolant_ratio: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thruster_coolant_multiplier: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub power_base_conversion_rate: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub misfire_repair_grace_period: Option<f64>,
+    /// `powerParams.modifiers[].additiveModifier`, in order.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub power_modifiers: Vec<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_power_distribution: Option<PowerDistribution>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub resources: Vec<NetworkResource>,
+}
+
+/// One distinct thruster temperature block and how many thrusters carry it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThermalSet {
+    pub count: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cooling_form: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cooling_equalization_multiplier: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cooling_equalization_rate: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature_difference: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_cooling_temperature: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub overheat_enabled: Option<bool>,
+    /// The three thresholds as the record holds them, whatever `overheatEnabled` says.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub overheat: Option<Overheat>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub misfire_temperature: Option<Range>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub heat_gen_by_state: Vec<HeatGen>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fire_hazard: Option<bool>,
+    /// `signatureParams.enable`: whether temperature makes IR signature.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ir_signature_enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_parent_room_occupant: Option<bool>,
+}
+
+/// The temperature blocks of every ship thruster (`SCItemThrusterParams`), grouped.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ThrusterDefaults {
+    pub thrusters: usize,
+    /// Distinct blocks, most common first.
+    pub sets: Vec<ThermalSet>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -315,6 +542,22 @@ pub struct FireItem {
     /// `EntityTemperature.enable`: whether the item tracks its own temperature.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub temperature_enabled: Option<bool>,
+    /// `itemResourceParams.enableOverheat`, true or false, wherever the record has it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub overheat_enabled: Option<bool>,
+    /// The full misfire chain; `misfire` stays the fire-only view.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub misfire_params: Option<MisfireParams>,
+    /// Gas released into the room on death.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub death_gas: Option<Vec<DeathGas>>,
+    /// The cooling law's form, for every item with a temperature block (`temperature` only
+    /// exists for the rate form).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cooling: Option<Cooling>,
+    /// Every `stateHeatGenerationValues[]` entry, in record order, either cooling form.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub heat_gen_by_state: Vec<HeatGen>,
 }
 
 /// The air a room class starts with.
@@ -546,11 +789,27 @@ pub fn parse_explosion(value: Option<&Value>) -> Option<Explosion> {
     if dealt.is_empty() {
         return None;
     }
+    let text = |k: &str| str_(at_opt(value, k)).map(str::to_string);
     Some(Explosion {
         damage: dealt,
         min_radius: num(at_opt(value, "minRadius")),
         max_radius: num(at_opt(value, "maxRadius")),
+        min_phys_radius: num(at_opt(value, "minPhysRadius")),
+        max_phys_radius: num(at_opt(value, "maxPhysRadius")),
+        pressure: num(at_opt(value, "pressure")),
+        friendly_fire: text("friendlyFire"),
+        hit_type: text("hitType"),
+        delay: None,
+        random_delay: None,
     })
+}
+
+/// A death explosion with its owner's delay fields (`SHealthComponentParams`).
+fn death_explosion_of(health: Option<&Map<String, Value>>) -> Option<Explosion> {
+    let mut e = parse_explosion(at_c(health, "DeathExplosionParams"))?;
+    e.delay = num(at_c(health, "ExplosionDelayTime"));
+    e.random_delay = num(at_c(health, "ExplosionRandomDelayRange"));
+    Some(e)
 }
 
 fn ignite_events(record: &GameRecord) -> Vec<IgniteEvent> {
@@ -679,6 +938,348 @@ fn temperature_of(record: &GameRecord) -> (Option<Overheat>, Option<Range>, Opti
     (overheat, misfire_temperature, temperature)
 }
 
+/// `coolingEqualizationParams._Type_` as a short form name; an unknown struct keeps its type.
+fn cooling_form(t: &Value) -> Option<String> {
+    let ty = str_(at(t, "coolingEqualizationParams._Type_"))?;
+    Some(
+        match ty {
+            "CoolingEqualizationRateAtTemperatureDifference" => "rateAtDifference",
+            "CoolingEqualizationMultiplier" => "multiplier",
+            other => other,
+        }
+        .to_string(),
+    )
+}
+
+/// A record's `PhysType.temperature` block, when it is an object.
+fn temperature_block(record: &GameRecord) -> Option<&Value> {
+    let comp = component(record, "SEntityPhysicsControllerParams");
+    at_c(comp, "PhysType.temperature").filter(|t| t.is_object())
+}
+
+/// `cooling`: the form of the cooling law and, for the multiplier form, its multiplier.
+fn cooling_of(record: &GameRecord) -> Option<Cooling> {
+    let t = temperature_block(record)?;
+    Some(Cooling {
+        form: cooling_form(t)?,
+        multiplier: num(at(
+            t,
+            "coolingEqualizationParams.coolingEqualizationMultiplier",
+        )),
+    })
+}
+
+/// Item-level `heatGenByState`, whatever the cooling form.
+fn item_heat_gen(record: &GameRecord) -> Vec<HeatGen> {
+    temperature_block(record).map_or_else(Vec::new, |t| heat_gen_by_state(record, t))
+}
+
+/// `ItemResourceComponentParams.states[]` names by `_Pointer_`.
+fn state_names(record: &GameRecord) -> HashMap<String, String> {
+    as_list(at_c(
+        component(record, "ItemResourceComponentParams"),
+        "states",
+    ))
+    .filter_map(|s| {
+        let p = ptr(s.get("_Pointer_"));
+        (!p.is_empty()).then(|| (p, str_(s.get("name")).unwrap_or_default().to_string()))
+    })
+    .collect()
+}
+
+/// `stateHeatGenerationValues[]` with each state pointer resolved to the state's name.
+fn heat_gen_by_state(record: &GameRecord, t: &Value) -> Vec<HeatGen> {
+    let names = state_names(record);
+    as_list(at(t, "itemResourceParams.stateHeatGenerationValues"))
+        .filter_map(|h| {
+            Some(HeatGen {
+                state: names.get(&ptr(h.get("state"))).cloned(),
+                resource: str_(h.get("resource")).map(str::to_string),
+                value: num(h.get("baselineTemperatureChange"))?,
+            })
+        })
+        .collect()
+}
+
+/// `itemResourceParams.enableOverheat` of a record's temperature block.
+fn overheat_enabled_of(record: &GameRecord) -> Option<bool> {
+    let comp = component(record, "SEntityPhysicsControllerParams");
+    let t = at_c(comp, "PhysType.temperature").filter(|t| t.is_object())?;
+    at(t, "itemResourceParams.enableOverheat").map(|v| js_truthy(Some(v)))
+}
+
+/// The struct type of every `misfires[]` entry by `_Pointer_`.
+fn misfire_effect_types(params: &Map<String, Value>) -> HashMap<String, String> {
+    as_list(params.get("misfires"))
+        .filter_map(|m| {
+            let p = ptr(m.get("_Pointer_"));
+            (!p.is_empty()).then(|| {
+                (
+                    p,
+                    str_(m.get("_Type_")).unwrap_or_default().to_string(),
+                )
+            })
+        })
+        .collect()
+}
+
+/// Effect types a `misfireArray` points at, and how many of its entries are null.
+fn pointed_effects(array: Option<&Value>, types: &HashMap<String, String>) -> (Vec<String>, usize) {
+    let mut effects = Vec::new();
+    let mut nulls = 0;
+    for x in array.and_then(Value::as_array).into_iter().flatten() {
+        if x.is_null() {
+            nulls += 1;
+        } else if let Some(t) = types.get(&ptr(Some(x))) {
+            effects.push(t.clone());
+        }
+    }
+    (effects, nulls)
+}
+
+/// `misfireParams`: the full misfire chain, or `None` when the component is absent or an
+/// empty shell (no condition, level or effect).
+fn misfire_params_of(record: &GameRecord) -> Option<MisfireParams> {
+    let params = component(record, "EntityComponentMisfireParams")?;
+    let types = misfire_effect_types(params);
+    let mut pointed: Vec<String> = Vec::new();
+    let conditions: Vec<MisfireCondition> = as_list(params.get("triggerConditions"))
+        .map(|c| {
+            let n = |k: &str| num(c.get(k));
+            let critical = c.get("criticalConditions").and_then(Value::as_array).map(|a| {
+                a.iter()
+                    .filter_map(|x| str_(Some(x)).map(str::to_string))
+                    .collect()
+            });
+            let has_array = c.get("misfireArray").is_some_and(Value::is_array);
+            let (effects, nulls) = pointed_effects(c.get("misfireArray"), &types);
+            for x in c.get("misfireArray").and_then(Value::as_array).into_iter().flatten() {
+                pointed.push(ptr(Some(x)));
+            }
+            MisfireCondition {
+                ty: str_(c.get("_Type_")).unwrap_or_default().to_string(),
+                degradation: n("degradation"),
+                damage: n("damage"),
+                heat: n("heat"),
+                distortion: n("distortion"),
+                critical_conditions: critical,
+                functionality_min: n("functionalityMin"),
+                min_time_for_trigger: n("minTimeForTrigger"),
+                mean_time_for_condition: n("meanTimeForCondition"),
+                effects: has_array.then_some(effects),
+                null_effects: (nulls > 0).then_some(nulls),
+            }
+        })
+        .collect();
+    let levels: Vec<Vec<MisfirePick>> = as_list(params.get("misfireLevels"))
+        .map(|level| {
+            as_list(level.get("misfireProbabilityArray"))
+                .map(|p| {
+                    for x in p.get("misfireArray").and_then(Value::as_array).into_iter().flatten() {
+                        pointed.push(ptr(Some(x)));
+                    }
+                    MisfirePick {
+                        weight: num(p.get("weight")).unwrap_or(0.0),
+                        effects: pointed_effects(p.get("misfireArray"), &types).0,
+                    }
+                })
+                .collect()
+        })
+        .collect();
+    let effects: Vec<MisfireEffect> = as_list(params.get("misfires"))
+        .map(|m| {
+            let p = ptr(m.get("_Pointer_"));
+            MisfireEffect {
+                ty: str_(m.get("_Type_")).unwrap_or_default().to_string(),
+                referenced: !p.is_empty() && pointed.contains(&p),
+                severity: str_(m.get("uiSeverity")).map(str::to_string),
+                duration: num(m.get("duration")),
+                regen_reduction_ratio: num(at_c(Some(m), "itemParams.regenReductionRatio")),
+                health_reduction_ratio: num(at_c(Some(m), "itemParams.healthReductionRatio")),
+            }
+        })
+        .collect();
+    if conditions.is_empty() && levels.is_empty() && effects.is_empty() {
+        return None;
+    }
+    Some(MisfireParams {
+        window: Range {
+            min: num(params.get("minWindowLength")),
+            max: num(params.get("maxWindowLength")),
+        },
+        conditions,
+        level_count: levels.len(),
+        levels,
+        effects,
+    })
+}
+
+/// `DeathGasComposition[]` of an item's health component, gas joined to its record.
+fn death_gas_of(record: &GameRecord, records: &RecordSet) -> Option<Vec<DeathGas>> {
+    let health = component(record, "SHealthComponentParams");
+    let out: Vec<DeathGas> = as_list(at_c(health, "DeathGasComposition"))
+        .filter_map(|g| {
+            let gas = g.get("Gas").filter(|x| !x.is_null());
+            Some(DeathGas {
+                gas: gas.and_then(|x| {
+                    records
+                        .follow(Some(x))
+                        .map(short_of)
+                        .or_else(|| ref_short_name(Some(x)).map(str::to_string))
+                }),
+                mass: num(g.get("Mass"))?,
+            })
+        })
+        .collect();
+    (!out.is_empty()).then_some(out)
+}
+
+/// `ItemResourceNetworkGlobal` → `network`.
+pub fn parse_network(record: &GameRecord) -> Network {
+    let v = &record.value;
+    let n = |k: &str| num(at(v, k));
+    let d = |k: &str| num(at(v, &format!("defaultPowerDistributionParams.{k}")));
+    let dist = PowerDistribution {
+        pools_fill_min: at(v, "defaultPowerDistributionParams.powerDistPoolsFillMin")
+            .and_then(Value::as_bool),
+        cooler_min: d("powerDistCoolerMin"),
+        pools_proportion: d("powerDistPoolsProportion"),
+        pool_default_weapons: d("poolDefaultWeapons"),
+        pool_default_engines: d("poolDefaultEngines"),
+        pool_default_shields: d("poolDefaultShields"),
+    };
+    let resources = at(v, "networkResources")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .filter_map(|(index, r)| {
+            let r = r.as_object()?;
+            let flag = |k: &str| r.get(k).and_then(Value::as_bool);
+            Some(NetworkResource {
+                index,
+                name_key: str_(r.get("name")).map(|s| s.trim_start_matches('@').to_string()),
+                container_resources: r
+                    .get("containerResources")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|c| ref_short_name(Some(c)).map(str::to_string))
+                    .collect(),
+                is_shared: flag("isShared"),
+                affects_item_functionality: flag("affectsItemFunctionality"),
+                item_must_be_online: flag("itemMustBeOnline"),
+            })
+        })
+        .collect();
+    Network {
+        max_power_to_coolant_ratio: n("maxPowerToCoolantRatio"),
+        thruster_coolant_multiplier: n("thrusterCoolantMultiplier"),
+        power_base_conversion_rate: n("powerBaseConversionRate"),
+        misfire_repair_grace_period: n("misfireRepairGracePeriod"),
+        power_modifiers: as_list(at(v, "powerParams.modifiers"))
+            .filter_map(|m| num(m.get("additiveModifier")))
+            .collect(),
+        default_power_distribution: (dist != PowerDistribution::default()).then_some(dist),
+        resources,
+    }
+}
+
+/// A thruster's temperature block as one comparable set (count 1).
+fn thermal_set(record: &GameRecord) -> Option<ThermalSet> {
+    let t = temperature_block(record)?;
+    let res = at(t, "itemResourceParams");
+    let flag = |v: Option<&Value>| v.map(|v| js_truthy(Some(v)));
+    let overheat = Overheat {
+        warning: num(at_opt(res, "overheatWarningTemperature")),
+        at: num(at_opt(res, "overheatTemperature")),
+        recovery: num(at_opt(res, "overheatRecoveryTemperature")),
+    };
+    let misfire = Range {
+        min: num(at(t, "misfireTemperatureRange.minimum")),
+        max: num(at(t, "misfireTemperatureRange.maximum")),
+    };
+    Some(ThermalSet {
+        count: 1,
+        enabled: flag(at(t, "enable")),
+        cooling_form: cooling_form(t),
+        cooling_equalization_multiplier: num(at(
+            t,
+            "coolingEqualizationParams.coolingEqualizationMultiplier",
+        )),
+        cooling_equalization_rate: num(at(t, "coolingEqualizationParams.coolingEqualizationRate")),
+        temperature_difference: num(at(t, "coolingEqualizationParams.temperatureDifference")),
+        min_cooling_temperature: num(at_opt(res, "minCoolingTemperature")),
+        overheat_enabled: flag(at_opt(res, "enableOverheat")),
+        overheat: (overheat != Overheat::default()).then_some(overheat),
+        misfire_temperature: (misfire != Range::default()).then_some(misfire),
+        heat_gen_by_state: heat_gen_by_state(record, t),
+        fire_hazard: flag(at(t, "fireHazard.enable")),
+        ir_signature_enabled: flag(at(t, "signatureParams.enable")),
+        use_parent_room_occupant: flag(at(t, "useParentRoomOccupant")),
+    })
+}
+
+/// The whole raw temperature block as a comparable string: `_Pointer_` keys dropped, each
+/// heat entry's `state` pointer replaced by the state's name, any other pointer reduced to a
+/// marker. Two thrusters share a set only when every field of the block matches, published
+/// or not.
+fn thermal_key(record: &GameRecord, t: &Value) -> String {
+    fn strip(v: &Value) -> Value {
+        match v {
+            Value::Object(m) => Value::Object(
+                m.iter()
+                    .filter(|(k, _)| k.as_str() != "_Pointer_")
+                    .map(|(k, v)| (k.clone(), strip(v)))
+                    .collect(),
+            ),
+            Value::Array(a) => Value::Array(a.iter().map(strip).collect()),
+            Value::String(s) if s.starts_with("_PointsTo_:") => Value::String("_PointsTo_".into()),
+            other => other.clone(),
+        }
+    }
+    let names = state_names(record);
+    let mut block = strip(t);
+    if let Some(list) = block
+        .pointer_mut("/itemResourceParams/stateHeatGenerationValues")
+        .and_then(Value::as_array_mut)
+    {
+        let raw = as_list(at(t, "itemResourceParams.stateHeatGenerationValues"));
+        for (entry, src) in list.iter_mut().zip(raw) {
+            if let Some(m) = entry.as_object_mut() {
+                let name = names.get(&ptr(src.get("state"))).cloned();
+                m.insert("state".into(), name.map_or(Value::Null, Value::String));
+            }
+        }
+    }
+    block.to_string()
+}
+
+/// `thrusterDefaults`: the distinct temperature blocks of the ship thrusters, with counts.
+/// Grouped on the whole raw block (`thermal_key`); most common first, ties in key order.
+fn thruster_defaults<'a>(records: impl Iterator<Item = &'a GameRecord>) -> Option<ThrusterDefaults> {
+    let mut sets: Vec<(String, ThermalSet)> = Vec::new();
+    for record in records.filter(|r| component(r, "SCItemThrusterParams").is_some()) {
+        let (Some(t), Some(set)) = (temperature_block(record), thermal_set(record)) else {
+            continue;
+        };
+        let key = thermal_key(record, t);
+        match sets.iter_mut().find(|(k, _)| *k == key) {
+            Some((_, s)) => s.count += 1,
+            None => sets.push((key, set)),
+        }
+    }
+    if sets.is_empty() {
+        return None;
+    }
+    sets.sort_by(|(ka, a), (kb, b)| b.count.cmp(&a.count).then_with(|| ka.cmp(kb)));
+    let sets: Vec<ThermalSet> = sets.into_iter().map(|(_, s)| s).collect();
+    Some(ThrusterDefaults {
+        thrusters: sets.iter().map(|s| s.count).sum(),
+        sets,
+    })
+}
+
 fn igniter_of(record: &GameRecord) -> Option<Igniter> {
     let c = component(record, "EntityComponentFireIgniter")?;
     Some(Igniter {
@@ -752,9 +1353,10 @@ pub fn parse_fire_item(record: &GameRecord, localization: &Localization) -> Opti
     let ty = str_(attach_def(record).get("Type"));
     let ignite = ignite_events(record);
     let health = component(record, "SHealthComponentParams");
-    let death_explosion = parse_explosion(at_c(health, "DeathExplosionParams"));
+    let death_explosion = death_explosion_of(health);
     let hit_explosion = hit_explosion(record, ty);
     let misfire = misfire_of(record);
+    let misfire_params = misfire_params_of(record);
     let igniter = igniter_of(record);
     let (overheat, misfire_temperature, temperature) = temperature_of(record);
     let health_points = num(at_c(health, "Health"));
@@ -764,6 +1366,7 @@ pub fn parse_fire_item(record: &GameRecord, localization: &Localization) -> Opti
     if ignite.is_empty()
         && !death_explosion.as_ref().is_some_and(Explosion::thermal)
         && misfire.is_none()
+        && misfire_params.is_none()
         && hit_explosion.is_none()
         && igniter.is_none()
         && !damageable_tank
@@ -795,6 +1398,11 @@ pub fn parse_fire_item(record: &GameRecord, localization: &Localization) -> Opti
         critical_explosion: critical_explosion_of(record),
         fire_hazard,
         temperature_enabled,
+        overheat_enabled: overheat_enabled_of(record),
+        misfire_params,
+        death_gas: None,
+        cooling: cooling_of(record),
+        heat_gen_by_state: item_heat_gen(record),
     })
 }
 
@@ -884,6 +1492,8 @@ struct Summary {
     /// Ammo with an `ignitionChanceOverride` other than -1.
     bullet_ignition_overrides: usize,
     by_type: Map<String, Value>,
+    with_misfire_params: usize,
+    with_death_gas: usize,
 }
 
 impl Domain for Fire {
@@ -909,6 +1519,7 @@ impl Domain for Fire {
             "**/entities/scitem/weapons/**",
             "**/entities/scitem/carryables/**",
             "**/ammoparams/**",
+            "**/itemresourcenetwork/**",
         ]
     }
 
@@ -925,7 +1536,12 @@ impl Domain for Fire {
             .records
             .iter()
             .filter(|r| r.ty == "EntityClassDefinition" && under(r, SHIP_ITEMS))
-            .filter_map(|r| parse_fire_item(r, ctx.localization))
+            .filter_map(|r| {
+                parse_fire_item(r, ctx.localization).map(|mut i| {
+                    i.death_gas = death_gas_of(r, ctx.records);
+                    i
+                })
+            })
             .collect();
         items.sort_by(|a, b| {
             locale_compare(a.ty.as_deref().unwrap_or(""), b.ty.as_deref().unwrap_or(""))
@@ -1002,7 +1618,15 @@ impl Domain for Fire {
             burnable_cargo,
             bullet_ignition_overrides: ignition_overrides.len(),
             by_type,
+            with_misfire_params: items.iter().filter(|i| i.misfire_params.is_some()).count(),
+            with_death_gas: items.iter().filter(|i| i.death_gas.is_some()).count(),
         };
+        let network = ctx
+            .records
+            .iter()
+            .find(|r| r.ty == "ItemResourceNetworkGlobal")
+            .map(parse_network);
+        let thrusters = thruster_defaults(entities().filter(|r| under(r, SHIP_ITEMS)));
         let mut body = Map::new();
         if let Some(r) = rules {
             field(&mut body, "rules", &parse_fire_rules(r, ctx.records))?;
@@ -1016,6 +1640,12 @@ impl Domain for Fire {
         }
         if !ignition_overrides.is_empty() {
             field(&mut body, "ignitionOverrides", &ignition_overrides)?;
+        }
+        if let Some(n) = &network {
+            field(&mut body, "network", n)?;
+        }
+        if let Some(t) = &thrusters {
+            field(&mut body, "thrusterDefaults", t)?;
         }
         field(&mut body, "summary", &summary)?;
         Ok(body)
@@ -1369,5 +1999,294 @@ mod tests {
             json!({"damage": {"physical": 12500, "energy": 14500}, "minRadius": 40.0, "maxRadius": 40.0})
         );
         assert_eq!(body["summary"]["withHitExplosion"], json!(1));
+    }
+
+    #[test]
+    fn misfire_params_cover_every_chain_and_skip_empty_shells() {
+        let plant = rec(
+            "EntityClassDefinition",
+            "POWR_Chain",
+            json!({"Components": [
+                {"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": "PowerPlant"}},
+                {"_Type_": "EntityComponentMisfireParams", "minWindowLength": 15, "maxWindowLength": 120,
+                    "triggerConditions": [
+                        {"_Type_": "SMisfireStatCondition", "degradation": 1, "damage": 0.9, "heat": 0.6, "distortion": 0.6},
+                        {"_Type_": "SMisfireCriticalItemStateCondition", "criticalConditions": ["Damage"],
+                            "misfireArray": ["_PointsTo_:ptr:2"]}],
+                    "misfireLevels": [{"misfireProbabilityArray": []},
+                        {"misfireProbabilityArray": [{"weight": 5, "misfireArray": ["_PointsTo_:ptr:3"]}]}],
+                    "misfires": [
+                        {"_Type_": "SLegacyMisfireEventParams", "uiSeverity": "Major", "duration": 5,
+                            "itemParams": {"regenReductionRatio": 0.3, "healthReductionRatio": 0.6}},
+                        {"_Pointer_": "ptr:2", "_Type_": "SHostExplosionEffect", "explosionChance": 0.05},
+                        {"_Pointer_": "ptr:3", "_Type_": "SFireMisfireEffect"}]}]}),
+        );
+        let battery = rec(
+            "EntityClassDefinition",
+            "BATT_Null",
+            json!({"Components": [
+                {"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": "Battery"}},
+                {"_Type_": "EntityComponentMisfireParams", "minWindowLength": 15,
+                    "triggerConditions": [{"_Type_": "SMisfireFunctionalityCondition", "functionalityMin": 0,
+                        "minTimeForTrigger": 60, "meanTimeForCondition": 1, "misfireArray": [null, null]}],
+                    "misfireLevels": [], "misfires": []}]}),
+        );
+        let relay = rec(
+            "EntityClassDefinition",
+            "RELAY_Shell",
+            json!({"Components": [
+                {"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": "Relay"}},
+                {"_Type_": "EntityComponentMisfireParams", "minWindowLength": 15,
+                    "triggerConditions": [], "misfireLevels": [], "misfires": []}]}),
+        );
+        let body = parse(vec![plant, battery, relay]);
+        let items = body["items"].as_array().unwrap();
+        // The relay's component is an empty shell, so it is not listed.
+        assert_eq!(items.len(), 2);
+        let battery = &items[0];
+        assert_eq!(
+            battery["misfireParams"],
+            json!({"window": {"min": 15.0},
+                "conditions": [{"type": "SMisfireFunctionalityCondition", "functionalityMin": 0.0,
+                    "minTimeForTrigger": 60.0, "meanTimeForCondition": 1.0, "effects": [], "nullEffects": 2}],
+                "levelCount": 0})
+        );
+        assert!(battery.get("misfire").is_none());
+        let plant = &items[1];
+        assert_eq!(
+            plant["misfireParams"],
+            json!({"window": {"min": 15.0, "max": 120.0},
+                "conditions": [
+                    {"type": "SMisfireStatCondition", "degradation": 1.0, "damage": 0.9, "heat": 0.6, "distortion": 0.6},
+                    {"type": "SMisfireCriticalItemStateCondition", "criticalConditions": ["Damage"],
+                        "effects": ["SHostExplosionEffect"]}],
+                "levelCount": 2,
+                "levels": [[], [{"weight": 5.0, "effects": ["SFireMisfireEffect"]}]],
+                "effects": [
+                    {"type": "SLegacyMisfireEventParams", "referenced": false, "severity": "Major",
+                        "duration": 5.0, "regenReductionRatio": 0.3, "healthReductionRatio": 0.6},
+                    {"type": "SHostExplosionEffect", "referenced": true},
+                    {"type": "SFireMisfireEffect", "referenced": true}]})
+        );
+        // The fire-only view keeps its meaning.
+        assert_eq!(plant["misfire"]["fireByLevel"], json!([0.0, 1.0]));
+        assert_eq!(body["summary"]["withMisfireParams"], json!(2));
+    }
+
+    #[test]
+    fn heat_by_state_cooling_form_and_overheat_flag() {
+        let plant = rec(
+            "EntityClassDefinition",
+            "POWR_Heat",
+            json!({"Components": [
+                {"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": "PowerPlant"}},
+                {"_Type_": "EntityComponentFireIgniter", "strength": 1},
+                {"_Type_": "ItemResourceComponentParams", "states": [
+                    {"_Pointer_": "ptr:1", "name": "Online"}, {"_Pointer_": "ptr:4", "name": "Travelling"}]},
+                {"_Type_": "SEntityPhysicsControllerParams", "PhysType": {"temperature": {
+                    "enable": true,
+                    "coolingEqualizationParams": {"_Type_": "CoolingEqualizationRateAtTemperatureDifference",
+                        "coolingEqualizationRate": 3.75, "temperatureDifference": 400},
+                    "itemResourceParams": {"enableOverheat": false, "stateHeatGenerationValues": [
+                        {"state": "_PointsTo_:ptr:1", "resource": "Power", "baselineTemperatureChange": 0.55},
+                        {"state": "_PointsTo_:ptr:4", "resource": "Fuel", "baselineTemperatureChange": 0.7}]}}}}]}),
+        );
+        let body = parse(vec![plant]);
+        let it = &body["items"][0];
+        assert_eq!(it["overheatEnabled"], json!(false));
+        assert!(it.get("overheat").is_none());
+        assert_eq!(it["temperature"]["heatGen"], json!(0.7));
+        // `temperature` keeps its published keys; form and per-state heat sit beside it.
+        assert_eq!(
+            it["temperature"],
+            json!({"enabled": true, "coolingEqualizationRate": 3.75,
+                "temperatureDifference": 400.0, "heatGen": 0.7})
+        );
+        assert_eq!(it["cooling"], json!({"form": "rateAtDifference"}));
+        assert_eq!(
+            it["heatGenByState"],
+            json!([{"state": "Online", "resource": "Power", "value": 0.55},
+                {"state": "Travelling", "resource": "Fuel", "value": 0.7}])
+        );
+    }
+
+    #[test]
+    fn multiplier_form_item_gets_cooling_and_heat_without_temperature() {
+        let drive = rec(
+            "EntityClassDefinition",
+            "JDRV_Heat",
+            json!({"Components": [
+                {"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": "JumpDrive"}},
+                {"_Type_": "EntityComponentFireIgniter", "strength": 1},
+                {"_Type_": "ItemResourceComponentParams", "states": [{"_Pointer_": "ptr:2", "name": "Idle"}]},
+                {"_Type_": "SEntityPhysicsControllerParams", "PhysType": {"temperature": {
+                    "enable": false,
+                    "coolingEqualizationParams": {"_Type_": "CoolingEqualizationMultiplier",
+                        "coolingEqualizationMultiplier": 1},
+                    "itemResourceParams": {"stateHeatGenerationValues": [
+                        {"state": "_PointsTo_:ptr:2", "resource": "Power", "baselineTemperatureChange": 0}]}}}}]}),
+        );
+        let body = parse(vec![drive]);
+        let it = &body["items"][0];
+        assert!(it.get("temperature").is_none());
+        assert_eq!(it["cooling"], json!({"form": "multiplier", "multiplier": 1.0}));
+        assert_eq!(
+            it["heatGenByState"],
+            json!([{"state": "Idle", "resource": "Power", "value": 0.0}])
+        );
+    }
+
+    #[test]
+    fn explosion_physics_delay_and_death_gas() {
+        let r = |file: &str| format!("file://./../../libs/foundry/records/{file}.json");
+        let plant = rec(
+            "EntityClassDefinition",
+            "POWR_Mauler",
+            json!({"Components": [
+                {"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": "PowerPlant"}},
+                {"_Type_": "SHealthComponentParams", "Health": 10, "ExplosionDelayTime": 587,
+                    "ExplosionRandomDelayRange": 0,
+                    "DeathGasComposition": [{"Gas": r("roomsystem/gasparams/fineparticulatematter"), "Mass": 25},
+                        {"Gas": null, "Mass": 0.5}],
+                    "DeathExplosionParams": {"damage": {"DamageThermal": 100}, "minRadius": 0.5,
+                        "minPhysRadius": 1, "maxPhysRadius": 1.5, "pressure": 200,
+                        "friendlyFire": "Team", "hitType": "explosion"}}]}),
+        );
+        let soot = rec_at(
+            "GasParams",
+            "FineParticulateMatter",
+            "roomsystem/gasparams/fineparticulatematter",
+            json!({}),
+        );
+        let body = parse(vec![plant, soot]);
+        let it = &body["items"][0];
+        assert_eq!(
+            it["deathExplosion"],
+            json!({"damage": {"thermal": 100}, "minRadius": 0.5, "minPhysRadius": 1.0,
+                "maxPhysRadius": 1.5, "pressure": 200.0, "friendlyFire": "Team", "hitType": "explosion",
+                "delay": 587.0, "randomDelay": 0.0})
+        );
+        assert_eq!(
+            it["deathGas"],
+            json!([{"gas": "FineParticulateMatter", "mass": 25.0}, {"mass": 0.5}])
+        );
+        assert_eq!(body["summary"]["withDeathGas"], json!(1));
+    }
+
+    #[test]
+    fn network_constants_and_thruster_defaults() {
+        let res = |name: &str, shared: bool| {
+            json!({"name": name, "containerResources": [{"_RecordName_": "ResourceType.Electricity"}],
+                "isShared": shared, "affectsItemFunctionality": true, "itemMustBeOnline": true})
+        };
+        let global = rec_at(
+            "ItemResourceNetworkGlobal",
+            "ItemResourceNetworkGlobal",
+            "itemresourcenetwork/itemresourcenetworkglobal",
+            json!({"maxPowerToCoolantRatio": 2.5, "thrusterCoolantMultiplier": 1,
+                "powerBaseConversionRate": 1, "misfireRepairGracePeriod": 1.5,
+                "powerParams": {"modifiers": [{"additiveModifier": 0}, {"additiveModifier": 1}]},
+                "defaultPowerDistributionParams": {"powerDistPoolsFillMin": true, "powerDistCoolerMin": 0.5},
+                "networkResources": [res("@RN_resource_Power", false), {"name": "@LOC_EMPTY", "isShared": true}]}),
+        );
+        let thruster = |short: &str, overheat: f64| {
+            rec(
+                "EntityClassDefinition",
+                short,
+                json!({"Components": [
+                    {"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": "MainThruster"}},
+                    {"_Type_": "SCItemThrusterParams", "thrustCapacity": 1},
+                    {"_Type_": "ItemResourceComponentParams", "states": [{"_Pointer_": "ptr:1", "name": "Online"}]},
+                    {"_Type_": "SEntityPhysicsControllerParams", "PhysType": {"temperature": {
+                        "enable": true, "fireHazard": {"enable": false}, "useParentRoomOccupant": false,
+                        "signatureParams": {"enable": false},
+                        "coolingEqualizationParams": {"_Type_": "CoolingEqualizationMultiplier",
+                            "coolingEqualizationMultiplier": 1},
+                        "misfireTemperatureRange": {"minimum": 370, "maximum": 525},
+                        "itemResourceParams": {"enableOverheat": true, "minCoolingTemperature": 300,
+                            "overheatTemperature": overheat, "overheatWarningTemperature": 370,
+                            "overheatRecoveryTemperature": 350,
+                            "stateHeatGenerationValues": [{"state": "_PointsTo_:ptr:1", "resource": "Fuel",
+                                "baselineTemperatureChange": 1}]}}}}]}),
+            )
+        };
+        let body = parse(vec![
+            global,
+            thruster("THR_A", 525.0),
+            thruster("THR_B", 525.0),
+            thruster("THR_C", 600.0),
+        ]);
+        assert_eq!(
+            body["network"],
+            json!({"maxPowerToCoolantRatio": 2.5, "thrusterCoolantMultiplier": 1.0,
+                "powerBaseConversionRate": 1.0, "misfireRepairGracePeriod": 1.5,
+                "powerModifiers": [0.0, 1.0],
+                "defaultPowerDistribution": {"poolsFillMin": true, "coolerMin": 0.5},
+                "resources": [
+                    {"index": 0, "nameKey": "RN_resource_Power", "containerResources": ["Electricity"],
+                        "isShared": false, "affectsItemFunctionality": true, "itemMustBeOnline": true},
+                    {"index": 1, "nameKey": "LOC_EMPTY", "isShared": true}]})
+        );
+        let set = |count: usize, at: f64| {
+            json!({"count": count, "enabled": true, "coolingForm": "multiplier",
+                "coolingEqualizationMultiplier": 1.0, "minCoolingTemperature": 300.0,
+                "overheatEnabled": true, "overheat": {"warning": 370.0, "at": at, "recovery": 350.0},
+                "misfireTemperature": {"min": 370.0, "max": 525.0},
+                "heatGenByState": [{"state": "Online", "resource": "Fuel", "value": 1.0}],
+                "fireHazard": false, "irSignatureEnabled": false, "useParentRoomOccupant": false})
+        };
+        assert_eq!(
+            body["thrusterDefaults"],
+            json!({"thrusters": 3, "sets": [set(2, 525.0), set(1, 600.0)]})
+        );
+        // Thrusters have no fire path, so none is an item.
+        assert_eq!(body["items"], json!([]));
+    }
+
+    #[test]
+    fn thruster_sets_split_on_unpublished_fields_and_ties_are_ordered() {
+        let thruster = |short: &str, initial: f64, multiplier: f64| {
+            rec(
+                "EntityClassDefinition",
+                short,
+                json!({"Components": [
+                    {"_Type_": "SCItemThrusterParams", "thrustCapacity": 1},
+                    {"_Type_": "ItemResourceComponentParams", "states": [{"_Pointer_": format!("ptr:{short}"), "name": "Online"}]},
+                    {"_Type_": "SEntityPhysicsControllerParams", "PhysType": {"temperature": {
+                        "enable": true, "initialTemperature": initial,
+                        "coolingEqualizationParams": {"_Type_": "CoolingEqualizationMultiplier",
+                            "coolingEqualizationMultiplier": multiplier},
+                        "itemResourceParams": {"stateHeatGenerationValues": [
+                            {"state": format!("_PointsTo_:ptr:{short}"), "resource": "Fuel",
+                                "baselineTemperatureChange": 1}]}}}}]}),
+            )
+        };
+        let order = |first: &str, second: &str| {
+            let pick = |s: &str| match s {
+                "A" => thruster("THR_A", -1.0, 3.0),
+                _ => thruster("THR_B", -1.0, 2.0),
+            };
+            parse(vec![
+                pick(first),
+                pick(second),
+                thruster("THR_C", -1.0, 1.0),
+                thruster("THR_D", -1.0, 1.0),
+                thruster("THR_E", 5.0, 1.0),
+            ])
+        };
+        let body = order("A", "B");
+        let sets = body["thrusterDefaults"]["sets"].as_array().unwrap();
+        let view: Vec<_> = sets
+            .iter()
+            .map(|s| (s["count"].clone(), s["coolingEqualizationMultiplier"].clone()))
+            .collect();
+        // C and D differ only in their state pointers, which resolve to the same name: one
+        // set. E differs from them only in the unpublished `initialTemperature`: its own set.
+        assert_eq!(view.len(), 4);
+        assert_eq!(view[0], (json!(2), json!(1.0)));
+        assert_eq!(view.iter().filter(|v| v.1 == json!(1.0)).count(), 2);
+        // The sets of count 1 come in key order, not record order.
+        assert_eq!(body["thrusterDefaults"], order("B", "A")["thrusterDefaults"]);
+        assert_eq!(body["thrusterDefaults"]["thrusters"], json!(5));
     }
 }

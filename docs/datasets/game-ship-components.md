@@ -17,7 +17,8 @@ Everything that slots into a ship and carries a stat: shields, quantum drives, p
   - identity `item_identity` (:48) from `SAttachableComponentParams.AttachDef`;
   - `power`, `em`, `ir` from `resource_profile` (:109), the `ItemResourceComponentParams.states[]` entry named `Online` (else the first);
   - `health` `SHealthComponentParams.Health`; `mass` `SEntityPhysicsControllerParams.PhysType.Mass`; `distortionMax` `SDistortionParams.Maximum`;
-  - `durability` `durability_of` (:235); `distortion` `distortion_of` (:297); `volume` `AttachDef.inventoryOccupancyVolume.microSCU`.
+  - `durability` `durability_of` (:235); `distortion` `distortion_of` (:297); `volume` `AttachDef.inventoryOccupancyVolume.microSCU`;
+  - `powerPriority` `power_priority`, `powerMin` `power_min`, `powerBands` `power_bands`, `states` `network_states` (all from `ItemResourceComponentParams`; added after `detail` in each item).
 - Localization (`Data/Localization/english/global.ini`) for names.
 - Code: `parse_component` (components.rs:568), `parse_components` (:635), `Domain::parse` (:678). Groups are sorted by size, then name.
 - Derives from no other dataset. Cargo grids read `inventorycontainers` records through `domains/containers.rs` `parse_container`.
@@ -27,6 +28,8 @@ Everything that slots into a ship and carries a stat: shields, quantum drives, p
 Top-level keys: `_source`, `_extracted`, `_build`, `_assumptions[]` (when a `kind` or a `jumpFuelEstimate` is present; on LIVE and PTU it holds both notes, see Derived values), then one array per category in first-seen order, then `summary`. `_schema: "game-ship-components@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
 
 `summary` (LIVE): armor 225, batteries 6, missileRacks 173, cargoGrids 143, coolers 84, countermeasures 198, fuelTanks 217, quantumFuelTanks 157, jumpDrives 12, lifeSupport 12, powerPlants 89, quantumDrives 63, quantumEnforcement 7, radars 79, selfDestruct 7, shields 73, thrusters 1485, weapons 244, mounts 117, emp 7, missiles 67.
+
+The item-resource-network fields (`powerPriority`, `powerMin`, `powerBands`, `states`, the two `durability.wear` additions) were added without a schema bump. Measured as compact JSON with the same serializer, they take the LIVE file from 3,331,865 to 4,101,550 bytes and the PTU file from 3,348,463 to 4,118,751; `states` on the 1,485 thrusters is the largest share.
 
 ### Common fields (every category)
 
@@ -45,7 +48,15 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_assumptions[]` (when a `kin
 | `health` | number? | Item health | 0 – 750,000; 2964 | `SHealthComponentParams.Health` |
 | `mass` | number? | Physics mass | −1 – 6,870,000; 2881; the −1 is read as is, meaning not established | `PhysType.Mass` |
 | `distortionMax` | number? | Distortion absorbed before the item shuts down | 10 – 500,000; 733 | `SDistortionParams.Maximum` |
-| `durability` | object? | `health`, `resistances` (multipliers ≠ 1 only), `selfRepair {count, seconds, healthRatio}`, `repairRestoreRatio`, `wear {maxLifetimeHours, damageConversionRate, overheatMultiplier}`, `misfireWindow {min, max}` | 3321 | health, `ItemResourceComponentParams.selfRepair`, first `SDegradationParams.accumulators[]`, `EntityComponentMisfireParams` |
+| `durability` | object? | `health`, `resistances` (multipliers ≠ 1 only), `selfRepair {count, seconds, healthRatio}`, `repairRestoreRatio`, `wear {maxLifetimeHours, damageConversionRate, overheatMultiplier, atmosphereMultiplier, onlyWhenAttached}`, `misfireWindow {min, max}` | 3321 | health, `ItemResourceComponentParams.selfRepair`, first `SDegradationParams.accumulators[]`, `EntityComponentMisfireParams` |
+| `durability.wear.atmosphereMultiplier` | number? | Wear rate multiplier in atmosphere (inference from the name) | 578 items: 1 on 564, 1.5 on 14 | `SWearAccumulatorParams.AtmosphereMultiplier` |
+| `durability.wear.onlyWhenAttached` | bool? | The item wears only while fitted (inference from the name) | 578 items: true 454, false 124 | `SWearAccumulatorParams.AccumulateOnlyWhenAttached` |
+| `powerPriority` | number? | `defaultPriority`, a bare integer: the item's priority when a resource is short (inference from the name). Which end wins is not stated | 2703 items: 50 ×2216, 100 ×340 (fuel and quantum fuel tanks), 30 ×84 (coolers), 10 ×62 (quantum drives), 0 ×1 | `ItemResourceComponentParams.defaultPriority` |
+| `powerMin` | number? | `minimumConsumptionFraction` of the delta that consumes `Power` in the state `power` is read from (`Online`, else the first): the share of the request below which the item does not run (inference). A fraction, not segments | 550 items; 0 – 1 (1 ×221, 0 ×132 guns, 0.5 ×63) | `states[].deltas[].minimumConsumptionFraction` |
+| `powerBands[]` | array? | That state's three `powerRanges` bands as the record holds them: `{band, start, modifier, registered}`, `band` one of `low`, `medium`, `high`, `registered` the record's `registerRange`. Absent when no band is registered and every modifier is 1. Inference: `start` is the number of power segments at which the band begins and `modifier` scales output in it; the record does not say what it multiplies. Also inference: a band with `registered` false (always `start` 0 on LIVE) is one the item does not have, so a consumer that follows that reading skips it; the dataset keeps it because many carry a non-neutral modifier | 311 items: coolers 84, radars 79, shields 73, quantum drives 63, life support 12 (same on PTU); e.g. 1 / 0.7, 2 / 0.85, 3 / 1 on a 3-segment shield. Unregistered with modifier ≠ 1: radars low 0.7 ×79 and medium 0.85 ×79, quantum drives low ×63 and medium ×63, coolers low ×54 and medium ×15, shields low ×45 and medium ×11, life support low ×8 and medium ×4 | `states[].powerRanges.{low,medium,high}.{start, modifier, registerRange}` |
+| `states[]` | array? | Every `ItemResourceState` in record order: `name`, `consumption[]` and `generation[]` (one entry per delta side: `resource`, `amount`, `unit`, `delta`, and `minFraction` on consumption, `dynamic` true when the delta has a `dynamicAmountOverride` or `dynamicResourceOverride` struct, read as the amount being replaced at run time (inference: the structs are fieldless, e.g. `ItemResourceDynamicAmountCoolant`), `discharge` the storage delta's `discharge` flag, read as a draining tank (inference from the name)), and `reflects[]` (resources an `ItemResourceDeltaNetworkReflection` mirrors) | 2702 items; states `Online` 2478, `Idle` 192, `Travelling` 63, `Closed` / `Open` / `Pumping` 31 each, `Transiting` 12, `Power` 1 | `ItemResourceComponentParams.states[]` |
+| `states[].…[].unit` | string | Named by the amount field the record uses: `segment` (`SPowerSegmentResourceUnit.units`), `standard` (`standardResourceUnits`), `centi` (`centiResourceUnits`), `micro` (`microResourceUnits`). The scale between them is not stated | standard 3168, centi 1485 (thruster fuel), segment 392, micro 63 (quantum fuel) | `resourceAmountPerSecond` |
+| `states[].…[].delta` | string | The delta struct, `ItemResourceDelta<Kind>` as `consumption`, `generation`, `conversion` or `storage`. On `storage`, `consumption` is the fill rate and `generation` the drain rate (inference from the side names; the record does not say) | | `_Type_` |
 | `distortion` | object? | `max`, `decayDelay`, `decayRate`, `warningRatio`, `recoveryRatio`, `secondsToRecover` | 733; `secondsToRecover` 1 – 1056.11 | `SDistortionParams` |
 | `volume` | number? | Inventory volume, micro-SCU | 1 – 120,000,000; 3453 | `AttachDef.inventoryOccupancyVolume.microSCU` |
 | `stats` | object | Category stats, flat numbers keyed by the last path segment | always present | per category |
@@ -176,6 +187,7 @@ Computed rather than copied:
 - `power` sums every `Power` consumption delta in the online state; `powerOutput` / `coolantOutput` / `lifeSupportOutput` sum the generation deltas.
 - `durability.resistances` keeps only multipliers that differ from 1 (`health_resistances`, item_common.rs:219).
 - `jumpRange` is removed when it is the unbounded sentinel.
+- `powerBands` keeps all three bands with `registerRange` as `registered`, and is omitted only when no band is registered and every modifier is 1; reading an unregistered band as one the item does not have is an inference (see the field row); `states[].…[].unit` and `.delta` are named from the record's field and struct names; `powerMin` and `powerBands` come from the same state as `power`.
 
 ## Redaction
 
@@ -204,7 +216,7 @@ From `extracted-data` (build 4.10.201.48085, files dated 2026-11-24):
 - **Missile racks.** `SItemPortContainerComponentParams.Ports[].Types[].SubTypes` (`["Missile"]` on `MRCK_S03_BEHR_Dual_S02`) and `MinSize` (2), and `SCItemMissileRackParams.launchDelay` (0.125): published in [game-ordnance](game-ordnance.md) `racks[]`, not here.
 - **Cargo containers.** `InventoryContainer.inventoryType.maxPermittedItemSize` (1.25 × 2.5 × 1.25 on `aegs_avenger_cargogrid_stalker`, i.e. the largest box that fits), `minPermittedItemSize`, `maxPercentageErasedOnParentDestruction` 90, `isExternalContainer` false (all under `inventoryType`).
 - **Salvage tooling.** Salvage heads (`weapons[]` type `SalvageHead`) keep only `maxAmmoCount`; the records carry `SSalvageModifier` and `SWeaponActionFireSalvageRepairParams` numbers. Salvage modifiers (`utility/salvage/salvagemodifiers/*`) and salvage storages (`salvagemunching/salvageinternalstorage_*`, Reclaimer 448 SCU) are in no category. See [game-salvage](game-salvage.md).
-- **Resource profile.** `resource_profile` builds the full online `generation` / `consumption` lists but only `Power` draw and the per-category output reach the file; e.g. coolant draw and other states (`Offline`, `Travelling` for quantum drives) are dropped.
+- **Resource profile.** Built since the item-resource-network pass: `states[]` carries every state with every delta (the quantum drive `Travelling` state, the external tank `Open` / `Pumping` rates, coolant and fuel draws with their `dynamic` flag), next to `powerPriority`, `powerMin` and `powerBands`. The resource network's global constants are in [game-fire](game-fire.md) `network`.
 
 ### Values computable with other datasets
 
