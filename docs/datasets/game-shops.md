@@ -81,7 +81,7 @@ Nothing. `game-shops.json` is not in `PROSE_FIELDS`, and the file holds no prose
 
 ## Consumers
 
-- **starorg-codex** (branch `feat/dataset-reuse`): `crates/starorg-mcp/src/prebuilt.rs:181` needs top-level `selling`, `commodities`, `buying` and `summary`, schema 1, with no typed check. No typed field reader was found. The app's shop and kiosk prices come from UEX, which [dump-enhancements](../plans/specs/dump-enhancements.md) keeps out of the dumps ("Keep in the app").
+- **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:181` needs top-level `selling`, `commodities`, `buying` and `summary`, schema 1, with no typed check. No typed field reader was found. The app's shop and kiosk prices come from UEX, which [dump-enhancements](../plans/specs/dump-enhancements.md) keeps out of the dumps ("Keep in the app").
 - **sc-gamedata itself:** `src/query/shops.rs` and `src/query/sells.rs` answer shop queries from UEX rows. They do not read this file (no `game-shops` reference in `src/query/`).
 - **SCMCP:** generic `src/localdata.ts` access only.
 - No reads in snares, MCsim, Bindscape or sc-telemetry.

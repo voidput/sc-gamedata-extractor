@@ -8,7 +8,7 @@ status: active
 # Dump enhancements from starorg-codex
 
 Add to the published dumps (voidput/sc-gamedata-dumps) what the starorg-codex app
-(`~/git/starorg-strings`) already works out from the game data, and fix the prose leak. Source
+(`~/git/starorg-codex`) already works out from the game data, and fix the prose leak. Source
 of this plan: a read-only gap analysis of both repos on 2026-11-23 (sc-gamedata HEAD
 `a9097c91f`).
 
@@ -17,7 +17,7 @@ of this plan: a read-only gap analysis of both repos on 2026-11-23 (sc-gamedata 
 - **Rust parity.** Every new field must also be added to the app's Rust port
   (`crates/starorg-gamedata/src/domains/*`, checked by `compare.rs`), or the app's Diff of a
   published build against a local one shows it as noise. Each item is one sc-gamedata PR and one
-  starorg-strings PR.
+  starorg-codex PR.
 - **Estimates say so.** A field that rests on an assumption the data does not state gets an
   `Estimate` suffix (`perRollEstimate`, `shareEstimate`) and an `_assumptions` note in the file.
 - **Heuristics are tagged.** A field taken from a hand-written table carries
@@ -59,10 +59,16 @@ of this plan: a read-only gap analysis of both repos on 2026-11-23 (sc-gamedata 
 ## Progress (2026-11-23)
 
 TS side of items 1, 2, 7, 6 and 10 built in the working tree, uncommitted, measured on
-LIVE 4.10.201.48085 (415 tests pass). The Rust parity for all five is on starorg-strings
+LIVE 4.10.201.48085 (415 tests pass). The Rust parity for all five is on starorg-codex
 `feat/dump-loc-keys`, uncommitted: 23 of 28 datasets are byte-identical. Ships, fps-weapons,
 item-tags and search-index differ only by stale 2026-11-01 records left in sc-gamedata
 `extracted-data` (fix: a clean re-extract), and strings-english has no golden.
+
+**Codex side, checked 2026-11-27** (reported by the starorg-codex session, verified in `~/git/starorg-codex`):
+
+- The Rust parity for items 1, 2, 7, 6 and 10 is still uncommitted on `feat/dump-loc-keys`, now fast-forwarded to `dev` (18 files, compiles, starorg-gamedata tests pass). `dev` itself has no `nameKey` / `nameStatus` yet.
+- Item 4a: the app's `area_place_name` fix for contested zones is done on codex `dev` (`crates/starorg-mcp/src/hints.rs`, with a test).
+- `game-fire` will not be ported into the codex (`crates/starorg-gamedata`); decided by the user on 2026-11-27. The Rust parity rule in this spec does not expect a codex side for `game-fire`, nor for `game-ordnance` and `game-atmosphere` unless decided otherwise. The consumer matrix shows no codex reader for them.
 
 **Open:** the app's Diff (`starorg-core/src/dev/diff.rs`) has no redaction alignment, for
 strings or for prose, so a published build diffed against a local one shows removed text as
@@ -113,7 +119,7 @@ Built Rust-only (the TS parse is being retired on `feat/rust-switchover`), measu
   - **Deviation from the app (review fix):** the app's test rule (`first word contains "test"`)
     also catches `contestedzones`, so its `contestedzone` and `ghostarena` keys never match and
     the five contested-zone presets get no place. Here `contest*` words are not tests, so those
-    five are `Contested zones` (`heuristic`). The app's `area_place_name` needs the same fix.
+    five are `Contested zones` (`heuristic`). The app's `area_place_name` has the same fix on codex `dev` (2026-11-27).
   - LIVE has 167 areas: 151 heuristic, 3 curated, 1 test (`cave_full_test`) and 12 unplaced. The
     unplaced ones are the generic, food, hightech and lowtech themes, `soo`, `tsg` and four
     `special_*` event presets.
@@ -176,7 +182,7 @@ Built Rust-only (the TS parse is being retired on `feat/rust-switchover`), measu
       and a build diff shows every such row as changed. The patch-notes summary has to resolve
       the indexes before comparing.
     - The patch-notes summary (decision 3) is not built.
-    - The starorg-strings Rust parity does not apply, since the dataset is already built from
+    - The starorg-codex Rust parity does not apply, since the dataset is already built from
       the shared query code.
     - The golden compare flags item-sources (new fields) and item-obtain (no golden) until the
       goldens are rebuilt.
@@ -225,7 +231,7 @@ to 35,890), +2.7 KB on commodities.
 - **Open:**
   - `spots[].place` uses only the app's rock-cracker rule, so the other area places wait
     on 4a (join `spots[].area` to `game-item-sources` `areas[].name`).
-  - The starorg-strings Rust parity change is not done.
+  - The starorg-codex Rust parity change is not done.
 
 ## Items, in build order
 
@@ -405,7 +411,7 @@ to 35,890), +2.7 KB on commodities.
 - **Fuzzy matching:** place-query tiers and the `ores_for` last-word fallback.
 - **Per-build caches:** `obtain-hints.json` and the store layer.
 
-## Follow-ups in starorg-strings once fields exist
+## Follow-ups in starorg-codex once fields exist
 
 Replace the app's own computation with dump fields, keeping the old code as a fallback for older
 builds:
@@ -425,6 +431,6 @@ A new session in `~/git/sc-gamedata` can start with:
 
 > Implement `docs/plans/specs/dump-enhancements.md` (decisions are settled). Do items 1, 2, 7,
 > 6 and 10 as separate branches with tests and a dry-run size report,
-> each with its matching starorg-strings Rust parity change. Use workflows. Do not publish.
+> each with its matching starorg-codex Rust parity change. Use workflows. Do not publish.
 
 Flip `status` to `active` when work starts and to `done` when the last item merges.

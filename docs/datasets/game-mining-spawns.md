@@ -117,7 +117,7 @@ Nothing. `game-mining-spawns.json` is not in `PROSE_FIELDS`. `deposit` and `body
 ## Consumers
 
 - **SCMCP:** `src/versions.ts:37` registers `"mining-spawns": { file: "game-mining-spawns.json", collection: "locations" }` as the default cross-patch diff collection. Keep `locations` an array of records.
-- **starorg-codex** (branch `feat/dataset-reuse`):
+- **starorg-codex** (branch `dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:170` needs top-level `locations`, `rocks`, `oreSpawns`, `oreLocations` and `summary`, schema 1, and checks the type with `typed_mining_spawns` (line 136), which deserialises `query::mined::MiningSpawns`.
   - `crates/starorg-gamedata/src/query/mined.rs:17-61` reads:
     - `rocks[]` `rock`, `kind`, `tier`, `signature`, and `ores[]{element, minPercent, maxPercent, probability, qualityScale}`;

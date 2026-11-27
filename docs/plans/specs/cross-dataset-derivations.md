@@ -234,7 +234,7 @@ D7/D8 — game-search-index (still format 1, `game-search-index@1`)
 
 Consumers
 - SCMCP vendored TS loader (`loadSearchIndexEntries`) returns identical entries on new and baseline: 9,377 default, 13,998 with `all`.
-- The starorg-strings port has no strict column or key checks.
+- The starorg-codex port has no strict column or key checks.
 
 Regression (`jq -S`, `_extracted` deleted, vs /home/zedwil/git/worktrees/sc-gamedata-release/data)
 - 29 of 33 datasets identical; 4 changed, all additive only (deleting the new fields reproduces the baseline). No `_schema` bump.

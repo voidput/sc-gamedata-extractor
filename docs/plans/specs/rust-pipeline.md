@@ -12,9 +12,9 @@ and the starorg-codex app run the same code and parity checks stop being needed.
 
 ## State (2026-11-23)
 
-- Root `Cargo.toml` is a workspace, with `crates/sc-gamedata` duplicated from starorg-strings
+- Root `Cargo.toml` is a workspace, with `crates/sc-gamedata` duplicated from starorg-codex
   `crates/starorg-gamedata` (branch `feat/dump-loc-keys`, so it includes items 1, 2, 7, 6 and 10 of
-  [dump-enhancements](dump-enhancements.md)). starorg-strings keeps its copy for now.
+  [dump-enhancements](dump-enhancements.md)). starorg-codex keeps its copy for now.
 - The app-only `starorg-data` crate is replaced by `src/archive.rs`: only the p4k open and read,
   the DataCore export and the panic guard, at the same StarBreaker pin (`041e5592`), and the
   same lockfile.
@@ -31,7 +31,7 @@ and the starorg-codex app run the same code and parity checks stop being needed.
   vs `sc-gamedata all`): 29 of 29 `game-*.json` byte-identical apart from `_extracted`.
   `socpak.rs` gained `system_level_placements` (TS `systemLevelPlacements`, commit
   `350e7053b`), which places Nyx's bodies held by plain ring-segment containers (Levski and 21
-  other paths in `game-starmap`). starorg-strings' `starorg-gamedata` copy still needs it.
+  other paths in `game-starmap`). starorg-codex's `starorg-gamedata` copy still needs it.
 - 2026-11-25 (step 4, uncommitted): the Makefile drives `./target/release/sc-gamedata`
   (`make build` = `cargo build --release`) for every target the TS CLI ran. `make publish` /
   `republish` run `sc-gamedata publish --gh-script .tmp/gh-release-<CHANNEL>.sh`, then `sh` it
@@ -90,7 +90,7 @@ and the starorg-codex app run the same code and parity checks stop being needed.
    - Parity: SCMCP `src/rustquery.test.ts` (skipped unless both env vars are set) compares
      both on `data/`.
    - Change `mcp.rs` whenever `itemfinder.ts` changes.
-6. **starorg-strings** (decided 2026-11-23: keep both for now): its `starorg-gamedata` copy
+6. **starorg-codex** (decided 2026-11-23: keep both for now): its `starorg-gamedata` copy
    stays beside this crate. Changes go into both until a later decision makes one depend on
    the other.
 
@@ -100,4 +100,4 @@ and the starorg-codex app run the same code and parity checks stop being needed.
   watching or 1Password reads.
 
 - Since step 4 the Rust crate is the only producer. A dataset change goes into both copies
-  of the crate (this one and starorg-strings' `starorg-gamedata`, step 6).
+  of the crate (this one and starorg-codex's `starorg-gamedata`, step 6).

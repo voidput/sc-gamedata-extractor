@@ -76,7 +76,7 @@ Nothing (no `PROSE_FIELDS` entry). Crime descriptions are not read at all.
 
 ## Consumers
 
-- **starorg-codex** (`feat/dataset-reuse`) `crates/starorg-mcp/src/prebuilt.rs:166`: needs `crimes`, `jurisdictions`, `summary`; strips nothing.
+- **starorg-codex** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:166`: needs `crimes`, `jurisdictions`, `summary`; strips nothing.
 - SCMCP, snares, MCsim, Bindscape and sc-telemetry do not read it.
 - Contracts: `_build` equals the tag; `_schema` stem `game-law` once added ([consumer-datasets](../plans/specs/consumer-datasets.md)).
 

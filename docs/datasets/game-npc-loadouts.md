@@ -82,7 +82,7 @@ Nothing. Not in `PROSE_FIELDS`; there are no prose fields.
 
 ## Consumers
 
-- **starorg-codex app** (`feat/dataset-reuse`): `crates/starorg-mcp/src/prebuilt.rs:174` needs `actors`, `byLootTable`, `summary` and the file must read as `domains::npc_loadouts::NpcLoadouts`; not yet verified against a tag (`verified: &[]`). The Loot screen reads it in `crates/starorg-mcp/src/loot.rs`: `gear_rows` (:306) keeps actors with `lootable` (:315) and merges `wear` (:352); item chances and slots per class at :557. `app/src-tauri/src/contract/real/mod.rs:2625` loads it for the Loot screen.
+- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:174` needs `actors`, `byLootTable`, `summary` and the file must read as `domains::npc_loadouts::NpcLoadouts`; not yet verified against a tag (`verified: &[]`). The Loot screen reads it in `crates/starorg-mcp/src/loot.rs`: `gear_rows` (:306) keeps actors with `lootable` (:315) and merges `wear` (:352); item chances and slots per class at :557. `app/src-tauri/src/contract/real/mod.rs:2625` loads it for the Loot screen.
 - Not read by SCMCP, snares, MCsim, Bindscape or sc-telemetry.
 - Contracts that must not break:
   - [dump-reuse](../plans/specs/dump-reuse.md) E.4 and C: top-level `actors`, `byLootTable`, `summary`, and the `NpcActor` / `GearItem` / `Wear` field names as in the codex (`class`, `name`, `faction`, `lootTable`, `lootable`, `wear{min,max}`, `items[]{item, name, slot, chance, requires}`). `chance` stays `chance`.

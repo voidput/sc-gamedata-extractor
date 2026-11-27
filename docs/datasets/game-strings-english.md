@@ -54,7 +54,7 @@ Effect on other datasets' keys (LIVE): manufacturers keep 128 of 131 `nameKey`s;
 ## Consumers
 
 - **SCMCP** `src/versions.ts:45`: diffs `strings` between builds.
-- **starorg-codex** (`feat/dataset-reuse`) `crates/starorg-mcp/src/prebuilt.rs:150`: never takes it from a dump ("published with name keys only"); the app reads the player's own `global.ini` instead ([dump-reuse](../plans/specs/dump-reuse.md) decision 2, option b).
+- **starorg-codex** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:150`: never takes it from a dump ("published with name keys only"); the app reads the player's own `global.ini` instead ([dump-reuse](../plans/specs/dump-reuse.md) decision 2, option b).
 - **sc-gamedata** itself reads the table from the archive, not from this file; `diff.rs` loads snapshots of it to diff strings between builds.
 - Contracts: `_build` equals the tag; `_schema` stem `game-strings-english` once added ([consumer-datasets](../plans/specs/consumer-datasets.md)).
 

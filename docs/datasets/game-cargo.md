@@ -74,7 +74,7 @@ Nothing. `game-cargo.json` is not in `PROSE_FIELDS`, and the file holds no prose
 
 ## Consumers
 
-- **starorg-codex** (branch `feat/dataset-reuse`): `crates/starorg-mcp/src/prebuilt.rs:157` needs top-level `manifests`, `loading` and `summary`, schema 1, with no typed check. No typed reader of manifest fields was found. Dev mode shows whole records (shape fixture `crates/starorg-core/tests/fixtures/dev-shapes/game-cargo.json`).
+- **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:157` needs top-level `manifests`, `loading` and `summary`, schema 1, with no typed check. No typed reader of manifest fields was found. Dev mode shows whole records (shape fixture `crates/starorg-core/tests/fixtures/dev-shapes/game-cargo.json`).
 - **SCMCP:** not in `src/versions.ts` `DATASETS`. It is reachable through the generic `src/localdata.ts` listing and search.
 - No reads in snares, MCsim, Bindscape or sc-telemetry. sc-telemetry's `cargo`/`cargo_scu` come from `game-ships`, not this file.
 - Contracts to keep: only the general ones from [consumer-datasets](../plans/specs/consumer-datasets.md) (`_build` equals the tag) and the starorg `needs` keys above. `_schema: "game-cargo@1"` (since tags 4.10.201.48085 / 5.0.202.35026), and `build.json` `extractor` plus `files[]` hashes (same tags).

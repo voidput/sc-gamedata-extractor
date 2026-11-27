@@ -84,7 +84,7 @@ The others read game records, and some of them **share parse code or records** w
 
 ## Consumers
 
-Who reads which file, from the consumer repos (read-only grep, file:line evidence in each note). `●` marks a named reader of the file's fields or top-level keys, `g` marks generic access only, and `in-crate` marks a reader inside sc-gamedata. SCMCP's `src/localdata.ts` lists and searches every `game-*.json` in its data dir, so every file is generically reachable there. `g` is shown only where a note calls it out. starorg-codex is the app in `~/git/starorg-strings`, branch `feat/dataset-reuse`, whose dump reader (`crates/starorg-mcp/src/prebuilt.rs`) takes a file only when its required top-level keys are present.
+Who reads which file, from the consumer repos (read-only grep, file:line evidence in each note). `●` marks a named reader of the file's fields or top-level keys, `g` marks generic access only, and `in-crate` marks a reader inside sc-gamedata. SCMCP's `src/localdata.ts` lists and searches every `game-*.json` in its data dir, so every file is generically reachable there. `g` is shown only where a note calls it out. starorg-codex is the app in `~/git/starorg-codex`; its dump reader was built on `feat/dataset-reuse`, is merged into `dev` (checked 2026-11-27) and is not in a release yet (latest v1.6.0). That reader (`crates/starorg-mcp/src/prebuilt.rs`) takes a file only when its required top-level keys are present.
 
 | Dataset | snares | MCsim | Bindscape | sc-telemetry | SCMCP | starorg-codex | in-crate |
 |---|---|---|---|---|---|---|---|

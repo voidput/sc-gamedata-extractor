@@ -66,7 +66,7 @@ Nothing. The file is not in `PROSE_FIELDS`, has no `_redacted` key and carries n
 ## Consumers
 
 - **SCMCP** `src/versions.ts:34`: `"fps-weapons": { file: "game-fps-weapons.json", collection: "weapons" }`. Version diffs key each row by `className`, `ClassName`, `recordName`, `reference`, `id` or `name`, whichever it finds first (`keyOf`, `src/versions.ts:340-343`). `recordName` is the key that applies here.
-- **starorg-codex** (`feat/dataset-reuse`):
+- **starorg-codex** (`dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:161` needs `weapons` and `summary` with schema 1. It is not yet verified against any tag.
   - `prebuilt.rs` `KNOWN_BAD` refuses this file for tag `4.10.200.58746`. That build's dump held a stale `vncl_melee_01_tint03` from an old `extracted-data/` (see [dump-reuse](../plans/specs/dump-reuse.md), item 1).
   - `crates/starorg-mcp/src/tools.rs:828` sends `WeaponPersonal` items to `game-fps-weapons` first, then `game-weapons`.

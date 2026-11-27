@@ -81,7 +81,7 @@ Nothing. The file is not in `PROSE_FIELDS`, has no `_redacted` key, and has no t
 ## Consumers
 
 - **SCMCP** `src/versions.ts:35`: `ammo: { file: "game-ammo.json", collection: "ammo" }`. Rows are keyed by `recordName`, the first of `className`, `ClassName`, `recordName`, `reference`, `id` and `name` that a row has (`keyOf`, `src/versions.ts:340-343`).
-- **starorg-codex** (`feat/dataset-reuse`):
+- **starorg-codex** (`dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:154` needs `ammo` and `summary`, schema 1, verified on `4.10.200.58746`.
   - `crates/starorg-core/src/model/items.rs:3` names this file as a source of its field names.
 - **MCsim:** does not read this file. `build_data.py:205-212` opens the raw ammo record instead, for `inheritVelocity`.

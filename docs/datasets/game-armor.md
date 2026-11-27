@@ -83,7 +83,7 @@ Nothing. The file is not in `PROSE_FIELDS` and has no `_redacted` key. One row c
 
 ## Consumers
 
-- **starorg-codex** (`feat/dataset-reuse`):
+- **starorg-codex** (`dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:155` needs `armor`, `clothing`, `bySlot` and `summary`, schema 1, verified on `4.10.200.58746`.
   - `crates/starorg-mcp/src/tools.rs:830` routes `Char_Armor*` and `Char_Clothing*` items here, and matches rows by `id` or the `recordName` tail.
   - `crates/starorg-cli/tests/memory_limit.rs:98-117` extracts this domain under a 1.5 GB cap. The prune is what keeps it near 0.9 GB.

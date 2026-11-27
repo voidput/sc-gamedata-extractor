@@ -115,7 +115,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_assumptions` (one entry), `
 
 ## Consumers
 
-- **starorg-codex** (`~/git/starorg-strings`, branch `feat/dataset-reuse`):
+- **starorg-codex** (`~/git/starorg-codex`, branch `dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:158` (DumpUse) needs top-level `resources`, `items`, `damage`, `byGroup` and `summary`, allows `description` to be stripped, schema 1, and checks the type with `typed_commodities` (line 139, `query::quality::Commodities`).
   - `prebuilt.rs:363`: `fill_prose` refills `description` from `descriptionKey` with `domains::commodities::description_of`, so the stub rule must stay the same on both sides.
   - `crates/starorg-gamedata/src/query/commodities.rs:32-79`: `resources[]` `name`, `recordName`, `displayName`, `description`, `group`, `subgroups`, `densityGramsPerCc`, `refinesTo`, `volatility{volatility, healthDecayPerSecond}`, `quality`; `items[]` `name`, `recordName`, `displayName`, `type`, `resource`, `capacityScu`; `damage[]` `name`, `minimumSpeed`, `speedSquaredToDamage`, `gracePeriod`, `explosionDamage`, `explosionMinRadius`, `explosionMaxRadius`, `explosionPressure`.

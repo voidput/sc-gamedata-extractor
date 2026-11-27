@@ -62,7 +62,7 @@ Nothing. Not in `PROSE_FIELDS`.
 ## Consumers
 
 - **SCMCP:** `src/versions.ts:41`, generic dataset access, collection `containers`. No field-level reader.
-- **starorg-codex app** (`feat/dataset-reuse`): `crates/starorg-mcp/src/prebuilt.rs:160` needs `containers` and `summary` (no typed reader); verified on 4.10.200.58746. Its Developer-mode fixtures (`crates/starorg-core/tests/fixtures/dev-shapes/game-containers.json`) use `interiorDimensions`, `volumeCubicMetres`, `approxScu`.
+- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:160` needs `containers` and `summary` (no typed reader); verified on 4.10.200.58746. Its Developer-mode fixtures (`crates/starorg-core/tests/fixtures/dev-shapes/game-containers.json`) use `interiorDimensions`, `volumeCubicMetres`, `approxScu`.
 - Not read by snares, MCsim, Bindscape or sc-telemetry.
 - Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md). [dump-reuse](../plans/specs/dump-reuse.md) E.5 lists containers as compatible as-is.
 

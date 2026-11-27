@@ -58,7 +58,7 @@ Nothing (`game-reputation.json` has no `PROSE_FIELDS` entry).
 
 ## Consumers
 
-- **starorg-codex** (`feat/dataset-reuse`) `crates/starorg-mcp/src/prebuilt.rs:177`: needs `standings`, `byOrganisation`, `summary`; strips nothing.
+- **starorg-codex** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:177`: needs `standings`, `byOrganisation`, `summary`; strips nothing.
 - **SCMCP** `src/versions.ts:40`: diffs `standings` between builds, keyed by `recordName`.
 - snares, MCsim, Bindscape and sc-telemetry do not read it.
 - Contracts: `_build` equals the tag; `_schema` stem `game-reputation` once added ([consumer-datasets](../plans/specs/consumer-datasets.md)).

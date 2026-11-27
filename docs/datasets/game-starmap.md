@@ -110,7 +110,7 @@ Example (trimmed, real):
 
 - **snares** `scripts/build-data.mjs`: reads `locations[]` (`:33`), refuses a file with no `position` (`:52`), and uses `type`/`name` (`kindOf`, `:40`), `system`, `parent`, `position`, `quantum.arrivalRadius`/`obstructionRadius`/`adoptionRadius` (`:77`), `size` as a planet/moon radius (`:80`), `hiddenInStarmap` (`:82`), `amenities` (`Refinery`, `Hospital`, `Hangar XL`, `Commodity Trading - Loading Dock`, `:84-88`), `armisticeRadius`, `monitoredRadius`, `jammerRadius`, `local`/`turnsWith` (`:60`), `rotationHours`, `gridRadius` (`:94`), and `_build`/`_extracted` (`:209`, `:230`).
 - **SCMCP** `src/versions.ts:42`: diffs `locations` between builds, keyed by `recordName` (`keyOf`, `:340`).
-- **starorg-codex** (branch `feat/dataset-reuse`) `crates/starorg-mcp/src/prebuilt.rs:184`: needs `locations`, `byType`, `summary`; accepts `description` stripped; takes dumps only from 2026-11-26 on (positions for plain containers at system level, sc-gamedata `350e7053b`).
+- **starorg-codex** (branch `dev`) `crates/starorg-mcp/src/prebuilt.rs:184`: needs `locations`, `byType`, `summary`; accepts `description` stripped; takes dumps only from 2026-11-26 on (positions for plain containers at system level, sc-gamedata `350e7053b`).
 - Contracts that must not break ([consumer-datasets](../plans/specs/consumer-datasets.md)): keep `_build` (snares reads `starmap._build`); `_build` equals the tag and, once added, `_schema` starts with `game-starmap` (sc-telemetry hub reader rules).
 
 ## Derivable data

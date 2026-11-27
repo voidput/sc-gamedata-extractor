@@ -55,7 +55,7 @@ Example (real):
 
 ## Consumers
 
-- **starorg-codex** (`feat/dataset-reuse`) `crates/starorg-mcp/src/prebuilt.rs:168`: needs `manufacturers`, `byCode`, `summary`; accepts `description` stripped.
+- **starorg-codex** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:168`: needs `manufacturers`, `byCode`, `summary`; accepts `description` stripped.
 - **SCMCP** `src/versions.ts:43`: diffs `manufacturers` between builds; `keyOf` (`:340`) picks `recordName`.
 - snares, MCsim, Bindscape and sc-telemetry do not read it.
 - Contracts: `_build` equals the tag; `_schema` stem `game-manufacturers` once added ([consumer-datasets](../plans/specs/consumer-datasets.md)).

@@ -96,7 +96,7 @@ Nothing. The file is not in `PROSE_FIELDS` and has no `_redacted` key. `effectDe
 
 ## Consumers
 
-- **starorg-codex** (`feat/dataset-reuse`):
+- **starorg-codex** (`dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:159` needs `consumables`, `subtypes` and `summary`, schema 1, verified on `4.10.200.58746`.
   - `crates/starorg-mcp/src/tools.rs:861` routes `FPS_Consumable`, `Food`, `Drink` and `Bottle` items here, and matches by `id` or the `recordName` tail.
 - **MCsim, SCMCP, snares, Bindscape, sc-telemetry:** no reference.

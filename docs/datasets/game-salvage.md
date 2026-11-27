@@ -79,7 +79,7 @@ Nothing. `game-salvage.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src/l
 
 - **sc-telemetry** `sctelemetry/shipcaps.py:29` (`SALVAGE_FILE`) loads it next to `game-ships.json` (`:263-266`). `salvage_classes` (`:66`) looks for a `vehicles` or `ships` list of class or record names, or of objects with `recordName` / `class` / `className`. The current file has neither, so the salvage flag comes from `game-ships` alone. `gamedata_hub.py:35` fetches it from the dumps hub.
 - Contracts from [consumer-datasets](../plans/specs/consumer-datasets.md): the file stays at `data/game-salvage.json`; `_build` equals the tag; the `_schema` stem is `game-salvage`; `build.json` `files[]` size and sha256 match the published bytes. A future `vehicles` list should use one of the shapes `salvage_classes` accepts.
-- **starorg-codex** (branch `feat/dataset-reuse`): the dump reader lists it in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:178`): schema version 1, top-level keys `structural`, `repairBeam` and `summary` required, no redaction accepted. Contract: keep all three keys.
+- **starorg-codex** (branch `dev`): the dump reader lists it in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:178`): schema version 1, top-level keys `structural`, `repairBeam` and `summary` required, no redaction accepted. Contract: keep all three keys.
 - No other checked consumer (snares, MCsim, Bindscape, SCMCP) reads it.
 
 ## Derivable data

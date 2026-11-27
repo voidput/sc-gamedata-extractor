@@ -81,7 +81,7 @@ Nothing (no `PROSE_FIELDS` entry).
 
 ## Consumers
 
-- **starorg-codex** (`feat/dataset-reuse`): `crates/starorg-mcp/src/prebuilt.rs:186` needs `trades`, `totalDemand`, `summary` and type-checks `trades` as `WikeloTradeLike` (`prebuilt.rs:134`); `crates/starorg-mcp/src/tools.rs:532` loads `trades` for reward lookups.
+- **starorg-codex** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:186` needs `trades`, `totalDemand`, `summary` and type-checks `trades` as `WikeloTradeLike` (`prebuilt.rs:134`); `crates/starorg-mcp/src/tools.rs:532` loads `trades` for reward lookups.
 - **SCMCP**: `src/itemfinder.ts:69`/`:150` loads `trades`; `src/vendor/sc-gamedata/obtain.ts:53` reads `name` and `rewardInferred` (`:552` matches the squashed `rewardInferred` to an item name); `src/versions.ts:44` diffs `trades`.
 - **sc-gamedata** `crates/sc-gamedata/src/item_obtain.rs:242`: `rewards[].item`, `amount`, `source` and the trade `name` for `game-item-obtain` `wikelo[]` rows.
 - Contracts: `_build` equals the tag; `_schema` stem `game-wikelo-trades` once added ([consumer-datasets](../plans/specs/consumer-datasets.md)).

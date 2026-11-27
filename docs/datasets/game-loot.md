@@ -96,7 +96,7 @@ Nothing. Not in `PROSE_FIELDS`.
 ## Consumers
 
 - **SCMCP:** `src/versions.ts:48` (collection `tables`); `src/itemfinder.ts:66`, `:143`; `vendor/sc-gamedata/obtain.ts:148`-`:152` (`primaryOrGroup`, `entries`, `secondaryOrGroups`, `excludedTags`), `:116`-`:124` (selectors, `additionalTags`), `:175` (`lootArchetypeRecord`), `:194` (`filters`), `:208`-`:241` (`archetypes`, `tables`, `filters`, `secondaryChoices`).
-- **starorg-codex app** (`feat/dataset-reuse`): `crates/starorg-mcp/src/prebuilt.rs:167` needs `tables`, `archetypes`, `secondaryChoices`, `filters`, `specialEvents`, `summary`, and the file must read as `query::obtain::LootData`; verified on 4.10.200.58746.
+- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:167` needs `tables`, `archetypes`, `secondaryChoices`, `filters`, `specialEvents`, `summary`, and the file must read as `query::obtain::LootData`; verified on 4.10.200.58746.
 - **In this crate:** `game-item-obtain` (`item_obtain.rs:499`) through `crates/sc-gamedata/src/query/obtain.rs`.
 - Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md). [dump-reuse](../plans/specs/dump-reuse.md) E.5 lists loot as compatible as-is, so the compacted game shape and the six top-level keys stay.
 

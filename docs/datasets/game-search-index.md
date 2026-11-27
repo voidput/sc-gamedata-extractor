@@ -70,7 +70,7 @@ Nothing (no `PROSE_FIELDS` entry). Publish takes every `game-*.json` in `data/` 
 
 - **SCMCP** `src/itemfinder.ts:37` / `:75`: `sc_find` loads the index through the vendored `loadSearchIndexEntries` (`src/vendor/sc-gamedata/search-index.ts:114`, which throws on a `format` other than 1) when the data source has it, and otherwise builds entries from the datasets.
 - **sc-gamedata**: `crates/sc-gamedata/src/mcp.rs:106` builds the index in memory with the same code when the file is absent (and reads the file at `:126` when present); `finder.rs` reuses `ship_key`.
-- **starorg-codex** (`feat/dataset-reuse`): never takes it from a dump ("the derived search index is always extracted locally", `crates/starorg-mcp/src/prebuilt.rs:150`).
+- **starorg-codex** (`dev`): never takes it from a dump ("the derived search index is always extracted locally", `crates/starorg-mcp/src/prebuilt.rs:150`).
 - Contracts: `format` stays 1 unless readers are updated (SCMCP refuses other formats); `_build` equals the tag. Note that the `_schema` check (stem before `@` equals the file stem) applies here too.
 
 ## Derivable data

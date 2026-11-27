@@ -74,7 +74,7 @@ Nothing. `game-mining.json` is not in `PROSE_FIELDS`.
 ## Consumers
 
 - **SCMCP:** `src/versions.ts:36` registers `mining: { file: "game-mining.json", collection: "mineableElements" }` as the default collection for cross-patch diffs. `src/localdata.ts` (tested in `src/localdata.test.ts:15-136`) lists, searches and pages `mineableElements` by name. Keep the key `mineableElements` and keep it an array.
-- **starorg-codex** (branch `feat/dataset-reuse`):
+- **starorg-codex** (branch `dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:169` needs top-level `mineableElements`, `miningModules`, `elementSignatures` and `summary`, schema 1, with no typed check.
   - `crates/starorg-gamedata/src/query/mining.rs:38-49` (`ElementIn`) reads `name`, `recordName`, `instability`, `resistance`, `optimalWindowMidpoint`, `optimalWindowRandomness`, `optimalWindowThinness`, `explosionMultiplier` and `clusterFactor`. The comment there says `recordName`'s short name is the spawn data's ore key, so keep the `MineableElement.<file stem>` form.
   - `crates/starorg-mcp/src/tools.rs:2116` and `2141` load it for the Mining tab.

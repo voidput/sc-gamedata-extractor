@@ -239,7 +239,7 @@ use, and 310 GB on `local-path`. See [ideas](../later/ideas.md).
    `missile_controllers.py` into a sc-gamedata `game-ordnance` domain. Follow the `game-fire`
    handoff precedent. Since the TS parse was removed (2026-11-25, see
    [rust-pipeline](rust-pipeline.md)) a new domain is written in Rust only, in this crate and
-   starorg-strings' copy. Until
+   starorg-codex's copy. Until
    then, ordnance stays a local bake. `build_data.py` (GLB ship models) stays local, out of
    scope.
 

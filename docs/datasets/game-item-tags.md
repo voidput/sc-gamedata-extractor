@@ -88,7 +88,7 @@ Nothing. `game-item-tags.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src
   - `vendor/sc-gamedata/types.ts:9`: the `ItemTags` shape read (every field above).
   - `vendor/sc-gamedata/obtain.ts:282`: `tags` decide loot eligibility and archetype matches.
   - `vendor/sc-gamedata/search-index.ts:8`: search entries are built from it when no published index fits.
-- **starorg-codex app** (`starorg-strings`, branch `feat/dataset-reuse`): `crates/starorg-mcp/src/prebuilt.rs:165` takes the dump when it has `items`, `summary.withAmmo` and `summary.tags` and `items` reads as `query::types::ItemTags`. Not yet verified against a tag there (`verified: &[]`).
+- **starorg-codex app** (`~/git/starorg-codex`, branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:165` takes the dump when it has `items`, `summary.withAmmo` and `summary.tags` and `items` reads as `query::types::ItemTags`. Not yet verified against a tag there (`verified: &[]`).
 - **In this crate:** `game-item-obtain` (`crates/sc-gamedata/src/item_obtain.rs:498`) and `game-search-index` (`search_index.rs`).
 - Not read by snares, MCsim, Bindscape or sc-telemetry.
 - Contracts that must not break:

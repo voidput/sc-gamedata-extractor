@@ -103,7 +103,7 @@ Nothing. `game-quantum.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src/l
 ## Consumers
 
 - **snares** `scripts/build-data.mjs:35` reads the file and `:232` copies `quantum.rules` whole into `public/data/universe.json` (`universe-ptu.json` for PTU). The app types it as `Record<string, number>` (`src/lib/types.ts:113`) and no app code reads a named field from it today. Contract: keep `rules` an object of plain numbers. `jump` sits beside `rules`, not inside it, so `rules` is unchanged.
-- **starorg-codex** (branch `feat/dataset-reuse`): the dump reader lists it in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:175`): schema version 1, top-level keys `rules` and `summary` required, no redaction accepted. Contract: keep both keys.
+- **starorg-codex** (branch `dev`): the dump reader lists it in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:175`): schema version 1, top-level keys `rules` and `summary` required, no redaction accepted. Contract: keep both keys.
 - No other checked consumer (MCsim, Bindscape, sc-telemetry, SCMCP) reads this file.
 - [consumer-datasets](../plans/specs/consumer-datasets.md) lists no contract for `game-quantum` beyond the general ones: `_build` equal to the tag, and the `_schema` stem matching the file stem.
 

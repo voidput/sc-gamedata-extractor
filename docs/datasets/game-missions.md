@@ -69,7 +69,7 @@ Example (trimmed, real):
 
 ## Consumers
 
-- **starorg-codex** (`feat/dataset-reuse`): `crates/starorg-mcp/src/prebuilt.rs:172` needs `missions`, `byGiver`, `summary`, accepts `description` stripped, and refuses a file where a long title was stripped (it changes `name`). `crates/starorg-mcp/src/tools.rs:1294` (`mission`) searches `name`, `title`, `giver`, `recordName`, `type` and filters on `type`.
+- **starorg-codex** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:172` needs `missions`, `byGiver`, `summary`, accepts `description` stripped, and refuses a file where a long title was stripped (it changes `name`). `crates/starorg-mcp/src/tools.rs:1294` (`mission`) searches `name`, `title`, `giver`, `recordName`, `type` and filters on `type`.
 - **SCMCP** `src/versions.ts:39`: diffs `missions` between builds, keyed by `recordName`.
 - snares, MCsim, Bindscape and sc-telemetry do not read it.
 - Contracts: `_build` equals the tag; `_schema` stem `game-missions` once added ([consumer-datasets](../plans/specs/consumer-datasets.md)).

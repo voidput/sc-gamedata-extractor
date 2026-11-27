@@ -73,7 +73,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `processes[9]`, `refinables[3
 
 ## Consumers
 
-- **starorg-codex** (branch `feat/dataset-reuse`): `crates/starorg-mcp/src/prebuilt.rs:176` needs top-level `processes`, `refinables`, `workloadTiers`, `settings` and `summary`, allows the three description fields to be stripped, schema 1, with no typed check. `crates/starorg-mcp/src/stamps.rs:268` records that `game-refining` depends on the `domains/commodities` module. No typed field reader was found.
+- **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:176` needs top-level `processes`, `refinables`, `workloadTiers`, `settings` and `summary`, allows the three description fields to be stripped, schema 1, with no typed check. `crates/starorg-mcp/src/stamps.rs:268` records that `game-refining` depends on the `domains/commodities` module. No typed field reader was found.
 - **SCMCP:** generic `src/localdata.ts` access only.
 - No reads in snares, MCsim, Bindscape or sc-telemetry. snares `build-data.mjs:84` reads a `Refinery` amenity from `game-starmap`, not this file.
 - Contracts to keep: the starorg `needs` keys, the general `_build` rule from [consumer-datasets](../plans/specs/consumer-datasets.md), and decision 2 of [dump-reuse](../plans/specs/dump-reuse.md) (prose stays stripped; the app refills it from keys). `_schema: "game-refining@1"` (since tags 4.10.201.48085 / 5.0.202.35026), and `build.json` `extractor` plus `files[]` hashes (same tags).

@@ -101,7 +101,7 @@ Nothing. Not in `PROSE_FIELDS`; names, class and record names only, nothing UEX-
 
 ## Consumers
 
-- No reader of `game-item-obtain.json` was found in snares, MCsim, Bindscape, sc-telemetry, SCMCP or starorg-codex (`feat/dataset-reuse`). SCMCP (`src/vendor/sc-gamedata/obtain.ts`) and the app (`crates/starorg-gamedata/src/query/obtain.rs`) compute the same odds from the input datasets themselves; this file lets them skip that.
+- No reader of `game-item-obtain.json` was found in snares, MCsim, Bindscape, sc-telemetry, SCMCP or starorg-codex (`dev`). SCMCP (`src/vendor/sc-gamedata/obtain.ts`) and the app (`crates/starorg-gamedata/src/query/obtain.rs`) compute the same odds from the input datasets themselves; this file lets them skip that.
 - Planned: patch notes summarise it (counts plus top movers by odds change, [dump-enhancements](../plans/specs/dump-enhancements.md) decision 3, not built).
 - Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md) (`_build` equals the tag; `_schema` stem equals the file stem). Because rows point into `spawns[]` by position, one new spawn point shifts every later index; a diff has to resolve indices before comparing.
 
