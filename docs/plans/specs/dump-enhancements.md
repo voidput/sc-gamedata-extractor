@@ -1,7 +1,7 @@
 ---
 title: Dump enhancements from starorg-codex
 tags: [plans, specs, dumps]
-updated: 2026-11-25
+updated: 2026-11-30
 status: active
 ---
 
@@ -232,6 +232,23 @@ to 35,890), +2.7 KB on commodities.
   - `spots[].place` uses only the app's rock-cracker rule, so the other area places wait
     on 4a (join `spots[].area` to `game-item-sources` `areas[].name`).
   - The starorg-codex Rust parity change is not done.
+
+### Progress 2026-11-30: 10 and 5 extended (`f453fcefc`, published LIVE r8, PTU r4)
+
+- **10, Wikelo** (`domains/wikelo.rs`): contracts of `thecollector` that carry their own
+  `HaulingOverride` hand-ins and no template trade become trades too (`source: "contract"`,
+  keyed by `id`; `summary.fromContracts`). Trades gain `title`, `description`,
+  `maxPerPlayer`, `blueprintRewards[]` and `notForRelease`; resource hand-ins carry
+  `kind: "resource"`. `rewardMismatch` is checked on template trades only. Details:
+  [game-wikelo-trades](../../datasets/game-wikelo-trades.md).
+- **5, mining** (`domains/mining_spawns.rs`, `domains/bodies.rs`): a body with no
+  `HarvestableProviderPreset` gets its ores from its planet file (`resourceDistributions` plus
+  the `Libs/Planets/resources` library). PTU 5.0 adds `Nyx1` (`source: "planetFile"`, 19
+  entries); LIVE is unchanged. game-bodies gains `bodies[].resources[]` and `planetResources[]`.
+- **Accept rule for 5 still unmet on PTU:** the planet file places no Sadaryx, Aphorite or
+  Dolivine on Nyx I; what places them is not found (backlog).
+- **starorg-codex:** Wikelo port matches our output byte for byte on both channels; its dump
+  rules now require `summary.fromContracts` and `summary.planetFileLocations`.
 
 ## Items, in build order
 
