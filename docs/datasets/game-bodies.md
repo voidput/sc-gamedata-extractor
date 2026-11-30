@@ -6,7 +6,7 @@ updated: 2026-11-29
 
 # game-bodies (game-bodies.json)
 
-Planets and moons as physical bodies: radius, gravity, rotating-zone radius, atmosphere height, atmosphere state (pressure, temperature, humidity), gas mix and wind. It also carries a **derived** pressure and density curve per body (`atmosphere.model`), which is an estimate: see [Derived, estimated and curated values](#derived-estimated-and-curated-values). On LIVE 4.10.201.48085 it holds 32 bodies (Stanton 16, Pyro 12, Nyx 3, and `ellis3`), all named by the star map, 28 with their state from a DataCore template; the file is 42,819 bytes minified (`jq -c . | wc -c`).
+Planets and moons as physical bodies: radius, gravity, rotating-zone radius, atmosphere height, atmosphere state (pressure, temperature, humidity), gas mix and wind. It also carries a **derived** pressure and density curve per body (`atmosphere.model`), which is an estimate: see [Derived, estimated and curated values](#derived-estimated-and-curated-values). On LIVE 4.10.201.48085 it holds 32 bodies (Stanton 16, Pyro 12, Nyx 3, and `ellis3`), all named by the star map, 28 with their state from a DataCore template; the published file is 42,848 bytes.
 
 It answers "how big is this body", "how thick is its air", and "how high before a quantum drive may engage". It does **not** give a ship's top speed in atmosphere: the drag law is in the executable and has not been read ([Open questions](#open-questions)).
 
