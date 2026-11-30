@@ -56,7 +56,7 @@ The 30 rows without `type`, `subType` and `size` are all `*_prop` / `*_Prop` sto
 - `kind` and `isTemplate` are classifications made by this crate:
   - `kind` comes from which component is present.
   - `isTemplate` comes from the shared placeholder-name rule.
-- Unlike `game-weapons`, a `_prop` short name alone does not make a row a template here. The 30 props are templates because their name is a placeholder.
+- Unlike [game-weapons](game-weapons.md), a `_prop` short name alone does not make a row a template here. The 30 props are templates because their name is a placeholder.
 - There are no estimates and no `_assumptions`.
 
 ## Redaction
@@ -69,7 +69,7 @@ Nothing. The file is not in `PROSE_FIELDS`, has no `_redacted` key and carries n
 - **starorg-codex** (`dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:211` needs `weapons` and `summary` with schema 1. It is not yet verified against any tag.
   - `prebuilt.rs` `KNOWN_BAD` refuses this file for tag `4.10.200.58746`. That build's dump held a stale `vncl_melee_01_tint03` from an old `extracted-data/` (see [dump-reuse](../plans/specs/dump-reuse.md), item 1).
-  - `crates/starorg-mcp/src/tools.rs:828` sends `WeaponPersonal` items to `game-fps-weapons` first, then `game-weapons`.
+  - `crates/starorg-mcp/src/tools.rs:828` sends `WeaponPersonal` items to `game-fps-weapons` first, then [game-weapons](game-weapons.md).
 - **MCsim, snares, Bindscape, sc-telemetry:** no reference to this file.
 - **Contracts:**
   - `_build` equals the tag, and the `_schema` stem is `game-fps-weapons` ([consumer-datasets](../plans/specs/consumer-datasets.md)).
@@ -86,10 +86,10 @@ These come from records the game already ships. Nothing here adds to CIG's data.
   - Its `attackCategoryParams[]` give per-attack `actionCategory`, `damageInfo`, `attackImpulse` and `forceKnockdown`. For example, `BladeSlash` and `BladeStab` both have `DamagePhysical` 30, `attackImpulse` 20 and `forceKnockdown` `None`.
   - Today no dataset has a damage figure for any melee row.
 - **Melee flags:** `canBlock`, `canDodge`, `canBeUsedForTakeDown`, `canBeUsedInProne` and `stanceTransitionMeleeDelay` (0.6 on all 28), on the same component. On `apar_melee_01` the four flags are true, true, true and false.
-- **Localization keys and identity:** `nameKey`, `descriptionKey`, `manufacturer` and `grade` are on `AttachDef`, and `game-weapons` already reads them through the same helper. They would let SCMCP and starorg label melee rows without a second dataset.
+- **Localization keys and identity:** `nameKey`, `descriptionKey`, `manufacturer` and `grade` are on `AttachDef`, and [game-weapons](game-weapons.md) already reads them through the same helper. They would let SCMCP and starorg label melee rows without a second dataset.
 - **Weapon class label:** `SCItemPurchasableParams.displayType` gives the class key. Over the 520 records: `@item_displayType_Rifle` 144, `Pistol` 72, `SMG` 59, `Shotgun` 45, `Sniper` 43, `LMG` 13, `Shouldered` 11, `Special` 8, `MeleeWeapon` 25, and `@item_TypeGadget` 37. On 26 records it is `@LOC_PLACEHOLDER`, and 37 records (34 ranged, 3 melee) have no `SCItemPurchasableParams`. It replaces the vague `subType` (Small, Medium, Large).
 - **Attachment ports:** `SItemPortContainerComponentParams.Ports[]` holds `Name`, `MinSize` and `MaxSize`. For `behr_rifle_ballistic_01` they are `magazine_attach` 1..1, `optics_attach` 1..2, `barrel_attach` 2..2 and `underbarrel_attach` 1..2. This states which attachment sizes fit.
-- **Attachments:** 111 of the 125 records in `entities/scitem/weapons/weapon_modifier/` carry `SWeaponModifierComponentParams` with `SWeaponStats` multipliers. For example, `arma_barrel_comp_s1` has `soundRadiusMultiplier` 1.2, and most of its `recoilModifier` multipliers are 0.7. No dataset publishes their stats today; only `game-item-tags` and the search index name them.
+- **Attachments:** 111 of the 125 records in `entities/scitem/weapons/weapon_modifier/` carry `SWeaponModifierComponentParams` with `SWeaponStats` multipliers. For example, `arma_barrel_comp_s1` has `soundRadiusMultiplier` 1.2, and most of its `recoilModifier` multipliers are 0.7. No dataset publishes their stats today; only [game-item-tags](game-item-tags.md) and the search index name them.
 - **Other folders under the filter:** `devices/`, `mines/` and `throwable/` hold records that this domain reads only when they carry a weapon component. Their own parameters are not published. Whether they matter to players is not established.
 
 **Values computable by joining with other datasets**

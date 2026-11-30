@@ -27,7 +27,7 @@ The combat baseline. Every ship weapon and personal (FPS) weapon is joined to th
   - `display_name` and `manufacturer_of` (`:97`).
   - `resource_profile` (`:167`): the `ItemResourceComponentParams` state named `Online`, or the first state.
   - `durability_of` (`:362`), `volume_of` (`:396`) and `distortion_of` (`:418`).
-- **Inputs from other datasets:** none. It shares parsing code with `game-ammo`. `game-fps-weapons` reads the same `/scitem/weapons/` records separately.
+- **Inputs from other datasets:** none. It shares parsing code with [game-ammo](game-ammo.md). [game-fps-weapons](game-fps-weapons.md) reads the same `/scitem/weapons/` records separately.
 
 ## Shape
 
@@ -87,7 +87,7 @@ Optional fields are left out when unset. Ranges are LIVE values.
 | `speed`, `lifetime`, `range` | number | As in [game-ammo](game-ammo.md) | | ammo |
 | `damage` | object | Non-zero damage types: `physical`, `energy`, `distortion`, `thermal`, `biochemical`, `stun` | | ammo |
 | `damagePerShot` | number | Ammo `damageTotal` | | ammo |
-| `penetration`, `penetrationRadius{near, far}`, `falloff{type: {minDistance, perMeter, floor}}`, `pierce{maxThickness, level1..3}` | | As in game-ammo | | ammo |
+| `penetration`, `penetrationRadius{near, far}`, `falloff{type: {minDistance, perMeter, floor}}`, `pierce{maxThickness, level1..3}` | | As in [game-ammo](game-ammo.md) | | ammo |
 | `capacity` | number | Rounds in the container or magazine, when above 0 | | `maxAmmoCount` |
 
 `modes[]` (struct `FireMode`, `weapons.rs:54`, built by `parse_fire_mode`, `weapons.rs:448`):
@@ -173,7 +173,7 @@ Nothing. `game-weapons.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src/l
 - **Contracts** from [consumer-datasets](../plans/specs/consumer-datasets.md):
   - `_build` equals the tag (sc-telemetry checks every dataset).
   - The `_schema` stem must be `game-weapons`.
-  - `game-fire` `hitExplosion` totals are checked to equal `missiles[].damageTotal` for all 67 missiles. Keep the explosion damage semantics in step.
+  - [game-fire](game-fire.md) `hitExplosion` totals are checked to equal `missiles[].damageTotal` for all 67 missiles. Keep the explosion damage semantics in step.
   - The top-level keys starorg `needs` must stay.
 
 ## Derivable data
@@ -208,12 +208,12 @@ These come from records the game already ships. Nothing here adds to CIG's data.
 **Values computable by joining with other datasets**
 
 - **Reverse links:**
-  - Which ships mount each weapon, from `game-ships` loadouts by `recordName`.
+  - Which ships mount each weapon, from [game-ships](game-ships.md) loadouts by `recordName`.
   - Which weapons fire each ammo: 226 of the 249 ammo records are used by some weapon, so 23 are not.
   - Consumers: starorg item detail, MCsim.
 - **Charged-mode alpha:** `alpha × chargedDamageMultiplier` is not computed today, although both inputs are on the mode. It is an estimate, because the records do not state that the multiplier is applied to the whole shot.
 - **Falloff-adjusted DPS at distance:** `ammo.falloff` (`minDistance`, `perMeter`, `floor`) combined with `dps`. This is an estimate, because the falloff formula is inferred from the field names.
-- **Time to kill** against `game-ship-components` shields, armor and hull. This is an estimate.
+- **Time to kill** against [game-ship-components](game-ship-components.md) shields, armor and hull. This is an estimate.
 
 **Parse gaps (with evidence)**
 

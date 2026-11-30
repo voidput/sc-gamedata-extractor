@@ -41,16 +41,16 @@ fact-checked 2026-11-25 against LIVE 4.10.201.48085 (sc-gamedata `main` 8e19cca9
 
 | New field | On | From | Consumers |
 |---|---|---|---|
-| `stockOn[]` (vehicle `recordName`s whose default loadout carries the item) | `game-ship-components` items | `game-ships` `loadout` | snares (QED and drive pickers), codex detail |
-| `mountedOn[]` (ships), `firedBy[]` (weapons) | `game-weapons` guns and missiles, `game-ammo` | `game-ships` `loadout.weapons`, `game-weapons` ammo refs | codex, MCsim |
-| `wornBy[]` (actor, best `chance`, as an estimate) | `game-item-obtain` items, as a new source next to `loot` | `game-npc-loadouts` `actors[].items[]` | codex "where to get", SCMCP |
+| `stockOn[]` (vehicle `recordName`s whose default loadout carries the item) | [game-ship-components](../../datasets/game-ship-components.md) items | [game-ships](../../datasets/game-ships.md) `loadout` | snares (QED and drive pickers), codex detail |
+| `mountedOn[]` (ships), `firedBy[]` (weapons) | [game-weapons](../../datasets/game-weapons.md) guns and missiles, [game-ammo](../../datasets/game-ammo.md) | `game-ships` `loadout.weapons`, `game-weapons` ammo refs | codex, MCsim |
+| `wornBy[]` (actor, best `chance`, as an estimate) | [game-item-obtain](../../datasets/game-item-obtain.md) items, as a new source next to `loot` | [game-npc-loadouts](../../datasets/game-npc-loadouts.md) `actors[].items[]` | codex "where to get", SCMCP |
 
 - Evidence: 23 of 249 ammo are fired by no weapon. 90 of the 2,447 NPC gear classes have no
   `game-item-obtain` row at all.
 - Accept when every reverse link round-trips (each `stockOn` ship lists that item), and the
   90 gear-only classes gain an obtain row.
 
-**Built (2026-11-25, merged to main).** Built (Rust, branch feat/d1a-reverse-links): D1 reverse links as a derived on-disk pass (new crates/sc-gamedata/src/reverse_links.rs, 4 unit tests; `pub mod reverse_links;` in lib.rs; one call in bin/sc-gamedata.rs before item-obtain and snapshot, plus the same call in the dev harness bin/gamedata-port.rs). No domain code changed, no `_schema` bump, fields optional and omitted when empty, lists sorted + unique, deterministic across runs. Pass links a target only when its `_build` equals its input's `_build`; idempotent; files it rewrites are added to the snapshot list. New fields on LIVE 4.10.201.48085: `stockOn[]` on game-ship-components items = vehicle recordNames whose default loadout carries the item (1,384 items, 19,680 entries; batteries 0/6, selfDestruct 0/7, thrusters 0/1485 because game-ships loadout has no item refs for them yet); `mountedOn[]` on game-weapons = vehicle recordNames (138 items, 3,173 entries: shipWeapons 113/241, missiles 25/67, fpsWeapons 0/492); `firedBy[]` on game-ammo = weapon recordNames from `ammo.recordName` (226/249 ammo, 683 entries). 23 ammo fired by no game-weapons weapon confirmed (5 of them are countermeasure ammo fired by launchers in game-ship-components, outside firedBy scope). Loadout walk is generic (any string leaf except display-text keys), class match case-insensitive (loadouts name mounts in lower case); on LIVE every link comes from `item`, `rack` or `mount` keys. Review: independent re-implementation matched all 1,384 / 138 / 226 lists exactly (0 mismatches, both directions); 38 + 38 + 15 sampled links confirmed in raw 4.10.201.48085 ship / weapon / magazine records; 0 lowercase class collisions. Regression vs release data (jq -S, `_extracted` deleted): only game-ammo, game-ship-components, game-weapons differ; with the new key stripped textually each is byte-identical to baseline; all other game-*.json identical incl. game-search-index (vendored loader unaffected); none new or missing. Minified growth: game-ship-components 2,295,419 -> 3,304,237 (+1,008,818, +43.95%); game-weapons 968,352 -> 1,131,306 (+162,954, +16.83%); game-ammo 91,478 -> 130,212 (+38,734, +42.34%). Open decision: full recordNames per spec vs bare class names (components about +576 KB instead of +1.0 MB). cargo test -p sc-gamedata: 451 + 8 + 3 passed, 0 failed, 1 ignored. cargo clippy -p sc-gamedata --all-targets: 0 warnings. cargo fmt --check clean. Nothing committed; docs/ untouched.
+**Built (2026-11-25, merged to main).** Built (Rust, branch feat/d1a-reverse-links): D1 reverse links as a derived on-disk pass (new crates/sc-gamedata/src/reverse_links.rs, 4 unit tests; `pub mod reverse_links;` in lib.rs; one call in bin/sc-gamedata.rs before item-obtain and snapshot, plus the same call in the dev harness bin/gamedata-port.rs). No domain code changed, no `_schema` bump, fields optional and omitted when empty, lists sorted + unique, deterministic across runs. Pass links a target only when its `_build` equals its input's `_build`; idempotent; files it rewrites are added to the snapshot list. New fields on LIVE 4.10.201.48085: `stockOn[]` on game-ship-components items = vehicle recordNames whose default loadout carries the item (1,384 items, 19,680 entries; batteries 0/6, selfDestruct 0/7, thrusters 0/1485 because game-ships loadout has no item refs for them yet); `mountedOn[]` on game-weapons = vehicle recordNames (138 items, 3,173 entries: shipWeapons 113/241, missiles 25/67, fpsWeapons 0/492); `firedBy[]` on game-ammo = weapon recordNames from `ammo.recordName` (226/249 ammo, 683 entries). 23 ammo fired by no game-weapons weapon confirmed (5 of them are countermeasure ammo fired by launchers in game-ship-components, outside firedBy scope). Loadout walk is generic (any string leaf except display-text keys), class match case-insensitive (loadouts name mounts in lower case); on LIVE every link comes from `item`, `rack` or `mount` keys. Review: independent re-implementation matched all 1,384 / 138 / 226 lists exactly (0 mismatches, both directions); 38 + 38 + 15 sampled links confirmed in raw 4.10.201.48085 ship / weapon / magazine records; 0 lowercase class collisions. Regression vs release data (jq -S, `_extracted` deleted): only game-ammo, game-ship-components, game-weapons differ; with the new key stripped textually each is byte-identical to baseline; all other game-*.json identical incl. [game-search-index](../../datasets/game-search-index.md) (vendored loader unaffected); none new or missing. Minified growth: game-ship-components 2,295,419 -> 3,304,237 (+1,008,818, +43.95%); game-weapons 968,352 -> 1,131,306 (+162,954, +16.83%); game-ammo 91,478 -> 130,212 (+38,734, +42.34%). Open decision: full recordNames per spec vs bare class names (components about +576 KB instead of +1.0 MB). cargo test -p sc-gamedata: 451 + 8 + 3 passed, 0 failed, 1 ignored. cargo clippy -p sc-gamedata --all-targets: 0 warnings. cargo fmt --check clean. Nothing committed; docs/ untouched.
 
 ### D2. Missions joined to reputation, starmap and law
 
@@ -72,8 +72,8 @@ Then join them:
 - `requires: [{faction, scope, standing → game-reputation standing}]`: the rank needed.
 - `repReward: [{faction, scope, amount}]`. **Open:** the record doesn't say which of the five
   outcome lists is which. Keep the list index until a record states it.
-- `offeredAt[]`: places from `game-starmap` by record path, plus their jurisdiction and system
-  through `game-law`.
+- `offeredAt[]`: places from [game-starmap](../../datasets/game-starmap.md) by record path, plus their jurisdiction and system
+  through [game-law](../../datasets/game-law.md).
 - `chain{requires[], associated[]}`.
 - Wikelo: rep per trade from `ContractResult_LegacyReputation`
   ([game-wikelo-trades](../../datasets/game-wikelo-trades.md)).
@@ -83,7 +83,7 @@ resolution there. Do both in one pass.
 
 Consumers: codex (missions tab, MCP), SCMCP.
 
-**Built (2026-11-25, merged to main).** `game-missions` and `game-wikelo-trades` gain optional fields only; no `_schema` bump. Counts are LIVE 4.10.201.48085 (2584 missions, 1978 live).
+**Built (2026-11-25, merged to main).** [game-missions](../../datasets/game-missions.md) and [game-wikelo-trades](../../datasets/game-wikelo-trades.md) gain optional fields only; no `_schema` bump. Counts are LIVE 4.10.201.48085 (2584 missions, 1978 live).
 
 Per mission: `module` (`missionModule` without `libs/subsumption/missions/` and `.xml`, 2574), `giverRecord` (`MissionGiver` record name, 1459), `requiresSet` (1570), `repRewardsSet` (1801), `wantedLevel {min, max}` (2584), `offeredAt[]` (`StarMapObject` record names from `locationMissionAvailable`, 1836), `locality` (`MissionLocality` short name, 407), `chain {requires[], associated[]}` (mission record names, 423), `partialPayout` (849), `spawnsItems[] {item, quantity}` (135) and `haulingItems[] {resource, minScu, maxScu}` (853).
 
@@ -107,14 +107,14 @@ Consumers: codex (missions tab, MCP), SCMCP.
 
 ### D3. A tag → items index, published once
 
-- New dataset `game-tag-index`. For each tag path: the item classes carrying it, and the
-  `game-loot` archetypes and secondary choices that select it.
+- New dataset [game-tag-index](../../datasets/game-tag-index.md). For each tag path: the item classes carrying it, and the
+  [game-loot](../../datasets/game-loot.md) archetypes and secondary choices that select it.
 - Today the obtain query rebuilds this on every call: SCMCP `obtain.ts`, the codex app, and
   `item_obtain.rs`.
 - Same pass, fix two obtain parse gaps:
   - **V3 `entityClasses` selectors** are read as "anything" (`query/obtain.rs:176/196`): 64 loot
     objects name 26 classes. This is a correctness fix for `game-item-obtain`.
-  - **Classes with no `game-item-tags` row:** 214 blueprint products and 55 NPC gear classes.
+  - **Classes with no [game-item-tags](../../datasets/game-item-tags.md) row:** 214 blueprint products and 55 NPC gear classes.
     Give them minimal identity rows, so that D1 `wornBy` and blueprint sources have somewhere
     to live. The codex doesn't need these (it said so 2026-11-25), so this is for SCMCP and
     completeness. **Open:** do we want it?
@@ -135,14 +135,14 @@ Consumers: codex (missions tab, MCP), SCMCP.
 
 ### D4. The resource → ore → refinery → blueprint chain
 
-Per `game-commodities` resource:
+Per [game-commodities](../../datasets/game-commodities.md) resource:
 
 | Field | Derived from |
 |---|---|
-| `minedAt[]` | `game-mining-spawns` belts and spots, via `minedAs` |
-| `refinedBy[]` | `game-refining` processes, plus the raw quality a refinery receives, from `quality` |
-| `usedByBlueprints` (count and ids) | `game-blueprints` `resourceUse`: 26 resources, e.g. Aslarite 872 |
-| `inManifests[]` | `game-cargo` manifests: all 29 names resolve |
+| `minedAt[]` | [game-mining-spawns](../../datasets/game-mining-spawns.md) belts and spots, via `minedAs` |
+| `refinedBy[]` | [game-refining](../../datasets/game-refining.md) processes, plus the raw quality a refinery receives, from `quality` |
+| `usedByBlueprints` (count and ids) | [game-blueprints](../../datasets/game-blueprints.md) `resourceUse`: 26 resources, e.g. Aslarite 872 |
+| `inManifests[]` | [game-cargo](../../datasets/game-cargo.md) manifests: all 29 names resolve |
 | `qualityOverrideBelts[]` | `quality.locationOverrides` matched to belts by system |
 
 Also emit `descriptionKey` / `rawDescriptionKey` / `refinedDescriptionKey` and a per-process
@@ -173,10 +173,10 @@ Consumers: codex commodity detail and mining tab, SCMCP.
   - `totals.coolantDraw`, `powerDraw` by state, and `signature{em, ir}` from the stock
     components;
   - `salvage{heads, modifiers, storageScu}` (Reclaimer 448 SCU);
-  - `fireParts[]`, the item ids from `game-fire`.
+  - `fireParts[]`, the item ids from [game-fire](../../datasets/game-fire.md).
   - **Estimate:** summing draws assumes every stock part is on, so the `_assumptions` entry
     says so.
-- Give `game-salvage` the `vehicles[]` list sc-telemetry's `salvage_classes` already reads.
+- Give [game-salvage](../../datasets/game-salvage.md) the `vehicles[]` list sc-telemetry's `salvage_classes` already reads.
   `capabilities.salvage` then uses it too, with no key change for sc-telemetry.
 - Consumers: sc-telemetry (salvage gating), MCsim (`build_fire.py` builds `fireParts` itself
   today), codex.
@@ -185,7 +185,7 @@ Consumers: codex commodity detail and mining tab, SCMCP.
 
 ### D6. Trip, quantum and fit estimates (all `Estimate`)
 
-- `minimumQuantumStartEstimate` per body: from `game-quantum` `minimumAltitudeForQuantum` and
+- `minimumQuantumStartEstimate` per body: from [game-quantum](../../datasets/game-quantum.md) `minimumAltitudeForQuantum` and
   `game-starmap` body `size`. "`size` is a radius" is snares' reading, not stated by the record.
 - Route time and fuel: starmap positions plus drive `splineJumpParams` (read the full set;
   only `driveSpeed` is read today). The acceleration model is not stated, so this stays an
@@ -221,7 +221,7 @@ Consumers: codex commodity detail and mining tab, SCMCP.
 **Built (2026-11-25, merged to main, covers D7 and D8).** Built (Rust, branch feat/d7d8-makers-search; worktree /home/zedwil/git/worktrees/sc-gamedata-d7d8-makers-search; not committed; docs/ untouched). Verified on LIVE 4.10.201.48085.
 
 D7 — manufacturers
-- game-manufacturers: `manufacturers[].recordCode` is the record's own `Code`, or `null` when empty. Set on 126 of 131 rows; differs from `code` on 23 (`AEGS`→`AEG`, `MISC`→`MIS`, `GREY`→`GLSN`, ...); null on `Paint_Test_01`, `Paint_Test_02`, `XIAN`, `QRT`, `STOR`. `code` stays the key (Decision 4).
+- [game-manufacturers](../../datasets/game-manufacturers.md): `manufacturers[].recordCode` is the record's own `Code`, or `null` when empty. Set on 126 of 131 rows; differs from `code` on 23 (`AEGS`→`AEG`, `MISC`→`MIS`, `GREY`→`GLSN`, ...); null on `Paint_Test_01`, `Paint_Test_02`, `XIAN`, `QRT`, `STOR`. `code` stays the key (Decision 4).
 - game-ships: `vehicles[].manufacturerCode` (the `byCode` key, e.g. `AEGS` for `aegs`) and `manufacturerName`, inserted right after `manufacturer`, matched to `byCode` ignoring case. 1103 of 1103 vehicles with a manufacturer resolve.
 - game-item-tags: `items[].manufacturerCode` and `manufacturerName`, same placement. 6738 of 6921 items with a manufacturer resolve; the code differs from `manufacturer` on 41 (`CRLF_MEDGUN`→`CRLF_Medgun`, `GRIN_WEAPONS`→`GRIN_Weapons`). 183 stay unresolved because their code is not in `byCode`: VOLT 70, UNKN 52, LBCO 30, MICROTECH 14, UILO_C 6, UILO_C_2 2, PLACEHOLDER 2, SHOP_KLESCHER 2, TRAVELER 2, FTA 1, GRIMHEX 1, NYX_A 1.
 - Implementation: `Vehicle` and `ItemTags` structs are untouched; the fields are inserted into the serialized rows by new helpers in `domains/manufacturers.rs` (`MANUFACTURER_FILTER`, `names_by_code`, `add_manufacturer_names`). Each domain gets one appended filter entry and two lines in `parse()`.
@@ -273,10 +273,10 @@ Files changed
 1. **D2 reputation rewards:** keep the index. `repRewards` is published as a 5-slot list in the
    record's order, and an `_assumptions` entry says the outcome per slot is not stated. No
    labels are inferred. They get added if a later build or a record states them.
-2. **D3 missing items: add minimal rows.** The ~269 classes missing from `game-item-tags` (214
+2. **D3 missing items: add minimal rows.** The ~269 classes missing from [game-item-tags](../../datasets/game-item-tags.md) (214
    blueprint products, 55 NPC gear classes) get identity-only rows: class, name / `nameKey`,
    type, size and grade from `AttachDef`. Each carries `source: "blueprint" | "npcGear"`, so
-   `game-item-obtain` can list their blueprint and NPC-gear sources.
+   [game-item-obtain](../../datasets/game-item-obtain.md) can list their blueprint and NPC-gear sources.
 3. **D5 totals: per power state.** `totals.byState: {Online: {powerDraw, coolantDraw, em, ir},
    Travelling: {...}, ...}` for each state the component records give. It is marked as an
    estimate (every stock part is assumed to be in that state).

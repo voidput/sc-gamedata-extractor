@@ -80,7 +80,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `processes[9]`, `r
 
 - **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:226` needs top-level `processes`, `refinables`, `workloadTiers`, `settings` and `summary`, allows the three description fields to be stripped, schema 1, with no typed check. `fill_text` (`prebuilt.rs:416`) refills all three fields from their keys. A test at `crates/starorg-mcp/src/stamps.rs:384` checks that `game-refining` depends on the `domains/commodities` module. No typed field reader was found.
 - **SCMCP:** generic `src/localdata.ts` access only.
-- No reads in snares, MCsim, Bindscape or sc-telemetry. snares `build-data.mjs:84` reads a `Refinery` amenity from `game-starmap`, not this file.
+- No reads in snares, MCsim, Bindscape or sc-telemetry. snares `build-data.mjs:84` reads a `Refinery` amenity from [game-starmap](game-starmap.md), not this file.
 - Contracts to keep: the starorg `needs` keys, the general `_build` rule from [consumer-datasets](../plans/specs/consumer-datasets.md), and decision 2 of [dump-reuse](../plans/specs/dump-reuse.md) (prose stays stripped; the app refills it from keys). `_schema: "game-refining@1"` (since tags 4.10.201.48085 / 5.0.202.35026), and `build.json` `extractor` plus `files[]` hashes (same tags).
 
 ## Derivable data
@@ -88,9 +88,9 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `processes[9]`, `r
 - **Keys for the redacted prose (built):** `processes[]` carry `nameKey` and `descriptionKey`, `refinables[]` carry `rawDescriptionKey` and `refinedDescriptionKey` (`refining.rs` lines 130-137 and 154-161), so starorg's `fill_prose` (`prebuilt.rs`, which looks for `<field>Key`) can refill the three stripped fields. `ratings` now follows the record's own `processDetail` key, with `<processName>_Details,P` as the fallback (`refining.rs` lines 118-124).
 - **Fields the source carries but the dataset does not read:**
   - `CraftingGlobalParams.dismantleBlacklistEntityClasses`: 2 entity classes never given back by dismantling (`harvestable_mineral_1h_janalite`, `harvestable_ore_1h_saldyniumore`).
-  - `CraftingGlobalParams.defaultBlueprintSelection` (`DefaultBlueprintSelection_Whitelist`): 9 blueprint records, e.g. `crafting/blueprints/dismantle/globalgenericdismantle.json` and `bp_craft_behr_pistol_ballistic_01.json`. These are probably the blueprints known from the start, but that meaning is not established. `game-blueprints` could carry them as a `defaultSelected` flag.
+  - `CraftingGlobalParams.defaultBlueprintSelection` (`DefaultBlueprintSelection_Whitelist`): 9 blueprint records, e.g. `crafting/blueprints/dismantle/globalgenericdismantle.json` and `bp_craft_behr_pistol_ballistic_01.json`. These are probably the blueprints known from the start, but that meaning is not established. [game-blueprints](game-blueprints.md) could carry them as a `defaultSelected` flag.
 - **Joins with other datasets:**
-  - `refinables[].raw` → [game-mining-spawns](game-mining-spawns.md) `ores` (through `game-commodities` `minedAs`) gives where each refinable ore is mined. The commodity detail and the Mining tab would use it.
+  - `refinables[].raw` → [game-mining-spawns](game-mining-spawns.md) `ores` (through [game-commodities](game-commodities.md) `minedAs`) gives where each refinable ore is mined. The commodity detail and the Mining tab would use it.
   - `refinables[].raw` → `game-commodities` `quality` (tier, curve) gives the raw quality a refinery receives.
   - `dismantleBlacklistResources` → `game-commodities` `resources[].displayName`, and → `game-blueprints` `resourceUse` (which blueprints consume a resource that dismantling won't return).
   - **Estimate:** the in-game ranks (yield, cost, speed: 1-3, 1-3, 1-9) are the only ordering the client holds. Any numeric yield or time per method would rest on outside data, not on these records.

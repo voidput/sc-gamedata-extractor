@@ -92,7 +92,7 @@ Nothing. `game-mining.json` is not in `PROSE_FIELDS`.
     - `Carinite`: FPS and GroundVehicle.
 
     `Map::insert` keeps the first key's position but the last value, so `elementSignatures.Beradom` is `{resistance: 1}`, the template's value, not the real element's 0. Keying by `recordName` (or the element file key) would fix this.
-  - **Templates are listed as elements.** `MinableElement_Ship_template` (shown as `Aluminum`), `_FPS_template` and `_GroundVehicle_template` appear in `mineableElements`. No rock composition names them (checked against `game-mining-spawns` `rocks[].ores[].element`), nor does it name `diamond_raw`. A `template: true` or `inCompositions: false` flag would say so. `TestElement_Balance` (shown as `Copper`) is a test record too; one composition names it (`asteroid_qtype_test.json`).
+  - **Templates are listed as elements.** `MinableElement_Ship_template` (shown as `Aluminum`), `_FPS_template` and `_GroundVehicle_template` appear in `mineableElements`. No rock composition names them (checked against [game-mining-spawns](game-mining-spawns.md) `rocks[].ores[].element`), nor does it name `diamond_raw`. A `template: true` or `inCompositions: false` flag would say so. `TestElement_Balance` (shown as `Copper`) is a test record too; one composition names it (`asteroid_qtype_test.json`).
 - **Fields the source carries but the dataset does not read:**
   - `MiningGlobalParams` (7 records under `mining/`: base, `Ship`, `GroundVehicle`, `FPS`, `FPS_Organic`, `FPS_Obstacle`, `Flowstone_Test`). Each rock entity's `MineableParams.globalParams` points to one of them, and the values differ by kind. Ship has `powerCapacityPerMass` 10, `optimalWindowSize` 0.1, `resistanceCurveFactor` 0.6, `cSCUPerVolume` 0.7 and `defaultMass` 100. Ground vehicle has 4, 0.4, 0.33, 3.0 and 0.001. The records also carry `decayPerMass`, the breaking fill and decay rates, `absorbableVolumeThreshold`, `mineableInstabilityParams` (`instabilityWavePeriod` 3), `modifierPersistenceTime`, the gadget thresholds and `wasteResourceType` (`ResourceType.InertMaterials`). These are the constants a break-chance or charge simulation needs, so the starorg Mining tab's grading (`query/mining.rs`) would use them.
   - `MiningLaserGlobalParams` (`mininglaserglobalparams.json`, `_grinroc.json`): throttle step and acceleration (`throttleChangePerAction` 0.01, `throttleAccFactor` 2.0).
@@ -105,8 +105,8 @@ Nothing. `game-mining.json` is not in `PROSE_FIELDS`.
 
     Damage multiplier, charges and lifetime are per-module numbers the records ship and the dataset drops.
 - **Joins with other datasets:**
-  - `miningModules[].name` → `game-item-tags` `items[].className` (32 `Mining_Modules*` rows there, with `name`, `manufacturer` and `nameKey`) gives display names without a new read.
+  - `miningModules[].name` → [game-item-tags](game-item-tags.md) `items[].className` (32 `Mining_Modules*` rows there, with `name`, `manufacturer` and `nameKey`) gives display names without a new read.
   - `mineableElements` → `game-mining-spawns` `rocks[].ores[].element` (by lower-cased `recordName` short name; every composed element matches) gives, per rock, the hardest element to break, i.e. its max `resistance` and `instability`. **Estimate:** that a rock's difficulty is set by its hardest element is an assumption the records don't state.
-  - `mineableElements` → `game-commodities` `resources[]` by `name` (the resource) gives the quality tier per element.
+  - `mineableElements` → [game-commodities](game-commodities.md) `resources[]` by `name` (the resource) gives the quality tier per element.
 
 Related: [dump-enhancements](../plans/specs/dump-enhancements.md) item 5 (one ore key), [game-mining-spawns](game-mining-spawns.md) and [game-commodities](game-commodities.md).

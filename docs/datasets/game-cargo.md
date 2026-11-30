@@ -18,7 +18,7 @@ What NPC and mission ships spawn carrying (`CargoManifest` records), and the fre
   - `parse_cargo_manifest` at 151, `parse_manifest_resource` at 106, `parse_spawn_rule` at 127.
   - `parse_cargo_loading` at 217, `box_sizes` at 47 (shared with [game-shops](game-shops.md)).
   - `entity_name` (spawn-rule entities) comes from `crate::helpers_ships`.
-- No other dataset is read. Resource names are short names of `ResourceType` references; they are not joined to [game-commodities](game-commodities.md) here. The reverse link is: the `game-commodities` resource chain (`resource_chain.rs`) reads this file and writes `inManifests[]` on each resource.
+- No other dataset is read. Resource names are short names of `ResourceType` references; they are not joined to [game-commodities](game-commodities.md) here. The reverse link is: the [game-commodities](game-commodities.md) resource chain (`resource_chain.rs`) reads this file and writes `inManifests[]` on each resource.
 
 ## Shape
 
@@ -37,7 +37,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `manifests[82]`, `
 | `spawnRules` | object[] | Extra items or resources spawned on top (below) | 1 manifest has any | `cargoSpawnRules` |
 | `lockCargoGridsOnSpawn` | bool? | | true on 1 of 82; meaning not established | `lockCargoGridsOnSpawn` |
 
-`resources[]`: `resource` (ResourceType short name; 29 distinct, all present in `game-commodities` `resources[].name`), `probability` (0-1), and for `CargoResourceAllocation` entries `minShare` and `maxShare` (the share of the hold, 0-1, from `min/maxResourceAllocationPercentage`). The same resource can repeat: `ShipHeist_Freelancer_Medium` lists Gold 46 times at a share of 0.03, 39 of them at probability 1 and 7 at 0.5.
+`resources[]`: `resource` (ResourceType short name; 29 distinct, all present in [game-commodities](game-commodities.md) `resources[].name`), `probability` (0-1), and for `CargoResourceAllocation` entries `minShare` and `maxShare` (the share of the hold, 0-1, from `min/maxResourceAllocationPercentage`). The same resource can repeat: `ShipHeist_Freelancer_Medium` lists Gold 46 times at a share of 0.03, 39 of them at probability 1 and 7 at 0.5.
 
 `spawnRules[]`: `kind` (`entity` or `resource`), `probability`, `items[]` (entity file stems or resource names), and `quantity` or `proportion` (from `quantityAlgorithmType`). Only `LegalCargo_TSG` has rules, two of them: an `entity` rule (probability 0, quantity 30, 2 missile entities) and a `resource` rule (probability 1, proportion 0.035, 12 resources).
 
@@ -76,8 +76,8 @@ Nothing. `game-cargo.json` is not in `PROSE_FIELDS`, and the file holds no prose
 
 - **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:207` needs top-level `manifests`, `loading` and `summary`, schema 1, with no typed check. No typed reader of manifest fields was found. Dev mode shows whole records (shape fixture `crates/starorg-core/tests/fixtures/dev-shapes/game-cargo.json`).
 - **SCMCP:** not in `src/versions.ts` `DATASETS`. It is reachable through the generic `src/localdata.ts` listing and search.
-- **sc-gamedata itself:** `crates/sc-gamedata/src/resource_chain.rs` (`CARGO`, line 41) reads `manifests[].name` and `resources[].resource` for `game-commodities` `inManifests`.
-- No reads in snares, MCsim, Bindscape or sc-telemetry. sc-telemetry's `cargo`/`cargo_scu` come from `game-ships`, not this file.
+- **sc-gamedata itself:** `crates/sc-gamedata/src/resource_chain.rs` (`CARGO`, line 41) reads `manifests[].name` and `resources[].resource` for [game-commodities](game-commodities.md) `inManifests`.
+- No reads in snares, MCsim, Bindscape or sc-telemetry. sc-telemetry's `cargo`/`cargo_scu` come from [game-ships](game-ships.md), not this file.
 - Contracts to keep: only the general ones from [consumer-datasets](../plans/specs/consumer-datasets.md) (`_build` equals the tag) and the starorg `needs` keys above. `_schema: "game-cargo@1"` (since tags 4.10.201.48085 / 5.0.202.35026), and `build.json` `extractor` plus `files[]` hashes (same tags).
 
 ## Derivable data
@@ -87,8 +87,8 @@ Nothing. `game-cargo.json` is not in `PROSE_FIELDS`, and the file holds no prose
   - `CargoManifest.tags[]` (top level, separate from `descriptionTags`): set on 24 of 82 manifests with 1-4 tag references each, empty on the other 58. They resolve to commodity-like tag names: `ProcessedFood` (13 manifests), `ConsumerGoods` (9), `Stims` (7), `DistilledSpirits` (7), `MedicalSupplies` (6), `Scrap` (6). Example: `civilian_01_medium_001.json` → `Scrap`, `ProcessedFood`, `ConsumerGoods`. What the game uses them for is not established.
   - `GlobalCargoLoadingParams`: `initialMovementHintTimeBuffer` 10, `uiDisplayTimeLimit` 15, `vehicleMovementTimeLimit` 1, `vehicleVelocityEpsilon` 0.01. The rest are notification references.
 - **Joins with other datasets:**
-  - Each manifest resource against `game-commodities` `resources[]` (by `name`; all 29 resolve): `displayName`, `volatile`, `densityGramsPerCc` and `tradable` per row. That would show which NPC holds carry volatile cargo without a second file.
-  - **Estimate:** `cargoDeckLoadingTimePerSCU` × `game-ships` `totals.cargoScu` gives elevator seconds for a full hold, and the box tables with [game-shops](game-shops.md) `commodities.autoLoadingBoxPrices` give time and aUEC per box size. That the times add linearly per SCU or per box is an assumption the records don't state.
+  - Each manifest resource against [game-commodities](game-commodities.md) `resources[]` (by `name`; all 29 resolve): `displayName`, `volatile`, `densityGramsPerCc` and `tradable` per row. That would show which NPC holds carry volatile cargo without a second file.
+  - **Estimate:** `cargoDeckLoadingTimePerSCU` × [game-ships](game-ships.md) `totals.cargoScu` gives elevator seconds for a full hold, and the box tables with [game-shops](game-shops.md) `commodities.autoLoadingBoxPrices` give time and aUEC per box size. That the times add linearly per SCU or per box is an assumption the records don't state.
   - Expected share per resource for `Random` manifests and for `Custom` allocations (sum of `minShare`..`maxShare` × `probability`). The `Random` probabilities sum to 1 on 39 manifests and to 3 on 3 (e.g. `IllegalCargo_Generic`); 2 have no resources. So the probabilities are not always a distribution, and **estimate:** how the game draws from these lists is not stated.
   - Ship ↔ manifest: names like `BlockadeRunner_Caterpillar_45-50` embed a ship. **Heuristic:** matching that to `game-ships` by name is not a record link.
 - **Parse gaps:**

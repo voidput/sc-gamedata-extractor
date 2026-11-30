@@ -30,21 +30,21 @@ Every dataset is a JSON object. A few underscore keys come first, followed by it
 
 | Key | Type | In | Meaning |
 |---|---|---|---|
-| `_source` | string | all 38 | Where the data came from. Game-file datasets say `"Star Citizen game files via StarBreaker"` (game-strings-english adds the `global.ini` path). The three derived datasets name their inputs instead. |
+| `_source` | string | all 38 | Where the data came from. Game-file datasets say `"Star Citizen game files via StarBreaker"` ([game-strings-english](game-strings-english.md) adds the `global.ini` path). The three derived datasets name their inputs instead. |
 | `_extracted` | ISO-8601 string | all 38 | When the parse wrote the file. |
 | `_build` | string | all 38 | The game build. It equals the tag; sc-telemetry and snares check this. |
 | `_schema` | string `"<dataset>@1"` | all 38 | Comes right after `_build` (since tags 4.10.201.48085 / 5.0.202.35026). The part before `@` is the file stem, and the number is bumped only on a breaking change ([consumer-datasets](../plans/specs/consumer-datasets.md)). |
 | `_redacted` | string[] or string | published files that strip something | The prose fields publish removed, or for game-strings-english a note that the table keeps name keys only. Not present in the parse output. |
-| `_assumptions` | string[] | game-atmosphere (4), game-bodies (9), game-commodities (4), game-item-obtain (6), game-mining-spawns (6), game-missions (2), game-npc-loadouts (1), game-ordnance (3), game-paints (4), game-search-index (1), game-ship-components (2), game-ships (5), game-starmap (1), game-wikelo-trades (2) | Plain-language statements of what the derived numbers in that file assume, because the records do not state it. |
+| `_assumptions` | string[] | [game-atmosphere](game-atmosphere.md) (4), [game-bodies](game-bodies.md) (9), [game-commodities](game-commodities.md) (4), [game-item-obtain](game-item-obtain.md) (6), [game-mining-spawns](game-mining-spawns.md) (6), [game-missions](game-missions.md) (2), [game-npc-loadouts](game-npc-loadouts.md) (1), [game-ordnance](game-ordnance.md) (3), [game-paints](game-paints.md) (4), [game-search-index](game-search-index.md) (1), [game-ship-components](game-ship-components.md) (2), [game-ships](game-ships.md) (5), [game-starmap](game-starmap.md) (1), [game-wikelo-trades](game-wikelo-trades.md) (2) | Plain-language statements of what the derived numbers in that file assume, because the records do not state it. |
 
 ## Redaction
 
 Publish runs `redact_dump` (`localization::redaction`, `crates/sc-gamedata/src/localization.rs:372`):
 
-- `PROSE_FIELDS` are removed wherever they appear in a file. These are `description` in game-commodities, game-manufacturers, game-missions, game-ships and game-starmap, and `description`, `rawDescription` and `refinedDescription` in game-refining. Each record keeps its `descriptionKey`, so the text stays one string-table lookup away.
+- `PROSE_FIELDS` are removed wherever they appear in a file. These are `description` in [game-commodities](game-commodities.md), [game-manufacturers](game-manufacturers.md), [game-missions](game-missions.md), [game-ships](game-ships.md) and [game-starmap](game-starmap.md), and `description`, `rawDescription` and `refinedDescription` in game-refining. Each record keeps its `descriptionKey`, so the text stays one string-table lookup away.
 - game-missions: a `title` longer than 120 UTF-16 units counts as briefing text and goes. A `name` that copied it becomes the record's short name, and `"title over 120 characters"` is added to `_redacted`. That did not happen on `4.10.201.48085`, where `_redacted` is `["description"]`. starorg-codex refuses a file where it did.
-- game-strings-english: kept only when the key is name-shaped (`Name`, `Title`, `DisplayName`, `ShortName`, `Nickname` as a word), the key is not prose-shaped (`desc`, `tooltip`, `hint`, `subtitle`, `Dlg_`, `PU_`, `DXS`/`DXM`), and the value is non-empty and at most 120 UTF-16 units long. 15,227 of 91,358 strings stay (LIVE revision 8).
-- Never redacted, per the Bindscape contract: `label`, `labelKey`, `optionTrees`, `optionGroup`, `platform`, `confirmation`, `version` in game-keybinds and game-attributes.
+- [game-strings-english](game-strings-english.md): kept only when the key is name-shaped (`Name`, `Title`, `DisplayName`, `ShortName`, `Nickname` as a word), the key is not prose-shaped (`desc`, `tooltip`, `hint`, `subtitle`, `Dlg_`, `PU_`, `DXS`/`DXM`), and the value is non-empty and at most 120 UTF-16 units long. 15,227 of 91,358 strings stay (LIVE revision 8).
+- Never redacted, per the Bindscape contract: `label`, `labelKey`, `optionTrees`, `optionGroup`, `platform`, `confirmation`, `version` in [game-keybinds](game-keybinds.md) and game-attributes.
 
 ## How the datasets relate
 
@@ -52,39 +52,39 @@ Three datasets are **built from other datasets' output files**, not from game re
 
 | Dataset | Reads |
 |---|---|
-| [game-item-obtain](game-item-obtain.md) | game-item-tags, game-loot, game-item-sources (required); game-blueprints, game-wikelo-trades, game-npc-loadouts (optional) (`read_inputs`, `item_obtain.rs:591`) |
-| [game-search-index](game-search-index.md) | game-item-tags `items[]`, game-ships `vehicles[]`, game-manufacturers, game-commodities, game-starmap (`search_index.rs`, as its `_source` lists) |
+| [game-item-obtain](game-item-obtain.md) | [game-item-tags](game-item-tags.md), [game-loot](game-loot.md), [game-item-sources](game-item-sources.md) (required); [game-blueprints](game-blueprints.md), [game-wikelo-trades](game-wikelo-trades.md), [game-npc-loadouts](game-npc-loadouts.md) (optional) (`read_inputs`, `item_obtain.rs:591`) |
+| [game-search-index](game-search-index.md) | game-item-tags `items[]`, [game-ships](game-ships.md) `vehicles[]`, [game-manufacturers](game-manufacturers.md), [game-commodities](game-commodities.md), [game-starmap](game-starmap.md) (`search_index.rs`, as its `_source` lists) |
 | [game-tag-index](game-tag-index.md) | game-item-tags `items[]`, game-loot archetypes and secondary choices (`tag_index.rs`) |
 
 The others read game records, and some of them **share parse code or records** with another domain within the same extract:
 
 | Dataset | Shares with | What |
 |---|---|---|
-| game-ships | game-ship-components, game-weapons, game-ammo, game-containers | Loadout items go through `parse_component`, gun DPS through the weapon helpers and `ammoparams`, cargo grids through `inventorycontainers` |
+| game-ships | [game-ship-components](game-ship-components.md), [game-weapons](game-weapons.md), [game-ammo](game-ammo.md), [game-containers](game-containers.md) | Loadout items go through `parse_component`, gun DPS through the weapon helpers and `ammoparams`, cargo grids through `inventorycontainers` |
 | game-weapons | game-ammo | `parse_ammo`. Damage always comes from the ammo. |
 | game-ship-components | game-containers | Cargo grids through `parse_container` |
-| game-mining-spawns | game-starmap, game-item-sources | `build_locations` and `loot_areas` |
-| game-bodies | game-starmap | `build_locations` (name, system, type, `size`) |
+| [game-mining-spawns](game-mining-spawns.md) | game-starmap, game-item-sources | `build_locations` and `loot_areas` |
+| [game-bodies](game-bodies.md) | game-starmap | `build_locations` (name, system, type, `size`) |
 | game-commodities | game-mining-spawns | `minedAs` from `mined_elements` |
-| game-refining | game-commodities | The same resource database; `refinables` is the subset with `refinesTo` |
-| game-starmap | game-law | Both load the `Jurisdiction` records, so the names match |
-| game-ordnance | game-ships | Vehicles through `is_vehicle_path`, loadout trees through `loadout_entries` (`ordnance.rs`) |
-| game-paints | game-ships, game-manufacturers | Vehicles and their names through `is_vehicle_path` / `parse_vehicle`; manufacturer codes through `names_by_code` |
+| [game-refining](game-refining.md) | game-commodities | The same resource database; `refinables` is the subset with `refinesTo` |
+| game-starmap | [game-law](game-law.md) | Both load the `Jurisdiction` records, so the names match |
+| [game-ordnance](game-ordnance.md) | game-ships | Vehicles through `is_vehicle_path`, loadout trees through `loadout_entries` (`ordnance.rs`) |
+| [game-paints](game-paints.md) | game-ships, game-manufacturers | Vehicles and their names through `is_vehicle_path` / `parse_vehicle`; manufacturer codes through `names_by_code` |
 | game-ships, game-item-tags | game-manufacturers | `manufacturerCode` / `manufacturerName` through `names_by_code` and `add_manufacturer_names` |
-| game-salvage | game-ships | `vehicles` through `is_vehicle_path` and `carries_salvage_head`, the rule behind `loadout.salvageHeads` |
-| game-cargo | game-shops | `box_sizes` |
-| game-attributes | game-keybinds | `read_profile_file` (both are profile XML, not DataCore) |
-| every localised domain | game-strings-english | The same `global.ini` table, read from the archive rather than from the published file |
+| [game-salvage](game-salvage.md) | game-ships | `vehicles` through `is_vehicle_path` and `carries_salvage_head`, the rule behind `loadout.salvageHeads` |
+| [game-cargo](game-cargo.md) | [game-shops](game-shops.md) | `box_sizes` |
+| [game-attributes](game-attributes.md) | [game-keybinds](game-keybinds.md) | `read_profile_file` (both are profile XML, not DataCore) |
+| every localised domain | [game-strings-english](game-strings-english.md) | The same `global.ini` table, read from the archive rather than from the published file |
 
 ## Conventions
 
 - **Key casing.** Output keys are camelCase (`recordName`, `densityGramsPerCc`). Game identifiers inside values keep the game's spelling (`AEGS_Gladius`, `Char_Armor_Torso`, `EntityClassDefinition.AEGS_Gladius`). One exception: `game-ships.vehicles[].capabilities` uses sc-telemetry's `derive_caps` key names, so `cargo_scu` sits next to `cargoKnown`. Both stay as they are by contract.
-- **Loc keys and names.** Where a record names something through the string table, the dataset carries `name`/`displayName` (the resolved English text), plus `nameKey` and `descriptionKey`. These are the table keys without the `@`, spelled as the table spells them (`loc_key`, `localization.rs`). Keys let a reader show the player's own language from their own `global.ini` and refill redacted prose ([dump-reuse](../plans/specs/dump-reuse.md) decision 2). game-keybinds and game-attributes use `label`/`labelKey` instead.
-- **`nameStatus`** is present only when the name is not real (`NameStatus`, `localization.rs:260`). It is `placeholder` when the reference resolves but to a placeholder marker, `unresolved` when it is an `@` key the table lacks, and `empty` when it is unset, `@LOC_EMPTY`, `@LOC_UNINITIALIZED` or blank. This is the crate's own classification, not a game field. Where a domain drops placeholder rows instead (game-manufacturers), it is never set.
-- **`Estimate` suffix.** A field whose value rests on an assumption the records do not state ends in `Estimate`: `shareEstimate` (game-commodities quality steps), and `scoreEstimate` and `perRollEstimate` (game-item-obtain). The assumption is spelled out in `_assumptions`. game-npc-loadouts `items[].chance` is also an estimate but keeps the name `chance` by contract ([dump-reuse](../plans/specs/dump-reuse.md) E.4), and its `_assumptions` says so.
-- **`placeSource`** tells where a human place name came from. `data` means a record says it, `heuristic` means it was built from a record or preset name, and `curated` means it comes from a hand-written rule in the crate. It is used in game-mining-spawns (`belts[]`, `spots[]`) and game-item-sources (`areas[]`). Treat anything but `data` as a guess.
+- **Loc keys and names.** Where a record names something through the string table, the dataset carries `name`/`displayName` (the resolved English text), plus `nameKey` and `descriptionKey`. These are the table keys without the `@`, spelled as the table spells them (`loc_key`, `localization.rs`). Keys let a reader show the player's own language from their own `global.ini` and refill redacted prose ([dump-reuse](../plans/specs/dump-reuse.md) decision 2). [game-keybinds](game-keybinds.md) and [game-attributes](game-attributes.md) use `label`/`labelKey` instead.
+- **`nameStatus`** is present only when the name is not real (`NameStatus`, `localization.rs:260`). It is `placeholder` when the reference resolves but to a placeholder marker, `unresolved` when it is an `@` key the table lacks, and `empty` when it is unset, `@LOC_EMPTY`, `@LOC_UNINITIALIZED` or blank. This is the crate's own classification, not a game field. Where a domain drops placeholder rows instead ([game-manufacturers](game-manufacturers.md)), it is never set.
+- **`Estimate` suffix.** A field whose value rests on an assumption the records do not state ends in `Estimate`: `shareEstimate` ([game-commodities](game-commodities.md) quality steps), and `scoreEstimate` and `perRollEstimate` ([game-item-obtain](game-item-obtain.md)). The assumption is spelled out in `_assumptions`. [game-npc-loadouts](game-npc-loadouts.md) `items[].chance` is also an estimate but keeps the name `chance` by contract ([dump-reuse](../plans/specs/dump-reuse.md) E.4), and its `_assumptions` says so.
+- **`placeSource`** tells where a human place name came from. `data` means a record says it, `heuristic` means it was built from a record or preset name, and `curated` means it comes from a hand-written rule in the crate. It is used in [game-mining-spawns](game-mining-spawns.md) (`belts[]`, `spots[]`) and [game-item-sources](game-item-sources.md) (`areas[]`). Treat anything but `data` as a guess.
 - **Computed, not copied.** Totals, DPS, SCU from dimensions and similar values are computed from record fields. Each note lists them under "Derived, estimated and curated values".
-- **Templates.** Records the game marks as templates are either kept with `isTemplate: true` (game-ships, game-ship-components, game-fire, game-fps-weapons) or dropped (game-armor). Each note says which.
+- **Templates.** Records the game marks as templates are either kept with `isTemplate: true` ([game-ships](game-ships.md), [game-ship-components](game-ship-components.md), [game-fire](game-fire.md), [game-fps-weapons](game-fps-weapons.md)) or dropped ([game-armor](game-armor.md)). Each note says which.
 
 ## Consumers
 
@@ -92,44 +92,44 @@ Who reads which file, from the consumer repos (read-only grep, file:line evidenc
 
 | Dataset | snares | MCsim | Bindscape | sc-telemetry | SCMCP | starorg-codex | in-crate |
 |---|---|---|---|---|---|---|---|
-| game-ammo | | | | | ● | ● | |
-| game-armor | | | | | | ● | |
-| game-atmosphere | | | | | | | |
-| game-attributes | | | ● | | | | |
-| game-blueprints | | | | | ● | ● | item-obtain |
-| game-bodies | | | | | | | |
-| game-cargo | | | | | g | ● | |
-| game-commodities | | | | | g | ● | query, search-index |
-| game-consumables | | | | | | ● | |
-| game-containers | | | | | ● | ● | |
-| game-fire | | ● | | | | | |
-| game-fps-weapons | | | | | ● | ● | |
-| game-item-obtain | | | | | | | |
-| game-item-sources | | | | | ● | ● | item-obtain |
-| game-item-tags | | | | | ● | ● | item-obtain, search-index, tag-index |
-| game-keybinds | | | ● | ● | | | |
-| game-law | | | | | | ● | |
-| game-loot | | | | | ● | ● | item-obtain, tag-index |
-| game-manufacturers | | | | | ● | ● | search-index |
-| game-mining | | | | | ● | ● | |
-| game-mining-spawns | | | | | ● | ● | query |
-| game-missions | | | | | ● | ● | |
-| game-npc-loadouts | | | | | | ● | item-obtain |
-| game-ordnance | | | | | | | |
-| game-paints | | | | | | | |
-| game-quantum | ● | | | | | ● | |
-| game-refining | | | | | g | ● | |
-| game-reputation | | | | | ● | ● | |
-| game-salvage | | | | ● (`vehicles`) | | ● | |
-| game-search-index | | | | | ● | never from a dump | mcp |
-| game-ship-components | ● | ● | | | ● | ● | ships (code) |
-| game-ships | ● | ● | | ● | ● | ● | search-index |
-| game-shops | | | | | g | ● | |
-| game-starmap | ● | | | | ● | ● | search-index |
-| game-strings-english | | | | | ● | never from a dump | diff |
-| game-tag-index | | | | | | never taken | |
-| game-weapons | | ● | | | | ● | |
-| game-wikelo-trades | | | | | ● | ● | item-obtain |
+| [game-ammo](game-ammo.md) | | | | | ● | ● | |
+| [game-armor](game-armor.md) | | | | | | ● | |
+| [game-atmosphere](game-atmosphere.md) | | | | | | | |
+| [game-attributes](game-attributes.md) | | | ● | | | | |
+| [game-blueprints](game-blueprints.md) | | | | | ● | ● | item-obtain |
+| [game-bodies](game-bodies.md) | | | | | | | |
+| [game-cargo](game-cargo.md) | | | | | g | ● | |
+| [game-commodities](game-commodities.md) | | | | | g | ● | query, search-index |
+| [game-consumables](game-consumables.md) | | | | | | ● | |
+| [game-containers](game-containers.md) | | | | | ● | ● | |
+| [game-fire](game-fire.md) | | ● | | | | | |
+| [game-fps-weapons](game-fps-weapons.md) | | | | | ● | ● | |
+| [game-item-obtain](game-item-obtain.md) | | | | | | | |
+| [game-item-sources](game-item-sources.md) | | | | | ● | ● | item-obtain |
+| [game-item-tags](game-item-tags.md) | | | | | ● | ● | item-obtain, search-index, tag-index |
+| [game-keybinds](game-keybinds.md) | | | ● | ● | | | |
+| [game-law](game-law.md) | | | | | | ● | |
+| [game-loot](game-loot.md) | | | | | ● | ● | item-obtain, tag-index |
+| [game-manufacturers](game-manufacturers.md) | | | | | ● | ● | search-index |
+| [game-mining](game-mining.md) | | | | | ● | ● | |
+| [game-mining-spawns](game-mining-spawns.md) | | | | | ● | ● | query |
+| [game-missions](game-missions.md) | | | | | ● | ● | |
+| [game-npc-loadouts](game-npc-loadouts.md) | | | | | | ● | item-obtain |
+| [game-ordnance](game-ordnance.md) | | | | | | | |
+| [game-paints](game-paints.md) | | | | | | | |
+| [game-quantum](game-quantum.md) | ● | | | | | ● | |
+| [game-refining](game-refining.md) | | | | | g | ● | |
+| [game-reputation](game-reputation.md) | | | | | ● | ● | |
+| [game-salvage](game-salvage.md) | | | | ● (`vehicles`) | | ● | |
+| [game-search-index](game-search-index.md) | | | | | ● | never from a dump | mcp |
+| [game-ship-components](game-ship-components.md) | ● | ● | | | ● | ● | ships (code) |
+| [game-ships](game-ships.md) | ● | ● | | ● | ● | ● | search-index |
+| [game-shops](game-shops.md) | | | | | g | ● | |
+| [game-starmap](game-starmap.md) | ● | | | | ● | ● | search-index |
+| [game-strings-english](game-strings-english.md) | | | | | ● | never from a dump | diff |
+| [game-tag-index](game-tag-index.md) | | | | | | never taken | |
+| [game-weapons](game-weapons.md) | | ● | | | | ● | |
+| [game-wikelo-trades](game-wikelo-trades.md) | | | | | ● | ● | item-obtain |
 
 Contracts that hold for every file ([consumer-datasets](../plans/specs/consumer-datasets.md), sc-telemetry's hub reader): `_build` equals the tag, and the tag matches `^\d+(\.\d+){2,3}$`. The `_schema` stem equals the file stem, and `build.json` `files[]` sizes and hashes match the published bytes. Per-file contracts are in each note's Consumers section.
 

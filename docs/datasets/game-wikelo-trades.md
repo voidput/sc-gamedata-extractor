@@ -86,7 +86,7 @@ Example, a contract trade (PTU 5.0.202.46035, `blueprintRewards` trimmed to one)
  "blueprintRewards":[{"pool":"BP_REWARD_CollectorMaterial_003","chance":1,"missionResults":[false,true,false,false,false]}]}
 ```
 
-The reward is the ship itself; no Tiburon blueprint exists. The two hand-ins are crafted (game-blueprints `BP_CRAFT_Carryable_2H_CY_CollectorMaterial_003` and `_006`), and the trade grants those two blueprints.
+The reward is the ship itself; no Tiburon blueprint exists. The two hand-ins are crafted ([game-blueprints](game-blueprints.md) `BP_CRAFT_Carryable_2H_CY_CollectorMaterial_003` and `_006`), and the trade grants those two blueprints.
 
 Example, a template trade (real):
 
@@ -119,7 +119,7 @@ Nothing (no `PROSE_FIELDS` entry).
 
 - **starorg-codex** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:236` needs `trades`, `totalDemand`, `summary` and type-checks `trades` as `WikeloTradeLike` (`prebuilt.rs:184`); `crates/starorg-mcp/src/tools.rs:532` loads `trades` for reward lookups.
 - **SCMCP**: `src/itemfinder.ts:69`/`:150` loads `trades`; `src/vendor/sc-gamedata/obtain.ts:53` reads `name` and `rewardInferred` (`:552` matches the squashed `rewardInferred` to an item name); `src/versions.ts:44` diffs `trades`.
-- **sc-gamedata** `crates/sc-gamedata/src/item_obtain.rs:255` (`wikelo_rows`): `rewards[].item`, `amount`, `source` and the trade `name` for `game-item-obtain` `wikelo[]` rows.
+- **sc-gamedata** `crates/sc-gamedata/src/item_obtain.rs:255` (`wikelo_rows`): `rewards[].item`, `amount`, `source` and the trade `name` for [game-item-obtain](game-item-obtain.md) `wikelo[]` rows.
 - Contracts: `_build` equals the tag; `_schema` stem `game-wikelo-trades`, present since tags 4.10.201.48085 / 5.0.202.35026 ([consumer-datasets](../plans/specs/consumer-datasets.md)).
 
 ## Derivable data

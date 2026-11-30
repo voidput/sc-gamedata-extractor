@@ -164,7 +164,7 @@ loot-table pockets.
     table also resolves keys that exist only with the `,P` suffix
     (`item_Name_doom_combat_medium_helmet_01_01_01,P` → "Death's Head Helmet"), and the codex's
     does not. One of them is the game's own unfinished string, "DYL - jacket - name", which
-    `game-armor` and `game-item-tags` carry too (the shared placeholder rule does not catch it);
+    [game-armor](../../datasets/game-armor.md) and [game-item-tags](../../datasets/game-item-tags.md) carry too (the shared placeholder rule does not catch it);
   - 135 `items[].chance` values on 87 actors, all lower here (12 actors' items change order
     within a slot as a result). The codex adds an item's chance once per copy inside one
     option, so a rifle picked half the time with two magazines of one class gave the
@@ -207,7 +207,7 @@ The app's dump reader is built (not merged). Checking it against tag 4.10.200.58
 following.
 
 1. **One clean extraction per tag.**
-   - Problem: 4.10.200.58746 carries stale records in `game-ships`, `game-fps-weapons` and
+   - Problem: 4.10.200.58746 carries stale records in [game-ships](../../datasets/game-ships.md), [game-fps-weapons](../../datasets/game-fps-weapons.md) and
      `game-item-tags`, left over from an old `extracted-data/`. Its `game-item-tags` also lacks
      `ammoItems` / `summary.withAmmo`. The app refuses those three files for that tag.
    - Fixed going forward: the Rust pipeline (`feat/rust-switchover`) reads `Data.p4k` directly,
@@ -232,7 +232,7 @@ following.
      sets it.
    - `_schema` is checked when present, `_build` must equal the tag, and unknown fields are
      ignored.
-4. **`game-npc-loadouts` shape:** top-level `actors`, `byLootTable` and `summary`, as in the
+4. **[game-npc-loadouts](../../datasets/game-npc-loadouts.md) shape:** top-level `actors`, `byLootTable` and `summary`, as in the
    codex's `npc_loadouts.rs` on `origin/dev`. The Rust port is running on
    `feat/rust-npc-loadouts`.
 5. **Compatible as-is**, the same shape as the app's 4.10.201 output:

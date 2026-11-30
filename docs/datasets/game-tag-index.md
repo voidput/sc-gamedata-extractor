@@ -20,11 +20,11 @@ Top-level keys, in order: `_source` (`"Derived from game-item-tags and game-loot
 
 | Field | Type | Meaning | LIVE |
 |---|---|---|---|
-| `classes` | string[] | Every tagged item class, in `game-item-tags` order (rows with empty `tags`, the 229 identity rows, are skipped; `build_body` :92); rows point at it by index | 12,894 |
+| `classes` | string[] | Every tagged item class, in [game-item-tags](game-item-tags.md) order (rows with empty `tags`, the 229 identity rows, are skipped; `build_body` :92); rows point at it by index | 12,894 |
 | `tags` | object | Keyed by tag path (`AI/Faction/ContestedZone`) | 1,680 |
 | `tags.<path>.items` | number[]? | Indices into `classes` of the items carrying this exact path | on 1,404 |
 | `tags.<path>.matchCount` | number | Items carrying the path or a path below it: what a loot selector on this path matches (`AI` → 2,777) | all |
-| `tags.<path>.archetypes` | string[]? | `game-loot` archetypes whose primary entries or secondary groups (weight above 0) name the path as a positive tag; inline V3 table archetypes as `<table>:<entry>` | |
+| `tags.<path>.archetypes` | string[]? | [game-loot](game-loot.md) archetypes whose primary entries or secondary groups (weight above 0) name the path as a positive tag; inline V3 table archetypes as `<table>:<entry>` | |
 | `tags.<path>.secondaryChoices` | string[]? | Single-layer secondary choice records whose choices name the path (`LootGeneration/LootFaction` → `V3SecondaryChoices_Faction`) | |
 | `summary` | object | `tags`, `classes`, `withItems`, `selected`, `archetypes`, `secondaryChoices` | 1,680 / 12,894 / 1,404 / 168 / 394 / 10 |
 

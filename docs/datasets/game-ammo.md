@@ -18,7 +18,7 @@ Every `AmmoParams` record: the projectile a weapon fires, which is where weapon 
   - **pierce:** `projectileParams.pierceabilityParams`.
   - **explosion** (since the DataCore pass): `projectileParams.detonationParams` and its `explosionParams` (`parse_explosion`).
   - **beamFalloff** (since the DataCore pass): `fullDamageRange` / `zeroDamageRange` of a `TachyonProjectileParams` (`parse_beam_falloff`).
-- **Inputs from other datasets:** none. `game-weapons` imports `parse_ammo` and `DamageInfo` from this module.
+- **Inputs from other datasets:** none. [game-weapons](game-weapons.md) imports `parse_ammo` and `DamageInfo` from this module.
 
 ## Shape
 
@@ -56,7 +56,7 @@ Order: `name` by locale comparison.
 | `explosion.minPhysRadius`, `maxPhysRadius`, `pressure` | number | The same pair for the physical push, and its strength | 0 – 30, 0 – 30, 0 – 4,000 | `explosionParams.*` |
 | `beamFalloff` | object? | `{fullDamageRange, zeroDamageRange}` of beam ammo. Linear falloff between the two is inference from the names; ship projectile ammo has no range falloff (since the DataCore pass) | 4 rows: `HRST_LaserBeam_S10_AMMO` 4000 / 5000, `HRST_LaserBeam_S10_Tiburon_AMMO` 3500 / 5000, `VNCL_Gen2_LaserBeam_S9_AMMO` 4000 / 5000, `Vanduul_LaserBeam_S12_AMMO` 0 / 19,500 | `TachyonProjectileParams.fullDamageRange`, `zeroDamageRange` |
 
-The 14 rows without damage are flares and chaff (`BEHR_Flare`, `JOKR_*`, `NOVA_Chaff`, `TALN_Chaff`, `VehicleCounterMeasureFlares`), four beam ammo records (`HRST_LaserBeam_S10*`, `Vanduul_LaserBeam_S12_AMMO`, `VNCL_Gen2_LaserBeam_S9_AMMO`), `BEHR_LaserCannon_S7_AMMO_Idris_M_Dummy`, `toy_pistol`, `VehicleBullets` and `VehicleExplosiveBullets`. Beam damage is on the weapon's beam fire action instead, which `game-weapons` reads.
+The 14 rows without damage are flares and chaff (`BEHR_Flare`, `JOKR_*`, `NOVA_Chaff`, `TALN_Chaff`, `VehicleCounterMeasureFlares`), four beam ammo records (`HRST_LaserBeam_S10*`, `Vanduul_LaserBeam_S12_AMMO`, `VNCL_Gen2_LaserBeam_S9_AMMO`), `BEHR_LaserCannon_S7_AMMO_Idris_M_Dummy`, `toy_pistol`, `VehicleBullets` and `VehicleExplosiveBullets`. Beam damage is on the weapon's beam fire action instead, which [game-weapons](game-weapons.md) reads.
 
 ### Example (LIVE)
 
@@ -109,9 +109,9 @@ These come from records the game already ships. Nothing here adds to CIG's data.
 
 **Values computable by joining with other datasets**
 
-- **Reverse link:** the weapons that fire each ammo, from `game-weapons` `shipWeapons[]` and `fpsWeapons[]` `ammo.recordName`. 226 of 249 ammo records are used. The 23 that no weapon fires could be flagged as unused.
+- **Reverse link:** the weapons that fire each ammo, from [game-weapons](game-weapons.md) `shipWeapons[]` and `fpsWeapons[]` `ammo.recordName`. 226 of 249 ammo records are used. The 23 that no weapon fires could be flagged as unused.
 - **Damage after armour, per type:** `damage × game-armor resistances[type].multiplier`. The armor module states that a multiplier is the share of damage that gets through. This is an estimate, because thresholds, caps and body-part coverage are not applied.
-- **Shots to break** a ship part, against `game-fire` / `game-ship-components` health. This is an estimate, because penetration and pierce rules are not modelled.
+- **Shots to break** a ship part, against [game-fire](game-fire.md) / [game-ship-components](game-ship-components.md) health. This is an estimate, because penetration and pierce rules are not modelled.
 
 **Parse gaps (with evidence)**
 

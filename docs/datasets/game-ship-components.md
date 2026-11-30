@@ -69,7 +69,7 @@ The item-resource-network fields (`powerPriority`, `powerMin`, `powerBands`, `st
 | `detail` | object? | Category structure that does not flatten | 2208 | per category |
 | `kind` | string? | `quantumEnforcement` only: `snare` when `stats.radiusMeters` > 100, else `dampener`. A rule, stated in `_assumptions`, not a record field | snare 2 (Reynie, `QED_Template`), dampener 5 (Burke, Vertine, Captor, Tidelock, `QIG_Prototype`) | `SNARE_RADIUS_MIN_M`, `interdiction_kind` |
 | `stockOn` | string[]? | `recordName`s of the [game-ships](game-ships.md) vehicles whose default loadout carries the item (reverse link pass) | 1567 items on LIVE | `reverse_links.rs` `link_components` |
-| `stockPorts` | object[]? | `quantumEnforcement` only: one `{vehicle, port, uneditable?}` per loadout port carrying the item, sorted by vehicle then port. `uneditable` is true when the port's `flags` in game-ships include `uneditable`, false when the port has a `flags` list without it, absent when the port has no `flags` list | 6 of 7 items, 41 entries on LIVE (40 on PTU); `QED_Template` has none; `uneditable` false only on the three `RSI_Constellation_Andromeda_*_QIG` ports | game-ships `vehicles[].loadout.quantumEnforcement[].ports[]` (`reverse_links.rs` `link_stock_ports`) |
+| `stockPorts` | object[]? | `quantumEnforcement` only: one `{vehicle, port, uneditable?}` per loadout port carrying the item, sorted by vehicle then port. `uneditable` is true when the port's `flags` in [game-ships](game-ships.md) include `uneditable`, false when the port has a `flags` list without it, absent when the port has no `flags` list | 6 of 7 items, 41 entries on LIVE (40 on PTU); `QED_Template` has none; `uneditable` false only on the three `RSI_Constellation_Andromeda_*_QIG` ports | game-ships `vehicles[].loadout.quantumEnforcement[].ports[]` (`reverse_links.rs` `link_stock_ports`) |
 
 ### `stats` / `detail` per category
 
@@ -233,7 +233,7 @@ From `extracted-data` (build 4.10.201.48085, files dated 2026-11-24):
 - **Where to get**: join to [game-item-obtain](game-item-obtain.md) by record id or name (loot, contract awards, Wikelo, blueprints). Per-shop stock and prices are server-side; [game-shops](game-shops.md) gives only the sell-back percent per item type.
 - **Per-ship signature totals**: MCsim's `build_ordnance.py` already sums `em` / `ir` over a ship's stock emitters; the same sum per vehicle would be a plain derived total. Applying the armour `signals` multipliers on top is MCsim's model, so the product would be an estimate.
 - **Shield time to full**: `MaxShieldHealth` ÷ `MaxShieldRegen` (+ `DownedRegenDelay`). Assumes a linear regen; estimate.
-- **Cooling and power balance per ship**: Σ `coolantOutput`, Σ `powerOutput`, Σ `power` over a stock loadout. Plain totals; game-ships `totals` has `powerOutput`, and `totals.byStateEstimate` sums `powerDraw` / `coolantDraw` per power state (an estimate; see game-ships `_assumptions`).
+- **Cooling and power balance per ship**: Σ `coolantOutput`, Σ `powerOutput`, Σ `power` over a stock loadout. Plain totals; [game-ships](game-ships.md) `totals` has `powerOutput`, and `totals.byStateEstimate` sums `powerDraw` / `coolantDraw` per power state (an estimate; see game-ships `_assumptions`).
 
 ### Parse gaps
 
@@ -245,4 +245,4 @@ From `extracted-data` (build 4.10.201.48085, files dated 2026-11-24):
 - **Placeholder names**: 1996 items are `isTemplate`, including 1470 of 1485 thrusters, 154 of 158 fuel intakes, all 143 cargo grids and all 6 batteries. Names fall back to record short names.
 - **`mass` −1**: one item (`GLSN_Basher_Thruster`) carries −1; read as is.
 
-Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md) section 3 (`game-ordnance`), [dump-enhancements](../plans/specs/dump-enhancements.md), [dump-reuse](../plans/specs/dump-reuse.md).
+Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md) section 3 ([game-ordnance](game-ordnance.md)), [dump-enhancements](../plans/specs/dump-enhancements.md), [dump-reuse](../plans/specs/dump-reuse.md).

@@ -25,11 +25,11 @@ Top-level keys, in order: `_source`, `_extracted`, `_build`, `_schema`, `_assump
 | `format` | number | Row format; readers refuse any other value (`load_search_index_entries`, search_index.rs:498) | 1 |
 | `columns` | string[] | `["key","name","maker","type","family","noise","nameKey"]`; columns are only ever appended | |
 | `makers` | (string\|null)[] | Interned maker values; rows use 1-based indices, 0 = none | 163 |
-| `makerNames` | (string\|null)[] | One per `makers` entry: the `game-manufacturers` `byCode` name when the maker is a code, else `null` | 102 named |
+| `makerNames` | (string\|null)[] | One per `makers` entry: the [game-manufacturers](game-manufacturers.md) `byCode` name when the maker is a code, else `null` | 102 named |
 | `makerNamesEstimate` | object | **Estimate:** maker that is no `byCode` code → the one manufacturer whose name equals it ignoring case, spaces and punctuation (`MICROTECH` → `microTech`) | 36 |
 | `types` | (string\|null)[] | Interned item types, ship roles, commodity groups and place types; 1-based, 0 = none | 162 |
-| `items` | row[] | One per `game-item-tags` item | 13,123 |
-| `ships` | row[] | One per `game-ships` vehicle | 1,104 |
+| `items` | row[] | One per [game-item-tags](game-item-tags.md) item | 13,123 |
+| `ships` | row[] | One per [game-ships](game-ships.md) vehicle | 1,104 |
 | `commodities` | row[] | Named commodity resources (real `displayName`) | 204 |
 | `places` | row[] | Starmap locations not `hiddenInStarmap` with a real `displayName` | 871 |
 
@@ -89,7 +89,7 @@ Everything here comes from other datasets, so "more" means more columns or rows 
 
 Parse gaps:
 
-- 5,929 item rows have no maker (0): `game-item-tags` has no `manufacturer` and no `Manufacturer/` tag for them.
+- 5,929 item rows have no maker (0): [game-item-tags](game-item-tags.md) has no `manufacturer` and no `Manufacturer/` tag for them.
 - `makers` mixes two vocabularies (codes and tag names) for the same companies: 102 of the 163 are `byCode` codes (`AEGS`), 61 are not (`AlejoBrothers`, `MICROTECH`, `Shubin`); `makerNamesEstimate` names 36 of those 61 (not `Shubin`).
 
 Related specs: [rust-pipeline](../plans/specs/rust-pipeline.md), [dump-reuse](../plans/specs/dump-reuse.md), [dump-enhancements](../plans/specs/dump-enhancements.md).

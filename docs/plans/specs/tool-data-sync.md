@@ -16,9 +16,9 @@ read of all four repos on 2026-11-25 (sc-gamedata HEAD `350e7053b`).
 
 | Tool | Repo | Site | Reads | Bake script → committed output | PTU |
 |---|---|---|---|---|---|
-| snares | `voidput/snares` | snare.starorg.tools | `game-starmap`, `game-ship-components`, `game-quantum`, `game-ships` | `scripts/build-data.mjs` → `public/data/universe.json` | yes, `universe-ptu.json` |
-| MCsim | `voidput/MCsim` (local `persim`) | mcsim.starorg.tools | `game-ships`, `game-ship-components`, `game-weapons`, `game-fire` and **raw `extracted-data/libs/foundry/records`** | `build_fire.py`, `build_ordnance.py` → `public/{fire,ordnance}{,-ptu}.json` + `*-channels.json` | yes |
-| Bindscape | `voidput/scsticks` | bindscape.starorg.tools | `game-keybinds`, `game-attributes` | `import_sc_keybinds.js`, `import_sc_attributes.js` → `public/data/games/star-citizen/{actions,attributes}.json` | no |
+| snares | `voidput/snares` | snare.starorg.tools | [game-starmap](../../datasets/game-starmap.md), [game-ship-components](../../datasets/game-ship-components.md), [game-quantum](../../datasets/game-quantum.md), [game-ships](../../datasets/game-ships.md) | `scripts/build-data.mjs` → `public/data/universe.json` | yes, `universe-ptu.json` |
+| MCsim | `voidput/MCsim` (local `persim`) | mcsim.starorg.tools | `game-ships`, `game-ship-components`, [game-weapons](../../datasets/game-weapons.md), [game-fire](../../datasets/game-fire.md) and **raw `extracted-data/libs/foundry/records`** | `build_fire.py`, `build_ordnance.py` → `public/{fire,ordnance}{,-ptu}.json` + `*-channels.json` | yes |
+| Bindscape | `voidput/scsticks` | bindscape.starorg.tools | [game-keybinds](../../datasets/game-keybinds.md), [game-attributes](../../datasets/game-attributes.md) | `import_sc_keybinds.js`, `import_sc_attributes.js` → `public/data/games/star-citizen/{actions,attributes}.json` | no |
 
 - Every bake script reads a **sibling checkout** (`../sc-gamedata/data`), so CI can't run it.
   The baked files are committed, so each Pages build works without game files.
@@ -207,7 +207,7 @@ use, and 310 GB on `local-path`. See [ideas](../later/ideas.md).
      `data:`.
    - Test after merge: LIVE committed data is already 4.10.201.48085, so test on that tag once it
      is published, or on a PTU tag. 4.10.200 hits the no-regress guard.
-5. **Bindscape.** Merge `feat/rust-keybinds` (game-keybinds and game-attributes; it replaces
+5. **Bindscape.** Merge `feat/rust-keybinds` ([game-keybinds](../../datasets/game-keybinds.md) and [game-attributes](../../datasets/game-attributes.md); it replaces
    the TypeScript `feat/keybinds-domain`) and publish.
    - The Rust port (`domains/keybinds.rs`, `attributes.rs`, `src/xml.rs`) is byte-identical to
      the TypeScript on LIVE 4.10.201.48085 (ignoring `_extracted`). The scsticks importers
@@ -228,15 +228,15 @@ use, and 310 GB on `local-path`. See [ideas](../later/ideas.md).
      (`npm run all keybinds`), and `scripts/import_sc_attributes.js:11` and `docs/tooling.md:20`
      (`node dist/cli.js all game-attributes`). They become `make parse DOMAINS=...`. These are
      comments and docs only, since data-sync.yml passes paths explicitly.
-6. **MCsim, fire.** 2026-11-25: `build_fire.py` is ported to parsed datasets (`game-fire` +
-   `game-ships` + `game-ship-components` + `game-weapons`), and `data-sync.yml` no longer
+6. **MCsim, fire.** 2026-11-25: `build_fire.py` is ported to parsed datasets ([game-fire](../../datasets/game-fire.md) +
+   [game-ships](../../datasets/game-ships.md) + [game-ship-components](../../datasets/game-ship-components.md) + [game-weapons](../../datasets/game-weapons.md)), and `data-sync.yml` no longer
    checks raw records. It is uncommitted in persim. Parity on LIVE 4.10.201.48085 is equal,
    plus 6 more ships.
    - The committed fire files stay on the old bake until
      [consumer-datasets](consumer-datasets.md) items 1 and 2 land (fuel tanks, explosive
      `hitExplosion`).
 7. **MCsim, ordnance.** The field list is in [consumer-datasets](consumer-datasets.md) item 3. Move the raw-record reads of `build_ordnance.py` and
-   `missile_controllers.py` into a sc-gamedata `game-ordnance` domain. Follow the `game-fire`
+   `missile_controllers.py` into a sc-gamedata [game-ordnance](../../datasets/game-ordnance.md) domain. Follow the `game-fire`
    handoff precedent. Since the TS parse was removed (2026-11-25, see
    [rust-pipeline](rust-pipeline.md)) a new domain is written in Rust only, in this crate and
    starorg-codex's copy. Until

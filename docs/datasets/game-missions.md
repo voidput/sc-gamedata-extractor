@@ -23,7 +23,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `_assumptions[2]`,
 
 Lookup tables (values that repeat across missions are listed once and pointed at by index or name):
 
-- `requiresSets[]` (169): lists of `{faction, scope, comparison, standing}`, the `reputationRequirements.expression` terms; `standing` is a `game-reputation` `recordName`.
+- `requiresSets[]` (169): lists of `{faction, scope, comparison, standing}`, the `reputationRequirements.expression` terms; `standing` is a [game-reputation](game-reputation.md) `recordName`.
 - `repRewardsSets[]` (269): five lists each of `{faction, scope, amount}` (`amount` is the reward record's `reputationAmount`); see `_assumptions[0]`.
 - `givers{}` (21): `MissionGiver` record name → `{name?, nameKey?, faction?}`. `factions{}` (24): `FactionReputation` short name → `{name, nameKey}`.
 - `places{}` (98): `StarMapObject` record name → `{name, system?, jurisdiction?, jurisdictionEstimate?}`. `localities{}` (9): `MissionLocality` short name → place record names.
@@ -116,7 +116,7 @@ Fields the 2584 records carry (counted in `~/git/sc-gamedata/extracted-data/libs
 
 Values computable by combining datasets:
 
-- Built: reputation needed and gained per mission (`requiresSets[]`, `repRewardsSets[]`, standings named as in `game-reputation`), and system and jurisdiction per offering place (`places{}`).
+- Built: reputation needed and gained per mission (`requiresSets[]`, `repRewardsSets[]`, standings named as in [game-reputation](game-reputation.md)), and system and jurisdiction per offering place (`places{}`).
 - Pay per giver and type (median and max per `type`, `UEC` only), which `summary` mixes today.
 
 Parse gaps:

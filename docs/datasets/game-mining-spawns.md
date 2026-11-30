@@ -37,7 +37,7 @@ Published size: 1,039,820 bytes minified (`jq -c . | wc -c`, `_schema` included;
   - `system_name` at 433, `belt_place` at 466, `ore_belts` at 508, `ore_spots` at 555.
   - `mined_elements` at 423 (also used by [game-commodities](game-commodities.md) `minedAs`).
   - `ore_core` and `area_place` are in `src/query/mined.rs` at 115 and 136.
-- Derived from: `domains::starmap::build_locations` (the `game-starmap` locations), `domains::item_sources::loot_areas` (the `game-item-sources` areas) and `domains::bodies::planet_resources` (the [game-bodies](game-bodies.md) planet file rows; `Domain::files` adds the body containers and the resource library).
+- Derived from: `domains::starmap::build_locations` (the [game-starmap](game-starmap.md) locations), `domains::item_sources::loot_areas` (the [game-item-sources](game-item-sources.md) areas) and `domains::bodies::planet_resources` (the [game-bodies](game-bodies.md) planet file rows; `Domain::files` adds the body containers and the resource library).
 
 ## Shape
 
@@ -148,7 +148,7 @@ Nothing. `game-mining-spawns.json` is not in `PROSE_FIELDS`. `deposit` and `body
     Following these would give where salvage debris and gatherables spawn, with the same share maths. These are different activities, so they need their own top-level lists, not `oreSpawns`.
   - The 2 unresolved `SpaceShip_Mineables` entries are `mining_asteroidgoldonly` (the ResourceRush Gold locations). Its preset has `entityClass: null` and an empty `subHarvestables`, so the records themselves give no ore. That is why `ResourceRush_Gold` and `ResourceRush_Gold_HighDensity` have no ores, and it is not a parse error.
   - `oreLocations` lists the raw key where there is no body (`Lagrange_B`, `Stanton2c_Belt`, `Pyro_Cool01`) although `locations[].place` already reads `Lagrange points` / `Yela Belt`. The value cannot change (it is a contract), but a parallel `orePlaces` could carry `place`.
-  - 241 of 253 `ores[].spots[]` have no `place`. `game-item-sources` `areas[].place` now exists (item 4a), and 54 of the 60 distinct unplaced spot areas have one there (e.g. `cave_aberdeen_medium` → `Caves`, `asteroidbases/asteroidbase_dungeon_001` → `Asteroid bases`). That join is the open point of [dump-enhancements](../plans/specs/dump-enhancements.md) item 5. These places are **heuristic** (item-sources `placeSource`).
+  - 241 of 253 `ores[].spots[]` have no `place`. [game-item-sources](game-item-sources.md) `areas[].place` now exists (item 4a), and 54 of the 60 distinct unplaced spot areas have one there (e.g. `cave_aberdeen_medium` → `Caves`, `asteroidbases/asteroidbase_dungeon_001` → `Asteroid bases`). That join is the open point of [dump-enhancements](../plans/specs/dump-enhancements.md) item 5. These places are **heuristic** (item-sources `placeSource`).
 - **Fields the source carries but the dataset does not read:**
   - `HarvestableElement.clustering` → `harvestable/clusteringpresets/*.json` is now read into `entries[].cluster` (`cluster_of`, line 176); only `minProximity` / `maxProximity` (the spacing, e.g. 2 and 4 on `miningcluster_sml_med`) are still dropped.
   - `MineableCompositionPart.curveExponent`: 1.0 on 1,165 parts, and 1.5, 2, 2, 3, 4 and 5 on 6 others. The percent roll's shape is not established.
@@ -157,8 +157,8 @@ Nothing. `game-mining-spawns.json` is not in `PROSE_FIELDS`. `deposit` and `body
   - Rock `MineableParams.filledFactor` (1.0) and `SMineableHealthComponentParams.damageMapParamsCenter.laserDamageFullValue` (2500 on `MineableRock_AsteroidCommon_Iron`). What they change is not established.
 - **Joins with other datasets:**
   - `rocks[].ores[].element` → [game-mining](game-mining.md) `mineableElements` (by lower-cased `recordName` short name; every element matches) gives per-rock resistance and instability. The Mining tab grading in starorg `query/mining.rs` would use it. **Estimate** if reduced to one rock difficulty.
-  - `oreSpawns[].system` → `game-commodities` `resources[].quality.locationOverrides[].location` (`Pyro System`) gives which quality curve a belt rolls. The `qualityScale` effect on quality stays deferred (the files don't state how it applies; dump-enhancements item 6).
-  - `oreSpawns[].resource` → `game-refining` `refinables[].raw` gives the refined product per belt.
+  - `oreSpawns[].system` → [game-commodities](game-commodities.md) `resources[].quality.locationOverrides[].location` (`Pyro System`) gives which quality curve a belt rolls. The `qualityScale` effect on quality stays deferred (the files don't state how it applies; dump-enhancements item 6).
+  - `oreSpawns[].resource` → [game-refining](game-refining.md) `refinables[].raw` gives the refined product per belt.
 - **Rock mass:** the entity's `SEntityPhysicsControllerParams.PhysType.Mass` is 1.0 on the sampled rock, while `MiningGlobalParams.defaultMass` is 100 (ship). A size or SCU per rock would rest on `cSCUPerVolume` and a runtime volume, which is an **estimate** the records cannot finish.
 
 Related: [dump-enhancements](../plans/specs/dump-enhancements.md) items 4a, 5 and 6, and [dump-reuse](../plans/specs/dump-reuse.md).

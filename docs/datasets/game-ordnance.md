@@ -19,9 +19,9 @@ Guided ordnance and what launches and decoys it: every ship missile, torpedo, gr
   - `controllers[]`: `SCItemMissileControllerParams` (`parse_controller`): the 16 `controller_missile*` records and the two Idris turrets `AEGS_Idris_K_Turret_Large` and `AEGS_Idris_SCItem_Turret_Upper_Front`, which carry the component themselves.
   - `ships[]`: every `EntityClassDefinition` under `entities/spaceships/` or `entities/groundvehicles/` with `VehicleComponentParams` whose default loadout names a listed rack or controller, directly or through the own default loadout of an item it fits (`ship_links`).
   - `rules.signatureTypes`: `radarsystem/radarsystemglobalparams.json` (`RadarSystemGlobalParams`, `signature_types`).
-- Templates are left out of `missiles[]`, `bombs[]` and `mines[]`: a row whose name is a placeholder (game-weapons' `isTemplate` rule) or whose record name contains `_template`. LIVE skips `MISL_S09_CS_TALN_Argos_2`, `MISL_S10_Template`, `MISL_S12_Template`; PTU also skips the twelve new `BOMB_S0x_Template` and `GMISL_Sxx_Template` records. `summary.skippedTemplates` lists them.
+- Templates are left out of `missiles[]`, `bombs[]` and `mines[]`: a row whose name is a placeholder ([game-weapons](game-weapons.md)' `isTemplate` rule) or whose record name contains `_template`. LIVE skips `MISL_S09_CS_TALN_Argos_2`, `MISL_S10_Template`, `MISL_S12_Template`; PTU also skips the twelve new `BOMB_S0x_Template` and `GMISL_Sxx_Template` records. `summary.skippedTemplates` lists them.
 - Localization (`Data/Localization/english/global.ini`) for item names.
-- Derives from no other dataset. The ship links reuse game-ships' `loadout_entries` and `is_vehicle_path` (`crates/sc-gamedata/src/domains/ships.rs`). A rack is named here by its record short name (`MRCK_S02_BEHR_Dual_S01`); game-ships `loadout.missiles[].rack` keeps the lower-case file name when the loadout entry uses `entityClassReference` (`mrck_s02_behr_dual_s01`). A join to that field must be case-insensitive: on LIVE 874 of its `rack` values match a rack here exactly, 555 match only case-insensitively, and 11 name no rack record. The same holds for game-ships `loadout.bombs[].rack` (16 exact, 8 case-insensitive only).
+- Derives from no other dataset. The ship links reuse [game-ships](game-ships.md)' `loadout_entries` and `is_vehicle_path` (`crates/sc-gamedata/src/domains/ships.rs`). A rack is named here by its record short name (`MRCK_S02_BEHR_Dual_S01`); game-ships `loadout.missiles[].rack` keeps the lower-case file name when the loadout entry uses `entityClassReference` (`mrck_s02_behr_dual_s01`). A join to that field must be case-insensitive: on LIVE 874 of its `rack` values match a rack here exactly, 555 match only case-insensitively, and 11 name no rack record. The same holds for game-ships `loadout.bombs[].rack` (16 exact, 8 case-insensitive only).
 - Sort: missiles, bombs, mines, launchers, racks and controllers by size, then record name; ammo by `ammo`; ships by record name.
 
 ## Shape
@@ -109,7 +109,7 @@ Emission, blast and cluster:
 | `emission.signature` | string? | The slot's key from `rules.signatureTypes`; absent when the global record is missing | `ir` 62, `em` 2 | join by index (inference that the order applies; see `_assumptions`) |
 | `emission.min`, `emission.max` | number | Emission range (inference: ramps between them while the motor runs) | 15000 / 50000 on 49; up to 50000 / 100000; 1500 / 1500 on the Pioneers | `minValue`, `maxValue` |
 | `emission.riseRate`, `emission.decayRate` | number /s | Rate of change (inference) | 7500 on 55, 10000 on 7, 100 on 2 | `riseRate`, `decayRate` |
-| `explosion` | object | Warhead: `damage` (non-zero types, keys `physical`, `energy`, …), `minRadius`, `maxRadius` | 64 of 64; `minRadius` 0.5 – 45, `maxRadius` 0.8 – 65; physical on all, energy on 3 | `explosionParams` (`parse_explosion`, as game-fire `hitExplosion`) |
+| `explosion` | object | Warhead: `damage` (non-zero types, keys `physical`, `energy`, …), `minRadius`, `maxRadius` | 64 of 64; `minRadius` 0.5 – 45, `maxRadius` 0.8 – 65; physical on all, energy on 3 | `explosionParams` (`parse_explosion`, as [game-fire](game-fire.md) `hitExplosion`) |
 | `cluster` | object? | Cluster munition fields, copied: `launchDetachTime`, `impactDetachTime`, `detachDelay`, `detachSpeed`, `detachAngleIncrement`, `detachAngleRelativeToGravity`, `detachAngleInitial`, `detachAngleResetCount`. The submunition is not referenced | 2 (`MISL_S02_IR_NOVP_Rattler`, `GMISL_S03_IR_NOVP_Viper`): 2, 5, 0.1, 50, 51, false, 0, 0 | `clusterParams` |
 
 ### `bombs[]`
@@ -132,7 +132,7 @@ Identity, the fuse block (`SCItemSpaceMineParams`), `emission` and `explosion`. 
 
 | Field | Type | Meaning | LIVE values | Source |
 |---|---|---|---|---|
-| `ammo` | string | Join key, the file name after its last dot; equals game-ships `loadout.countermeasures[].ammo` and `countermeasureLaunchers[].ammo` | `behr_flare`, `jokr_chaff`, `jokr_flare`, `nova_chaff`, `taln_chaff`, `vehiclecountermeasureflares` | record path |
+| `ammo` | string | Join key, the file name after its last dot; equals [game-ships](game-ships.md) `loadout.countermeasures[].ammo` and `countermeasureLaunchers[].ammo` | `behr_flare`, `jokr_chaff`, `jokr_flare`, `nova_chaff`, `taln_chaff`, `vehiclecountermeasureflares` | record path |
 | `recordName`, `id` | string | `AmmoParams.<short>`, GUID | | record |
 | `kind` | string | `Flare` or `Chaff` | 3 / 3 | `projectileParams.typeParams._Type_` |
 | `speed`, `lifetime`, `inheritVelocity` | number | Ejection speed m/s, projectile life s, share of launcher velocity inherited | 0 – 250; 0.8 – 12; 1 on 6 | root |

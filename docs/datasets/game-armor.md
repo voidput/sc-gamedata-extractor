@@ -114,8 +114,8 @@ These come from records the game already ships. Nothing here adds to CIG's data.
 **Values computable by joining with other datasets**
 
 - **Armour set totals:** sum `mass` and `storageMicroScu`, and take the lowest `temperatureMin` and the highest `temperatureMax`, across one helmet, core, arms, legs and undersuit. The records do not group pieces into sets, so any set grouping by record-name stem (for example `cds_legacy_armor_heavy_*_01_01_01`) is an estimate.
-- **Effective damage taken:** per hit, [game-ammo](game-ammo.md) `damage[type] × resistances[type].multiplier` on the covered body part. This is an estimate, because the records do not state how `multiplier` and `damageCap` (set on `SuperHeavyArmor` only) combine, and the impact versus explosion split is not resolved in game-ammo yet.
-- **Where to get each piece:** `game-loot`, `game-npc-loadouts` and `game-item-obtain`, by `recordName`. `game-shops` holds only global shop rules (per-shop stock and prices are server-side), so it adds sell-back percent by item type, not a place to buy. Consumer: starorg item detail.
+- **Effective damage taken:** per hit, [game-ammo](game-ammo.md) `damage[type] × resistances[type].multiplier` on the covered body part. This is an estimate, because the records do not state how `multiplier` and `damageCap` (set on `SuperHeavyArmor` only) combine, and the impact versus explosion split is not resolved in [game-ammo](game-ammo.md) yet.
+- **Where to get each piece:** [game-loot](game-loot.md), [game-npc-loadouts](game-npc-loadouts.md) and [game-item-obtain](game-item-obtain.md), by `recordName`. [game-shops](game-shops.md) holds only global shop rules (per-shop stock and prices are server-side), so it adds sell-back percent by item type, not a place to buy. Consumer: starorg item detail.
 
 **Parse gaps (with evidence)**
 

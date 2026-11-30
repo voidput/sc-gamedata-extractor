@@ -26,7 +26,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema: "game-bodies@1"`, `
 
 `quantumPressureCeiling` is `maximumAtmosphericPressureForQuantum` (0.4), repeated from [game-quantum](game-quantum.md) because `model.quantumPressureAltitude` rests on it; left out when the record is missing.
 
-`quantumMinimumAltitude` is `minimumAltitudeForQuantum` (2,000 m) from the same record, also repeated from game-quantum: the other half of the quantum gate. A reader wanting "how high before quantum" takes the higher of it and a body's `model.quantumPressureAltitude` (an estimate, see below); the dataset does not compute that. Left out when the record has no such number.
+`quantumMinimumAltitude` is `minimumAltitudeForQuantum` (2,000 m) from the same record, also repeated from [game-quantum](game-quantum.md): the other half of the quantum gate. A reader wanting "how high before quantum" takes the higher of it and a body's `model.quantumPressureAltitude` (an estimate, see below); the dataset does not compute that. Left out when the record has no such number.
 
 `summary` keys: `bodies`, `named`, `withRadius`, `withModel`, `stateFromTemplate`, `withResources` (bodies whose planet file has resource rows: its presence says the extractor writes `resources`).
 

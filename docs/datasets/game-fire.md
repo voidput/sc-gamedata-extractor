@@ -66,7 +66,7 @@ Per-damage-type maps use the six keys `physical`, `energy`, `distortion`, `therm
 | `size`, `grade` | number? | `AttachDef.Size` / `Grade` | 526 / 526 | `AttachDef` |
 | `manufacturer` | string? | Referenced manufacturer record name, upper case | 471 of 526 | `AttachDef.Manufacturer` |
 | `health` | number? | Item health pool | 25 – 420,000; absent on 2 | `SHealthComponentParams.Health` |
-| `damageMultipliers` | damage map? | `DamageResistances.<Type>Resistance.Multiplier`, all six kept (unlike game-ship-components, which keeps only values ≠ 1) | 524 items, six keys each | fire.rs:1315 |
+| `damageMultipliers` | damage map? | `DamageResistances.<Type>Resistance.Multiplier`, all six kept (unlike [game-ship-components](game-ship-components.md), which keeps only values ≠ 1) | 524 items, six keys each | fire.rs:1315 |
 | `ignite[]` | array? | One entry per `FireHazardIgniteEvent` on entering a state | 401 items; every LIVE entry has `state` "Destroyed" | fire.rs:815 |
 | `ignite[].state` | string | `StateName` of the state the event fires on | "Destroyed" | |
 | `ignite[].belowHealthRatio` | number? | The state's `stateRanges.max` from the state modifiers | 0.01 on LIVE | |
@@ -226,7 +226,7 @@ Nothing. `game-fire.json` is not in `PROSE_FIELDS`. Items carry `nameKey` / `des
 ## Consumers
 
 - **MCsim** `persim/scripts/build_fire.py`:
-  - `:282` needs `game-ships`, `game-ship-components`, `game-fire` and `game-weapons` in one data dir; `:285-288` aborts unless `game-ships._build == game-fire._build`.
+  - `:282` needs [game-ships](game-ships.md), [game-ship-components](game-ship-components.md), `game-fire` and [game-weapons](game-weapons.md) in one data dir; `:285-288` aborts unless `game-ships._build == game-fire._build`.
   - `rules()` `:54` reads every `rules` field listed above by name.
   - `item_fire()` `:86` reads `health`, `damageMultipliers`, `ignite[]` (`state`, `belowHealthRatio`, `chance`, `strength`, `radius`), `deathExplosion`, `overheat` (`warning`, `at`, `recovery`), `misfireTemperature`, `temperature` (`coolingEqualizationRate`, `temperatureDifference`, `heatGen`, `minCoolingTemperature`, `enabled`) and `misfire` (`fireByLevel`, `trigger`, `window`). It treats the presence of `misfire` as "can start a fire by misfiring", which is why the fuller chain is a separate `misfireParams` and `misfire` was not widened. It reads `temperature.coolingEqualizationRate` without a guard, which is why `temperature` is still emitted only for the rate form.
   - `fire_index()` `:121` keys items by lower-cased `recordName` stem.
@@ -258,10 +258,10 @@ Per item:
 
 ### Values computable with other datasets
 
-- **Fire-relevant parts per ship** (reverse link): join [game-ships](game-ships.md) `loadout` slots (`powerPlants`, `coolers`, `shields`, `quantumDrives`, `jumpDrives`, `radars`, `lifeSupport`, `fuelTanks`, `quantumFuelTanks`, `missiles`) to `items[]` by record stem, with counts. MCsim builds exactly this in `build_fire.py:163`. Its `SLOTS` (`build_fire.py:39`) also asks for a `batteries` slot, which game-ships never writes (`Battery` items have no arm in `parse_loadout`); no LIVE vehicle record references a `BATT_*` item, so nothing is lost today. Bombs (3 `Bomb` items here) are not in game-ships `loadout` either, see [game-ships](game-ships.md). Publishing the per-ship list upstream would let other tools show "what can burn on this ship" without the join.
+- **Fire-relevant parts per ship** (reverse link): join [game-ships](game-ships.md) `loadout` slots (`powerPlants`, `coolers`, `shields`, `quantumDrives`, `jumpDrives`, `radars`, `lifeSupport`, `fuelTanks`, `quantumFuelTanks`, `missiles`) to `items[]` by record stem, with counts. MCsim builds exactly this in `build_fire.py:163`. Its `SLOTS` (`build_fire.py:39`) also asks for a `batteries` slot, which [game-ships](game-ships.md) never writes (`Battery` items have no arm in `parse_loadout`); no LIVE vehicle record references a `BATT_*` item, so nothing is lost today. Bombs (3 `Bomb` items here) are not in game-ships `loadout` either, see [game-ships](game-ships.md). Publishing the per-ship list upstream would let other tools show "what can burn on this ship" without the join.
 - **Hit vs death damage per explosive**: `hitExplosion` vs `deathExplosion` per missile, bomb and mine. MCsim computes both totals in `explosives()`; the 67 missile hit totals equal [game-weapons](game-weapons.md) `missiles[].damageTotal` (consumer-datasets section 2).
 - **Time to overheat** (estimate): `temperature.heatGen` with the cooling law (`coolingEqualizationRate`, `temperatureDifference`, `minCoolingTemperature`) and `overheat.at`. MCsim's comment at `build_fire.py:104` reads it as dT/dt = rate × (Tenv − T) / diff; that law is MCsim's reading, not stated by the record, so any time-to-overheat figure is an estimate.
-- **Self-repair after a fire**: game-ship-components `durability.selfRepair` joined by record stem (MCsim already joins `selfRepair` and `distortionMax` at `build_fire.py:196-210`).
+- **Self-repair after a fire**: [game-ship-components](game-ship-components.md) `durability.selfRepair` joined by record stem (MCsim already joins `selfRepair` and `distortionMax` at `build_fire.py:196-210`).
 
 ### Parse gaps
 

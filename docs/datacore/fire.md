@@ -35,7 +35,7 @@ One record, the same on both builds. The six-element arrays are indexed by damag
 
 ### `update`
 
-| Field | Value | Meaning | In game-fire? |
+| Field | Value | Meaning | In [game-fire](../datasets/game-fire.md)? |
 |---|---|---|---|
 | `fixedFPS` | 1 | Inference: the fire simulation steps once a second. | yes, `rules.fixedFPS` |
 
@@ -286,7 +286,7 @@ Stated by `oxygenPressureRange`: below 0.1 oxygen partial pressure there is no f
 
 ## Dataset gaps
 
-The twelve gaps this note first listed are built into `game-fire` (additive, `_schema` stays `game-fire@1`); [game-fire](../datasets/game-fire.md) documents the fields.
+The twelve gaps this note first listed are built into [game-fire](../datasets/game-fire.md) (additive, `_schema` stays `game-fire@1`); [game-fire](../datasets/game-fire.md) documents the fields.
 
 | Gap | Now in game-fire as |
 |---|---|
@@ -305,7 +305,7 @@ The twelve gaps this note first listed are built into `game-fire` (additive, `_s
 
 Still in the records and not in any dataset:
 
-- Which commodity each burnable cargo box holds, as a flag on `game-commodities` (join).
+- Which commodity each burnable cargo box holds, as a flag on [game-commodities](../datasets/game-commodities.md) (join).
 - The 14 items with `SVolatileCargoHealthStateModifier` (volatile cargo), not looked at here.
 - `roomConnector.vectorField*` and the cosmetic blocks, which do not change what burns.
 

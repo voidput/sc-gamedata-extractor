@@ -41,7 +41,7 @@ Each drive carries two copies of one struct, `SQuantumDriveParams`: `params` and
 
 | Field | Type | LIVE values/range | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `quantumFuelRequirement` | float | 0.0049 – 0.14168; 1.0 on the four `qdrv_s0N_template` records | Fuel needed per unit of distance. Inference from the name; the distance unit is not stated | game-ship-components `quantumDrives[].stats` |
+| `quantumFuelRequirement` | float | 0.0049 – 0.14168; 1.0 on the four `qdrv_s0N_template` records | Fuel needed per unit of distance. Inference from the name; the distance unit is not stated | [game-ship-components](../datasets/game-ship-components.md) `quantumDrives[].stats` |
 | `jumpRange` | float | 3.402823e38 on all 63 | Unbounded sentinel; unused | Read, then dropped as a sentinel |
 | `disconnectRange` | float | 14,258 – 73,206 (12 distinct, grouped by manufacturer and size) | Meaning not established. Candidates from the name: party-link break distance | Read |
 | `tracePoint` | string | empty on all 63 | Unused | No |
@@ -81,7 +81,7 @@ Example, `entities/scitem/ships/quantumdrive/qdrv_wetk_s01_beacon_scitem.json`:
 
 | Field | Value | Meaning | In a dataset? |
 |---|---|---|---|
-| `minimumAltitudeForQuantum` | 2000 | Minimum height above a surface | game-quantum |
+| `minimumAltitudeForQuantum` | 2000 | Minimum height above a surface | [game-quantum](../datasets/game-quantum.md) |
 | `maximumAtmosphericPressureForQuantum` | 0.4 | Pressure ceiling for engaging | game-quantum |
 | `maxLinkingRange` | 10000 | Party-jump link range | game-quantum |
 | `splineTraversalParams.arrivalRadiusScalar` | 1.1 | Scales a destination's `arrivalRadius` (inference) | game-quantum |
@@ -98,7 +98,7 @@ One component type covers every device: `SCItemQuantumInterdictionGeneratorParam
 
 | Field | Type | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `jammerSettings.jammerRange` | float | 4000 – 12000 | Radius of the dampening field, metres (unit is inference) | game-ship-components `quantumEnforcement[].stats.jammerRange` |
+| `jammerSettings.jammerRange` | float | 4000 – 12000 | Radius of the dampening field, metres (unit is inference) | [game-ship-components](../datasets/game-ship-components.md) `quantumEnforcement[].stats.jammerRange` |
 | `jammerSettings.maxPowerDraw` | float | 200 on 6, 0 on `qig_prototype` | Jammer power draw | game-ship-components `quantumEnforcement[].stats.jammerMaxPowerDraw`; `maxPowerDraw` keeps the same jammer value as an alias |
 | `jammerSettings.greenZoneCheckRange` | float | 4000 on 6, 0 on the prototype | Distance at which a nearby green zone (armistice) blocks the jammer (inference from the name) | game-ship-components `quantumEnforcement[].stats.jammerGreenZoneCheckRange` |
 | `quantumInterdictionPulseSettings.radiusMeters` | float | 20000 (2 records), 10 (prototype), 1 (4 records) | Snare radius. 1 m is how a record says "no snare" | Read |
@@ -185,7 +185,7 @@ Example, trimmed from `entities/scitem/ships/quantumenforcementdevice/qed_wetk_s
 
 ### Monitored zones are not quantum devices
 
-`entities/monitoredzone.json` (`MonitoredZoneParams.radiusKm` 50000, `strength` 1), `entities/scitem/mission_entities/monitorzonejammer.json` (40 km, −10) and the two `scramble_armisticezone_*` records (5 and 10 km, −1000) describe monitored (law/comms) coverage and things that cancel it. Nothing in them refers to quantum travel. game-starmap already reads the first two for `monitoredRadius` / `jammerRadius`. They are identical on PTU.
+`entities/monitoredzone.json` (`MonitoredZoneParams.radiusKm` 50000, `strength` 1), `entities/scitem/mission_entities/monitorzonejammer.json` (40 km, −10) and the two `scramble_armisticezone_*` records (5 and 10 km, −1000) describe monitored (law/comms) coverage and things that cancel it. Nothing in them refers to quantum travel. [game-starmap](../datasets/game-starmap.md) already reads the first two for `monitoredRadius` / `jammerRadius`. They are identical on PTU.
 
 ## Jump drive, jump points, solar systems
 
@@ -195,7 +195,7 @@ Example, trimmed from `entities/scitem/ships/quantumenforcementdevice/qed_wetk_s
 
 | Field | Type | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `alignmentRate` | float | 0.33 (S1), 0.2 (S2 to S4) | Rate the alignment gauge fills | game-ship-components `jumpDrives[].stats` |
+| `alignmentRate` | float | 0.33 (S1), 0.2 (S2 to S4) | Rate the alignment gauge fills | [game-ship-components](../datasets/game-ship-components.md) `jumpDrives[].stats` |
 | `alignmentDecayRate` | float | 0.1 on all 12 | Decay when off-axis | Read |
 | `tuningRate` | float | 0.2 / 0.22 / 0.24 / 0.26 for S1 to S4 | Rate the tuning gauge fills; needs `requiredTuningAmount` 20 (global) (inference; the records do not link the two) | Read |
 | `tuningDecayRate` | float | 0.5 on all 12 | | Read |
@@ -239,7 +239,7 @@ With `tunnelLength` 110,000 and tunnel `maxSpeed` 1300, a clean transit takes at
 
 Jump points are ordinary `StarMapObject` records named `starmap/pu/**/jumppoint_*.json` (23 on LIVE, including one template). The usual values are `size` 313,900, `quantumTravelData.obstructionRadius` 10,500, `arrivalRadius` 18,000, `adoptionRadius` 500,000 (all four on 18 of 23; the two Hurston/microTech points and the wreck-site record differ in `adoptionRadius` or `arrivalRadius`); `jumppoint_nyx_castra` and `jumppoint_nyx_pyro` instead carry `obstructionRadius` 419,700 and `arrivalRadius` 1800. Their `type` is `Anomaly` for most, `JumpPoint` for the Stanton–Terra and Stanton–Magnus records, `PointOfInterest` for the two Hurston/microTech ones. `StarMapObjectType.validQuantumTravelDestination` is false for `JumpPoint` and `Anomaly`. No field on the object names the destination system: the link between the two ends of a jump is not in these records.
 
-`SSolarSystem` (3 records, same on PTU): `Name`, `SolarSystemRecord` (the star map root), `DefaultLocation`, `galacticPosition` (Stanton 49.53, −2.63, 16.48; Pyro 40.13, 8.41, −17.22; Nyx 20.0, 8.41, −17.22), and two tint colours. game-starmap publishes `galacticPosition` and `defaultLocation` in `systems[]`.
+`SSolarSystem` (3 records, same on PTU): `Name`, `SolarSystemRecord` (the star map root), `DefaultLocation`, `galacticPosition` (Stanton 49.53, −2.63, 16.48; Pyro 40.13, 8.41, −17.22; Nyx 20.0, 8.41, −17.22), and two tint colours. [game-starmap](../datasets/game-starmap.md) publishes `galacticPosition` and `defaultLocation` in `systems[]`.
 
 ## Ship flight
 
@@ -249,7 +249,7 @@ One per ship variant, in `entities/scitem/ships/controller/controller_flight_*.j
 
 | Field | Type | LIVE values/range | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `scmSpeed` | float | 22 – 900 | SCM speed limit, m/s | game-ships `flight.scmSpeed` |
+| `scmSpeed` | float | 22 – 900 | SCM speed limit, m/s | [game-ships](../datasets/game-ships.md) `flight.scmSpeed` |
 | `maxSpeed` | float | 523 – 1575 | NAV speed limit | `flight.maxSpeed` |
 | `boostSpeedForward` / `boostSpeedBackward` | float | 220 – 1280 / 24 – 900 | Boosted speed limits | Read |
 | `maxAngularVelocity` | Vec3 | per ship | Pitch (x), roll (y), yaw (z), deg/s | Read as `pitch`, `yaw`, `roll` |
@@ -299,7 +299,7 @@ Example, trimmed from `entities/scitem/ships/controller/controller_flight_aegs_g
 
 | Field | Type | LIVE values/range | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `thrustCapacity` | float | 0 – 1e10 (0 on 3 Mustang aux thrusters; 1e10 on `orig_m80_thruster_main` and `_retro`, a placeholder) | Thrust in newtons (unit is inference from `…Per10KNewton`) | game-ship-components `thrusters[].stats`; game-ships sums it as `thrustMain` / `thrustRetro` / `thrustManeuver` |
+| `thrustCapacity` | float | 0 – 1e10 (0 on 3 Mustang aux thrusters; 1e10 on `orig_m80_thruster_main` and `_retro`, a placeholder) | Thrust in newtons (unit is inference from `…Per10KNewton`) | [game-ship-components](../datasets/game-ship-components.md) `thrusters[].stats`; game-ships sums it as `thrustMain` / `thrustRetro` / `thrustManeuver` |
 | `thrustCapacityNew` | float | non-zero on 72 of 1485 | A second thrust value. Gladius main: 2,324,002 old, 2,123,176 new | **No** |
 | `fuelBurnRatePer10KNewton` | float | 0.0047 – 0.37; 65 distinct, 0.125 on 676 | Fuel per second per 10 kN (inference) | Read |
 | `fuelBurnRatePer10KNewtonRN` | `SStandardResourceUnit` (1459) or `SMicroResourceUnit` (26) | e.g. 2.37e-07 standard units on the Gladius | The same rate in resource-network units ("RN" reading is inference). Values are per ship and do not track the float field | **No** |
@@ -329,7 +329,7 @@ Quantum jump:
 7. Cooldown. `params.cooldownTime` (7.4 – 35.2 s). Stated.
 8. Fuel. `quantumFuelRequirement` × distance in an unstated unit, drawn from the quantum tank during the `Travelling` state. Inference.
 
-No published dataset computes a trip time. game-ship-components copies the drive inputs; game-starmap adds `minimumQuantumStartEstimate` (`size` + 2000). The inputs it copies are the right ones for the estimate above, now including `params.interdictionEffectTime` and the calibration angle fields.
+No published dataset computes a trip time. [game-ship-components](../datasets/game-ship-components.md) copies the drive inputs; [game-starmap](../datasets/game-starmap.md) adds `minimumQuantumStartEstimate` (`size` + 2000). The inputs it copies are the right ones for the estimate above, now including `params.interdictionEffectTime` and the calibration angle fields.
 
 Interdiction:
 
@@ -360,17 +360,17 @@ Jump: align within `alignmentAngle` 22.5° ± 10° inside `alignmentRange` 15,00
 
 ## Dataset gaps
 
-1. `SCItemQuantumInterdictionGeneratorParams.quantumInterdictionPulseSettings.{activationPhaseDuration_seconds, disperseChargeTimeSeconds, increaseChargeRateTimeSeconds, decreaseChargeRateTimeSeconds, greenZoneCheckRange, stopChargingPowerDrawFraction, maxChargeRatePowerDrawFraction, activePowerDrawFraction, tetheringPowerDrawFraction}` → game-ship-components `quantumEnforcement[].stats`, same names with `greenZoneCheckRange` as `pulseGreenZoneCheckRange`. Serves snares: the full charge-to-fire timeline and the keep-out distance from armistice zones. Copy. **Built**: game-ship-components `quantumEnforcement[].stats.activationPhaseDuration_seconds`, `disperseChargeTimeSeconds`, `increaseChargeRateTimeSeconds`, `decreaseChargeRateTimeSeconds`, `pulseGreenZoneCheckRange`, `stopChargingPowerDrawFraction`, `maxChargeRatePowerDrawFraction`, `activePowerDrawFraction`, `tetheringPowerDrawFraction`.
+1. `SCItemQuantumInterdictionGeneratorParams.quantumInterdictionPulseSettings.{activationPhaseDuration_seconds, disperseChargeTimeSeconds, increaseChargeRateTimeSeconds, decreaseChargeRateTimeSeconds, greenZoneCheckRange, stopChargingPowerDrawFraction, maxChargeRatePowerDrawFraction, activePowerDrawFraction, tetheringPowerDrawFraction}` → [game-ship-components](../datasets/game-ship-components.md) `quantumEnforcement[].stats`, same names with `greenZoneCheckRange` as `pulseGreenZoneCheckRange`. Serves snares: the full charge-to-fire timeline and the keep-out distance from armistice zones. Copy. **Built**: game-ship-components `quantumEnforcement[].stats.activationPhaseDuration_seconds`, `disperseChargeTimeSeconds`, `increaseChargeRateTimeSeconds`, `decreaseChargeRateTimeSeconds`, `pulseGreenZoneCheckRange`, `stopChargingPowerDrawFraction`, `maxChargeRatePowerDrawFraction`, `activePowerDrawFraction`, `tetheringPowerDrawFraction`.
 2. `…quantumInterdictionPulseSettings.maxPowerDraw` → `pulseMaxPowerDraw`, and rename the existing value to `jammerMaxPowerDraw` (keep `maxPowerDraw` as an alias). Today the pulse value (1100) is lost to a key collision. Plus `basePowerDrawFraction`, `pulsePowerFraction`, `jammerPowerFraction`, `jammerSettings.greenZoneCheckRange` → `jammerGreenZoneCheckRange`. Serves snares (power budget). Copy. **Built**: `quantumEnforcement[].stats.pulseMaxPowerDraw` (1100), `jammerMaxPowerDraw` (200), `maxPowerDraw` unchanged (the jammer's 200), `basePowerDrawFraction`, `pulsePowerFraction`, `jammerPowerFraction`, `jammerGreenZoneCheckRange`.
 3. `SCItemQuantumDriveParams.params.interdictionEffectTime` → game-ship-components `quantumDrives[].stats.interdictionEffectTime`. Serves snares: how long a caught ship is held by its own drive. Copy. Add `params.calibrationProcessAngleLimit`, `calibrationWarningAngleLimit`, `calibrationDelayInSeconds` in the same change. **Built**: `quantumDrives[].stats.interdictionEffectTime`, `calibrationProcessAngleLimit`, `calibrationWarningAngleLimit`, `calibrationDelayInSeconds`.
-4. Device carriers: vehicle default loadout entry → game-ship-components `quantumEnforcement[].stockOn[]` as `{vehicle, port}`, with `uneditable` from the port where the record has it. game-ships already has `loadout.quantumEnforcement[].item`; the port name and the reverse list are missing. Serves snares and sc-telemetry. Join. **Built**: `quantumEnforcement[].stockPorts[]` as `{vehicle, port, uneditable?}`, joined from game-ships `loadout.quantumEnforcement[].ports[]` in the reverse-link pass, with `uneditable` from the port's `flags` (41 entries on LIVE, 40 on PTU). `stockOn[]` keeps its string form.
+4. Device carriers: vehicle default loadout entry → game-ship-components `quantumEnforcement[].stockOn[]` as `{vehicle, port}`, with `uneditable` from the port where the record has it. [game-ships](../datasets/game-ships.md) already has `loadout.quantumEnforcement[].item`; the port name and the reverse list are missing. Serves snares and sc-telemetry. Join. **Built**: `quantumEnforcement[].stockPorts[]` as `{vehicle, port, uneditable?}`, joined from game-ships `loadout.quantumEnforcement[].ports[]` in the reverse-link pass, with `uneditable` from the port's `flags` (41 entries on LIVE, 40 on PTU). `stockOn[]` keeps its string form.
 5. Interdiction role per device: `radiusMeters > 100` → `quantumEnforcement[].kind` `snare` / `dampener`. snares already applies this rule; publishing it stops each consumer re-deriving the 1 m convention. Estimate (a rule, not a field). **Built**: `quantumEnforcement[].kind`, with the rule stated in the dataset's `_assumptions`.
 6. `IFCSParams.{positiveLinearScale, negativeLinearScale, positiveAngularScale, negativeAngularScale, speedProfile.positiveLinearTimeToFullSpeed, speedProfile.negativeLinearTimeToFullSpeed, linearAccelDecay, angularAccelDecay}` → game-ships `flight.*`. Serves sc-telemetry and MCsim: per-axis handling. Copy. **Built**: game-ships `flight.positiveLinearScale`, `negativeLinearScale`, `positiveAngularScale`, `negativeAngularScale`, `positiveLinearTimeToFullSpeed`, `negativeLinearTimeToFullSpeed`, `linearAccelDecay`, `angularAccelDecay`.
 7. `IFCSParams.afterburnerNew.{capacitorAfterburnerIdleCost, afterburnerCapacitorThresholdRatio, afterburnAccelMultiplierPositive, afterburnAccelMultiplierNegative, afterburnLinSpeedMultiplierPositive, afterburnLinSpeedMultiplierNegative, afterburnAngAccelMultiplier, afterburnAngVelocityMultiplier, afterburnerRampUpTime, afterburnerRampDownTime}` → game-ships `flight.boost.*`. With `capacitorMax` and the idle cost this gives boost duration (20 s on a stock 20 / 1.0 ship). Serves sc-telemetry and MCsim. Copy; the duration is an estimate. **Built**: game-ships `flight.boost` (`idleCost`, `linearCost`, `angularCost`, `thresholdRatio`, `accelMultiplierPositive` / `Negative`, `linSpeedMultiplierPositive` / `Negative`, `angAccelMultiplier`, `angVelocityMultiplier`, `rampUpTime`, `rampDownTime`, and `durationEstimate` with its assumption in `_assumptions`).
 8. `SCItemThrusterParams.{thrustCapacityNew, fuelBurnRatePer10KNewtonRN, onlyActiveInVTOL}` → game-ship-components `thrusters[].stats`. Serves sc-telemetry (fuel burn). Copy, marked as unresolved which pair is live. **Built**: game-ship-components `thrusters[].stats.thrustCapacityNew` (non-zero only), `fuelBurnRatePer10KNewtonRN` (standard units) or `fuelBurnRatePer10KNewtonRNMicro` (micro units), and `detail.onlyActiveInVTOL` (true only).
 9. `SCItemJumpDriveParams.flightTuning` → `JumpDriveFlightParams` (linear acceleration, `maxSpeed`, angular limits) and `SJumpPointParams.requiredFuel` × `fuelUsageEfficiencyMultiplier` → game-ship-components `jumpDrives[].stats.tunnel*` and `jumpFuelEstimate`. Serves snares route planning across systems. Join; the fuel product is an estimate. **Built**: `jumpDrives[].stats.tunnelMaxSpeed`, `tunnelLinearAccelerationPositiveX` / `Y` / `Z` and `tunnelLinearAccelerationNegativeX` / `Y` / `Z` (always six keys; all six are equal on every LIVE and PTU record), `tunnelLinearAccelDecay`, `tunnelMaxAngularVelocityX` / `Y` / `Z`, `tunnelAngularAccelerationDecay`, `tunnelRespoolTime`, `tunnelExitRecoverySpeed`, `detail.flightTuning`, and `jumpFuelEstimate` with its `_assumptions` note.
-10. `GlobalJumpPointParams` and `GlobalJumpTunnelHostParams.tunnelGenerationParams` → game-quantum `jump{}` (`alignmentAngle`, `alignmentRange`, `requiredTuningAmount`, `startClosingTime`, `tunnelLength`, `tunnelRadius`). Serves snares. Copy. **Built**: game-quantum `jump{}` with those six plus `alignmentTolerance`, `shipPullInDelayTime`, `shipPullInBufferTime`, `openingTime`, `closingTime`, `tunnelRadiusGameplayBuffer`, `entranceLength`, `exitLength`, and the jump point entity's `linkingRange` and `requiredFuel`.
-11. `SSolarSystem.galacticPosition` and `DefaultLocation` → game-starmap `systems[]`. Serves snares (system layout). Copy. **Built**: game-starmap `systems[]` (`name`, `recordName`, `id`, `starMapRecord`, `defaultLocation`, `galacticPosition`).
+10. `GlobalJumpPointParams` and `GlobalJumpTunnelHostParams.tunnelGenerationParams` → [game-quantum](../datasets/game-quantum.md) `jump{}` (`alignmentAngle`, `alignmentRange`, `requiredTuningAmount`, `startClosingTime`, `tunnelLength`, `tunnelRadius`). Serves snares. Copy. **Built**: game-quantum `jump{}` with those six plus `alignmentTolerance`, `shipPullInDelayTime`, `shipPullInBufferTime`, `openingTime`, `closingTime`, `tunnelRadiusGameplayBuffer`, `entranceLength`, `exitLength`, and the jump point entity's `linkingRange` and `requiredFuel`.
+11. `SSolarSystem.galacticPosition` and `DefaultLocation` → [game-starmap](../datasets/game-starmap.md) `systems[]`. Serves snares (system layout). Copy. **Built**: game-starmap `systems[]` (`name`, `recordName`, `id`, `starMapRecord`, `defaultLocation`, `galacticPosition`).
 12. `StarMapObject.skipCollisionCheckIfInArrivalRadius` and `overrideShowInRouteOnly` (PTU) → game-starmap `locations[]`. Serves snares routing. Copy. **Built**: game-starmap `locations[].skipCollisionCheckIfInArrivalRadius` (only when true; 24 on PTU) and `locations[].overrideShowInRouteOnly` (only when not `NoOverride`; `True` on 293 on PTU).
 13. `SCItemFuelIntakeParams.{fuelPushRate, minimumRate}` → game-ship-components `fuelIntakes[]`; `SCItemFuelTankParams.{hydrogenMaxFlowMultiplier, quantumMaxFlowMultiplier}` on fuel pods. Serves sc-telemetry. Copy. **Built**: game-ship-components `fuelIntakes[].stats.fuelPushRate`, `minimumRate` (joined to ships through game-ships `loadout.fuelIntakes` and the `stockOn` it gives); `fuelTanks[]` / `quantumFuelTanks[]` `stats.hydrogenMaxFlowMultiplier`, `quantumMaxFlowMultiplier`.
 14. Quantum trip time per route → not a dataset field until the acceleration profile is settled; if added, name it `travelTimeEstimate` with an `_assumptions` note. Estimate.

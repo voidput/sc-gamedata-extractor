@@ -6,7 +6,7 @@ updated: 2026-11-30
 
 # game-item-tags (game-item-tags.json)
 
-Every item record that carries record-level tags, with those tags resolved from GUIDs to paths (`Weapon/FPS/Stocked/Rifle`), plus identity rows for blueprint products and NPC gear that carry none. Loot archetypes select items by tag rather than by name, so this file is the join between items and tag-driven loot (`game-loot`, `game-item-sources`, `game-item-obtain`). Weapons also list the magazines or canisters they load (`ammoItems`). On LIVE 4.10.201.48085 it holds 13,123 items (12,894 tagged, 229 identity rows; 448 with `ammoItems`) and is 6,041,190 bytes minified. PTU 5.0.202.46035: 13,877 items, 458 with ammo, 6,190,189 bytes.
+Every item record that carries record-level tags, with those tags resolved from GUIDs to paths (`Weapon/FPS/Stocked/Rifle`), plus identity rows for blueprint products and NPC gear that carry none. Loot archetypes select items by tag rather than by name, so this file is the join between items and tag-driven loot ([game-loot](game-loot.md), [game-item-sources](game-item-sources.md), [game-item-obtain](game-item-obtain.md)). Weapons also list the magazines or canisters they load (`ammoItems`). On LIVE 4.10.201.48085 it holds 13,123 items (12,894 tagged, 229 identity rows; 448 with `ammoItems`) and is 6,041,190 bytes minified. PTU 5.0.202.46035: 13,877 items, 458 with ammo, 6,190,189 bytes.
 
 ## Source
 
@@ -14,9 +14,9 @@ Every item record that carries record-level tags, with those tags resolved from 
 - Tag paths: `build_tag_index` (`crates/sc-gamedata/src/helpers_items.rs:477`) walks the `TagDatabase` tree; each `Tag.<guid>` record name maps to its path below the root `Global`.
 - Per item (`parse_item_tags`, item_tags.rs:200): the record's own `tags[]` list (`item_tag_paths`, item_tags.rs:77), plus `SAttachableComponentParams.AttachDef` for `Type`, `SubType`, `Manufacturer` and `Localization.Name` / `Localization.Description`. `manufacturerCode` / `manufacturerName` are joined from the manufacturer records (`add_manufacturer_names`, `crates/sc-gamedata/src/domains/manufacturers.rs:116`).
 - `ammoItems` (`ammo_links`, item_tags.rs:146): `SCItemWeaponComponentParams.ammoContainerRecord` (skipped when `ShouldIgnorePrimaryAmmoContainer` is true) and `secondaryAmmoContainers[].ammoContainerRecord`, each widened to every other item whose `AttachDef.SubType` is `Magazine` and whose sorted `AttachDef.Tags` string is the same.
-- Identity rows (`add_identity_rows`, item_tags.rs:291, called from `crates/sc-gamedata/src/bin/sc-gamedata.rs:1988`): after the parse, every class `game-blueprints` produces or a `game-npc-loadouts` actor wears that has no row gets one from its item record, with empty `tags`, `size` / `grade` from `AttachDef` and `source` ([cross-dataset-derivations](../plans/specs/cross-dataset-derivations.md) D3).
+- Identity rows (`add_identity_rows`, item_tags.rs:291, called from `crates/sc-gamedata/src/bin/sc-gamedata.rs:1988`): after the parse, every class [game-blueprints](game-blueprints.md) produces or a [game-npc-loadouts](game-npc-loadouts.md) actor wears that has no row gets one from its item record, with empty `tags`, `size` / `grade` from `AttachDef` and `source` ([cross-dataset-derivations](../plans/specs/cross-dataset-derivations.md) D3).
 - Domain: `Domain for ItemTagsDomain` at item_tags.rs:387, `parse` at item_tags.rs:433. Needs the localization table.
-- The domain derives from no other dataset; the identity rows read `game-blueprints` and `game-npc-loadouts`. Read by `game-item-obtain`, `game-search-index` (`crates/sc-gamedata/src/search_index.rs`), `game-tag-index` (`crates/sc-gamedata/src/tag_index.rs`) and the obtain query.
+- The domain derives from no other dataset; the identity rows read `game-blueprints` and `game-npc-loadouts`. Read by [game-item-obtain](game-item-obtain.md), [game-search-index](game-search-index.md) (`crates/sc-gamedata/src/search_index.rs`), [game-tag-index](game-tag-index.md) (`crates/sc-gamedata/src/tag_index.rs`) and the obtain query.
 
 ## Shape
 
@@ -35,7 +35,7 @@ Sorted by `className` (`compare_names`). Records with at least one resolvable re
 | `subType` | string? | Item subtype; `UNDEFINED` is dropped | 6,056 present | `AttachDef.SubType` |
 | `size`, `grade` | number? | `AttachDef.Size` / `Grade`; identity rows only | 229 rows | `add_identity_rows` |
 | `manufacturer` | string? | Referenced manufacturer record's name, upper case (`BEHR`) | 7,139 present | `AttachDef.Manufacturer` (`manufacturer_of`, helpers_items.rs:97) |
-| `manufacturerCode` | string? | The `game-manufacturers` `byCode` key the manufacturer resolves to (case-insensitive), right after `manufacturer`; not on identity rows | 6,738 rows | `add_manufacturer_names` |
+| `manufacturerCode` | string? | The [game-manufacturers](game-manufacturers.md) `byCode` key the manufacturer resolves to (case-insensitive), right after `manufacturer`; not on identity rows | 6,738 rows | `add_manufacturer_names` |
 | `manufacturerName` | string? | That manufacturer's display name (`Behring`) | 6,738 rows | `add_manufacturer_names` |
 | `isTemplate` | `true`? | Set when the display name is not a real one, so `name` fell back to the class name | 2,618 rows | `display_name` (helpers_items.rs:109) |
 | `nameKey` | string? | String-table key of the name | 12,346 present | `Localization.Name` (`loc_refs`, localization.rs) |
@@ -97,7 +97,7 @@ Nothing. `game-item-tags.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src
   - `vendor/sc-gamedata/obtain.ts:282`: `tags` decide loot eligibility and archetype matches.
   - `vendor/sc-gamedata/search-index.ts:8`: search entries are built from it when no published index fits.
 - **starorg-codex app** (`~/git/starorg-codex`, branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:215` takes the dump when it has `items`, `summary.withAmmo` and `summary.tags` and `items` reads as `query::types::ItemTags`. Not yet verified against a tag there (`verified: &[]`).
-- **In this crate:** `game-item-obtain` (`crates/sc-gamedata/src/item_obtain.rs:592`), `game-search-index` (`search_index.rs`) and `game-tag-index` (`tag_index.rs`).
+- **In this crate:** [game-item-obtain](game-item-obtain.md) (`crates/sc-gamedata/src/item_obtain.rs:592`), [game-search-index](game-search-index.md) (`search_index.rs`) and [game-tag-index](game-tag-index.md) (`tag_index.rs`).
 - Not read by snares, MCsim, Bindscape or sc-telemetry.
 - Contracts that must not break:
   - [consumer-datasets](../plans/specs/consumer-datasets.md), sc-telemetry rules for every dataset: `_build` equals the tag; the `_schema` stem equals the file stem.
@@ -108,16 +108,16 @@ Nothing. `game-item-tags.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src
 Fields the records carry that this dataset does not read (raw values from `sc-gamedata/extracted-data`, LIVE 4.10.201.48085 per its `_build.json`, mixed with stale records):
 
 - `AttachDef.Size` and `AttachDef.Grade` on tagged rows (only identity rows carry them): `behr_rifle_ballistic_01` has `Size: 2`, `Grade: 1`. `item_identity` (helpers_items.rs:117) already reads both for other domains.
-- `AttachDef.inventoryOccupancyVolume.microSCU` and `inventoryOccupancyDimensions`: the rifle is `13000` µSCU and 0.0811 × 0.8528 × 0.2487 (the record does not state the unit of the dimensions). With `game-containers` this answers what fits where (see that note; the fit count would be an estimate, the game's packing rule is not in the records).
+- `AttachDef.inventoryOccupancyVolume.microSCU` and `inventoryOccupancyDimensions`: the rifle is `13000` µSCU and 0.0811 × 0.8528 × 0.2487 (the record does not state the unit of the dimensions). With [game-containers](game-containers.md) this answers what fits where (see that note; the fit count would be an estimate, the game's packing rule is not in the records).
 - `AttachDef.Tags` / `RequiredTags`, the attach tag strings (the rifle's `Tags` is `"stocked behr_rifle_ballistic_01 rifle"`, its `RequiredTags` is empty): `Tags` is used internally for the ammo widening but not published. Publishing both would let a consumer try joining items to item ports; how the game matches them is not established here, so such a join would be an estimate.
 
 Values computable by joining:
 
 - The reverse tag index (tag path → items, archetypes, secondary choices) is published as [game-tag-index](game-tag-index.md); the obtain query still rebuilds it per call (SCMCP `obtain.ts`, the app).
-- Per item, the NPC actors that spawn wearing it are published as `game-item-obtain` `wornBy`.
+- Per item, the NPC actors that spawn wearing it are published as [game-item-obtain](game-item-obtain.md) `wornBy`.
 
 Parse gaps:
 
-- Items with no record-level tags are not listed, except the identity rows for blueprint products and NPC gear. The mixed extract holds 24,914 `entities/scitem` record files against 12,894 tagged rows (that count includes stale files, so the gap is approximate). 40 of the 2,447 item classes `game-npc-loadouts` lists still have no row here (for example `basl_undersuit_01_01_01`, `brunt_outfit_02`), so those items cannot be joined to loot or names through this file.
+- Items with no record-level tags are not listed, except the identity rows for blueprint products and NPC gear. The mixed extract holds 24,914 `entities/scitem` record files against 12,894 tagged rows (that count includes stale files, so the gap is approximate). 40 of the 2,447 item classes [game-npc-loadouts](game-npc-loadouts.md) lists still have no row here (for example `basl_undersuit_01_01_01`, `brunt_outfit_02`), so those items cannot be joined to loot or names through this file.
 - 731 rows have no `type` (no `AttachDef.Type`), and 2,618 rows have a non-real name. The strict generated-name fallback is planned as item 8 of [dump-enhancements](../plans/specs/dump-enhancements.md) (`nameGenerated`, `nameRule`).
 - `summary.tags` counts the tag index (18,960), not the 1,404 paths items use; a reader expecting the latter gets a number 13 times larger.

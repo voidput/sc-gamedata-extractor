@@ -55,9 +55,9 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 
 ## What the DataCore does not hold
 
-- Vehicle definitions (parts tree, hull health per part, mass): CryXML under `Data/Scripts/Entities/Vehicles/Implementations/Xml/`, read by `game-ships`.
+- Vehicle definitions (parts tree, hull health per part, mass): CryXML under `Data/Scripts/Entities/Vehicles/Implementations/Xml/`, read by [game-ships](../datasets/game-ships.md).
 - Ship and station interiors (which rooms exist, their volumes, which door joins which): object containers, `Data/ObjectContainers/**/*.socpak`. Room and door classes are DataCore records; their placement is not.
-- Default keybinds and options: `Data/Libs/Config/defaultProfile.xml` and `attributes.xml`, read by `game-keybinds` and `game-attributes`.
+- Default keybinds and options: `Data/Libs/Config/defaultProfile.xml` and `attributes.xml`, read by [game-keybinds](../datasets/game-keybinds.md) and [game-attributes](../datasets/game-attributes.md).
 - Text: `Data/Localization/<language>/global.ini`.
 - Shop stock and prices, contract pay scaling, most loot odds at run time: server side. The client holds rules and tables, not the live economy.
 
@@ -67,32 +67,32 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 
 | Folder | LIVE | PTU | Root struct types | Read by |
 |---|---|---|---|---|
-| `entities` | 27,679 | 28,547 | `EntityClassDefinition` 27394, `VehicleLandingGearSystem` 137, `OperatorModeAvailabilityParams` 36, +21 more | game-armor, game-atmosphere, game-blueprints, game-bodies, game-commodities, game-ship-components, game-consumables, game-fire, game-fps-weapons, game-item-sources, game-item-tags, game-mining-spawns, game-npc-loadouts, game-ordnance, game-paints, game-salvage, game-ships, game-starmap, game-weapons |
-| `missionbroker` | 2,584 | 2,584 | `MissionBrokerEntry` | game-missions |
+| `entities` | 27,679 | 28,547 | `EntityClassDefinition` 27394, `VehicleLandingGearSystem` 137, `OperatorModeAvailabilityParams` 36, +21 more | [game-armor](../datasets/game-armor.md), [game-atmosphere](../datasets/game-atmosphere.md), [game-blueprints](../datasets/game-blueprints.md), [game-bodies](../datasets/game-bodies.md), [game-commodities](../datasets/game-commodities.md), [game-ship-components](../datasets/game-ship-components.md), [game-consumables](../datasets/game-consumables.md), [game-fire](../datasets/game-fire.md), [game-fps-weapons](../datasets/game-fps-weapons.md), [game-item-sources](../datasets/game-item-sources.md), [game-item-tags](../datasets/game-item-tags.md), [game-mining-spawns](../datasets/game-mining-spawns.md), [game-npc-loadouts](../datasets/game-npc-loadouts.md), [game-ordnance](../datasets/game-ordnance.md), [game-paints](../datasets/game-paints.md), [game-salvage](../datasets/game-salvage.md), [game-ships](../datasets/game-ships.md), [game-starmap](../datasets/game-starmap.md), [game-weapons](../datasets/game-weapons.md) |
+| `missionbroker` | 2,584 | 2,584 | `MissionBrokerEntry` | [game-missions](../datasets/game-missions.md) |
 | `actor` | 2,511 | 2,905 | `EntityClassDefinition` 2313, `ActorStanceSpeedsInfo` 53, `ActorStanceDimensionsInfo` 35, +36 more | game-npc-loadouts |
 | `missiondata` | 2,476 | 2,718 | `MissionLocationTemplate` 2105, `MissionItem` 228, `MissionOrganization` 69, +7 more | game-missions |
 | `starmap` | 2,137 | 2,137 | `StarMapObject` 2132, `EntityClassDefinition` 2, `StarMapMissionObject` 1, +2 more | game-bodies, game-commodities, game-mining-spawns, game-missions, game-starmap |
-| `crafting` | 1,966 | 2,068 | `CraftingBlueprintRecord` 1635, `BlueprintPoolRecord` 176, `CraftingQualityQuantizationRecord` 63, +7 more | game-blueprints, game-commodities, game-refining, game-wikelo-trades |
-| `scitemmanufacturer` | 1,240 | 1,243 | `SCItemManufacturer` 1239, `ShopFranchise` 1 | game-manufacturers |
+| `crafting` | 1,966 | 2,068 | `CraftingBlueprintRecord` 1635, `BlueprintPoolRecord` 176, `CraftingQualityQuantizationRecord` 63, +7 more | game-blueprints, game-commodities, [game-refining](../datasets/game-refining.md), [game-wikelo-trades](../datasets/game-wikelo-trades.md) |
+| `scitemmanufacturer` | 1,240 | 1,243 | `SCItemManufacturer` 1239, `ShopFranchise` 1 | [game-manufacturers](../datasets/game-manufacturers.md) |
 | `harvestable` | 901 | 908 | `HarvestablePreset` 572, `SubHarvestableConfigRecord` 118, `SubHarvestableMultiConfigRecord` 104, +3 more | game-item-sources, game-mining-spawns |
 | `contracts` | 661 | 794 | `ContractTemplate` 490, `ContractGenerator` 112, `MissionModuleHierarchy` 43, +5 more | game-blueprints, game-item-sources, game-wikelo-trades |
-| `inventorycontainers` | 600 | 598 | `InventoryContainer` 596, `LandingZoneInventory` 3, `InventoryContainerManager` 1 | game-armor, game-ship-components, game-containers, game-ships |
-| `reputation` | 530 | 543 | `SReputationStandingParams` 380, `SReputationRewardAmount` 58, `SReputationScopeParams` 46, +6 more | game-missions, game-reputation, game-wikelo-trades |
-| `lootgeneration` | 528 | 572 | `LootArchetype` 233, `LootTable` 161, `LootTableV3Record` 59, +5 more | game-loot |
+| `inventorycontainers` | 600 | 598 | `InventoryContainer` 596, `LandingZoneInventory` 3, `InventoryContainerManager` 1 | game-armor, game-ship-components, [game-containers](../datasets/game-containers.md), game-ships |
+| `reputation` | 530 | 543 | `SReputationStandingParams` 380, `SReputationRewardAmount` 58, `SReputationScopeParams` 46, +6 more | game-missions, [game-reputation](../datasets/game-reputation.md), game-wikelo-trades |
+| `lootgeneration` | 528 | 572 | `LootArchetype` 233, `LootTable` 161, `LootTableV3Record` 59, +5 more | [game-loot](../datasets/game-loot.md) |
 | `loadoutkits` | 426 | 705 | `SLoadoutAssortment` 320, `LoadoutKit` 106 | game-npc-loadouts |
-| `mining` | 307 | 309 | `MineableComposition` 249, `MineableElement` 46, `MiningGlobalParams` 7, +2 more | game-commodities, game-mining, game-mining-spawns |
-| `ammoparams` | 249 | 256 | `AmmoParams` | game-ammo, game-fire, game-ordnance, game-ships, game-weapons |
-| `lawsystem` | 249 | 264 | `SecurityNetworkManifest` 82, `SecurityNetworkRoomSettings` 70, `InfractionDefinition` 43, +2 more | game-law, game-missions, game-starmap |
+| `mining` | 307 | 309 | `MineableComposition` 249, `MineableElement` 46, `MiningGlobalParams` 7, +2 more | game-commodities, [game-mining](../datasets/game-mining.md), game-mining-spawns |
+| `ammoparams` | 249 | 256 | `AmmoParams` | [game-ammo](../datasets/game-ammo.md), game-fire, game-ordnance, game-ships, game-weapons |
+| `lawsystem` | 249 | 264 | `SecurityNetworkManifest` 82, `SecurityNetworkRoomSettings` 70, `InfractionDefinition` 43, +2 more | [game-law](../datasets/game-law.md), game-missions, game-starmap |
 | `roomsystem` | 220 | 230 | `AtmosphereStateTemplate` 67, `RadiationStateTemplate` 60, `AtmosphericCompositionTemplate` 30, +13 more | game-atmosphere, game-bodies, game-fire |
 | `factions` | 137 | 179 | `Faction` 60, `FactionReputation` 39, `EntityClassDefinition` 38 | game-missions, game-wikelo-trades |
-| `cargomanifest` | 82 | 82 | `CargoManifest` | game-cargo |
+| `cargomanifest` | 82 | 82 | `CargoManifest` | [game-cargo](../datasets/game-cargo.md) |
 | `gamemode` | 54 | 51 | `GameMode` 24, `SEAGlobalSpecialLoadout` 12, `EntityDefaultLoadoutParams` 9, +5 more | game-ships (top-level records only) |
 | `actorstatuscomponent` | 27 | 36 | `ActorStatusComponent` 25, `ActorStatusGlobalParams` 1, `MedicalItemTierConfig` 1 | game-atmosphere |
 | `missiongiver` | 23 | 23 | `MissionGiver` | game-missions |
 | `damage` | 19 | 19 | `DamageResistanceMacro` 12, `DamageMacro` 7 | game-armor |
 | `refiningprocess` | 9 | 9 | `RefiningProcess` | game-refining |
-| `globalshopparams` | 4 | 4 | `GlobalShopTerminalParams` 1, `GlobalShopCommodityParams` 1, `GlobalShopSellingParams` 1, +1 more | game-shops |
-| `jumppoints` | 4 | 4 | `GlobalJumpPointParams` 1, `JumpTravelCameraParams` 1, `GlobalJumpTunnelHostParams` 1, +1 more | game-quantum |
+| `globalshopparams` | 4 | 4 | `GlobalShopTerminalParams` 1, `GlobalShopCommodityParams` 1, `GlobalShopSellingParams` 1, +1 more | [game-shops](../datasets/game-shops.md) |
+| `jumppoints` | 4 | 4 | `GlobalJumpPointParams` 1, `JumpTravelCameraParams` 1, `GlobalJumpTunnelHostParams` 1, +1 more | [game-quantum](../datasets/game-quantum.md) |
 | `commodityconfiguration` | 3 | 3 | `CommodityDamageConfiguration` | game-commodities |
 | `ssolarsystem` | 3 | 3 | `SSolarSystem` | game-starmap |
 | `actorstaminacomponent` | 2 | 2 | `EntityClassDefinition` 1, `ActorStaminaComponent` 1 | game-atmosphere |
@@ -140,7 +140,7 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 | `weaponproceduralrecoil` | 96 | 98 | `WeaponProceduralRecoilConfigDef` |  |
 | `musiclogic` | 95 | 96 | `MusicLogicSwitchValue` 47, `MusicLogicParameter` 31, `MusicLogicEventList` 9, +2 more |  |
 | `instancedinterior` | 85 | 85 | `EntityClassDefinition` 84, `InstancedInteriorLocationMap` 1 |  |
-| `radarsystem` | 82 | 82 | `ScanDisplayInstanceParams` 40, `ScanDisplayLayoutParams` 16, `ScanCustomDataDef` 15, +7 more | game-ordnance, game-ship-components (`RadarSystemGlobalParams` only); [ordnance-sensors](ordnance-sensors.md) |
+| `radarsystem` | 82 | 82 | `ScanDisplayInstanceParams` 40, `ScanDisplayLayoutParams` 16, `ScanCustomDataDef` 15, +7 more | [game-ordnance](../datasets/game-ordnance.md), [game-ship-components](../datasets/game-ship-components.md) (`RadarSystemGlobalParams` only); [ordnance-sensors](ordnance-sensors.md) |
 | `vehicle` | 76 | 77 | `VehicleRole` 61, `VehicleCareer` 11, `VehicleCareerList` 1, +3 more | [quantum-flight](quantum-flight.md) |
 | `crewmanifest` | 58 | 68 | `CrewManifest` |  |
 | `actorproceduralrecoil` | 66 | 66 | `ActorProceduralRecoilModifiers` 33, `ActorProceduralRecoilConfig` 33 |  |

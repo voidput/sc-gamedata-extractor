@@ -126,7 +126,7 @@ These come from records the game already ships. Nothing here adds to CIG's data.
 **Values computable by joining with other datasets**
 
 - **Healing per micro-SCU of inventory:** `health ÷ volumeMicroScu`, and Hunger or Thirst per item, for comparing food. Consumer: starorg item detail.
-- **Where to loot each item:** `game-loot` and `game-item-obtain`, by `recordName`. Per-shop stock and prices are server-side; `game-shops` gives only the sell-back percent per item type.
+- **Where to loot each item:** [game-loot](game-loot.md) and [game-item-obtain](game-item-obtain.md), by `recordName`. Per-shop stock and prices are server-side; [game-shops](game-shops.md) gives only the sell-back percent per item type.
 - **Overdose headroom:** `stats.BloodDrugLevel` per pen against a BloodDrugLevel limit. The limit is not in this dataset, and no record found in the local extract states it, so this is an estimate until the limit is located.
 
 **Parse gaps (with evidence)**

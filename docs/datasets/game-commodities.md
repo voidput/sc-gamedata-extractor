@@ -23,8 +23,8 @@ Every resource type the economy knows (metals, gases, processed goods and the pl
   - `parse_commodity_item` at 589, `scu_of` at 572, `parse_commodity_damage` at 646.
   - Cross-record fields: `resource_links` at 236, `quality_steps` at 181, `damage_groups` at 291.
   - `group_label` is in `src/query/commodities.rs` at 219. The normal CDF `phi` is in `src/query/quality.rs`.
-- Derived from other domains: `minedAs` calls `crate::domains::mining_spawns::mined_elements` (the `game-mining-spawns` element list, through `ore_core`).
-- Derived from other datasets: after the domains are written, [`resource_chain.rs`](../../crates/sc-gamedata/src/resource_chain.rs) (`enrich` at line 220, called from `bin/gamedata-port.rs` line 258) joins the `game-mining-spawns`, `game-refining`, `game-blueprints` and `game-cargo` files beside it and rewrites this file in place, adding `minedAt`, `refinedBy`, `usedByBlueprints`, `inManifests` and `qualityOverrideBelts`. A join runs only when its input has the same `_build`; a rerun first drops every field it adds (module doc, lines 4-9).
+- Derived from other domains: `minedAs` calls `crate::domains::mining_spawns::mined_elements` (the [game-mining-spawns](game-mining-spawns.md) element list, through `ore_core`).
+- Derived from other datasets: after the domains are written, [`resource_chain.rs`](../../crates/sc-gamedata/src/resource_chain.rs) (`enrich` at line 220, called from `bin/gamedata-port.rs` line 258) joins the `game-mining-spawns`, [game-refining](game-refining.md), [game-blueprints](game-blueprints.md) and [game-cargo](game-cargo.md) files beside it and rewrites this file in place, adding `minedAt`, `refinedBy`, `usedByBlueprints`, `inManifests` and `qualityOverrideBelts`. A join runs only when its input has the same `_build`; a rerun first drops every field it adds (module doc, lines 4-9).
 
 ## Shape
 
@@ -55,11 +55,11 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `_assumptions` (fo
 | `volatile` | true? | `volatility.volatility > 0` | 1 resource | derived |
 | `densityIsDefault` | true? | Density is exactly 1.0 | 165 resources | derived |
 | `cargo` | object[]? | Cargo items holding it: `{className, kind, capacityScu}` | 131 resources | join with `items[]` |
-| `minedAs` | object[]? | `{element, oreKey}` of the mineable elements whose `resourceType` this is | 40 resources, 42 elements | `game-mining-spawns` |
+| `minedAs` | object[]? | `{element, oreKey}` of the mineable elements whose `resourceType` this is | 40 resources, 42 elements | [game-mining-spawns](game-mining-spawns.md) |
 | `minedAt` | object[]? | Where each `minedAs` ore spawns: `{via: "belt", oreKey, location, place, placeSource, system?, kind?, spawnShare?, rocks}` or `{via: "spot", oreKey, area, place?, placeSource?, slotShare?}` | 38 resources, 775 rows | `game-mining-spawns` `ores[]` (resource chain) |
-| `refinedBy` | object[]? | On a refined resource: `{raw, rawQuality?{tier, min, max, mean, stddev}, processesEstimate[]}` | 28 resources | `game-refining` `refinables[]` (resource chain) |
-| `usedByBlueprints` | object? | `{count, ids[]}`: blueprints whose cost tree names it, once per blueprint; `ids` are blueprint `id`s | 26 resources (`Aslarite` 872) | `game-blueprints` (resource chain) |
-| `inManifests` | string[]? | `game-cargo` manifest names whose `resources[]` name it | 29 resources | `game-cargo` (resource chain) |
+| `refinedBy` | object[]? | On a refined resource: `{raw, rawQuality?{tier, min, max, mean, stddev}, processesEstimate[]}` | 28 resources | [game-refining](game-refining.md) `refinables[]` (resource chain) |
+| `usedByBlueprints` | object? | `{count, ids[]}`: blueprints whose cost tree names it, once per blueprint; `ids` are blueprint `id`s | 26 resources (`Aslarite` 872) | [game-blueprints](game-blueprints.md) (resource chain) |
+| `inManifests` | string[]? | [game-cargo](game-cargo.md) manifest names whose `resources[]` name it | 29 resources | `game-cargo` (resource chain) |
 | `qualityOverrideBelts` | object[]? | `{location, override}`: `minedAt` belts in the star system a `quality.locationOverrides[]` entry names | 28 resources | resource chain |
 
 `quality` object:
@@ -109,7 +109,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `_assumptions` (fo
 ## Derived, estimated and curated values
 
 - **Estimate:** `quality.steps[].shareEstimate` and `locationOverrides[].steps[].shareEstimate`. `_assumptions[0]` says: "rolls are integers drawn from a normal curve (mean, stddev) truncated to min-max; a band covers start-0.5 to end+0.5". The records give the curve's numbers, not how the game samples it. Shares are rounded to 1e-8 and omitted when there is no stddev.
-- **Estimate:** `minedAt[].spawnShare` sums the `game-mining-spawns` estimate (`_assumptions[1]`); `refinedBy[].processesEstimate` lists all nine processes for every pair, since no record ties a method to a resource (`_assumptions[2]`); `qualityOverrideBelts` assumes an override applies to the belts of the star system it names (`_assumptions[3]`).
+- **Estimate:** `minedAt[].spawnShare` sums the [game-mining-spawns](game-mining-spawns.md) estimate (`_assumptions[1]`); `refinedBy[].processesEstimate` lists all nine processes for every pair, since no record ties a method to a resource (`_assumptions[2]`); `qualityOverrideBelts` assumes an override applies to the belts of the star system it names (`_assumptions[3]`).
 - Derived from records (no assumption): `groupLabel`, `subgroupLabel`, `tradable`, `raw`, `rawSources`, `volatile`, `densityIsDefault`, `cargo`, `minedAs`, `steps` (without the share), `damageGroups`, `byGroup`, `tier`.
 - `densityIsDefault` marks 1.0 as "the engine default, not a measurement" (code comment, `commodities.rs` line 130). Of the 207 resources, 165 have it, including every refined metal (`Gold` is 1.0 and `Ore_Gold` 19.32).
 - `tier` comes from the profile record's name, not from a field.
@@ -144,9 +144,9 @@ Records the game already ships, and what more could be derived from them:
   - `ResourceType.defaultCargoContainers`: the carryable box entity per box size. Example for `ResourceType.Gold`: `oneSCU` → `entities/scitem/carryables/tractorbeamonly/carryable_tbo_fl_1scu_commodity_metal_gold.json`, and `one_eighthSCU` → `carryable_2h_fl_eighthscu_commodity_metal_gold.json`. 194 of 207 resources name boxes for 1-32 SCU, and 26 also name a 1/8 SCU box. Today `cargo[]` covers only `entities/commodities` (131 resources), so the boxes players actually move are missing. `validateDefaultCargoBox` (true on 200, false on 7) comes with it.
   - `ResourceType.rttThumbnailEntityClass`: the thumbnail entity, set on 49 resources (e.g. `thumbnailentity_resource_rock_gold.json`). `defaultThumbnailPath` is an asset path, which the house rule against assets probably excludes.
   - `ResourceContainer` on cargo items: `immutable`, `generateRandomQuality` and the composition `weight` (`gold_ore`: `immutable: true`, `generateRandomQuality: false`, `weight: 1.0`). What `generateRandomQuality` changes is not established.
-  - `CommodityDamageConfiguration.defaultExplosionParams`: `damage.damageMacro` (`damagemacro.highexplosivedamage.json`), `minPhysRadius` 2.5, `maxPhysRadius` 5.0, `friendlyFire` `Team`, and `volatilityParticleStrengthFactor` 1.0. The macro names the damage type, which `game-fire` could join.
+  - `CommodityDamageConfiguration.defaultExplosionParams`: `damage.damageMacro` (`damagemacro.highexplosivedamage.json`), `minPhysRadius` 2.5, `maxPhysRadius` 5.0, `friendlyFire` `Team`, and `volatilityParticleStrengthFactor` 1.0. The macro names the damage type, which [game-fire](game-fire.md) could join.
 - **Joins with other datasets:**
-  - Built (resource chain, see Source): `usedByBlueprints` (26 resources), `inManifests` (29, every distinct `game-cargo` manifest resource), `qualityOverrideBelts` (which belts roll the override curve), `minedAt` and `refinedBy`. The cargo dataset still holds names only, so `displayName` and `volatile` per manifest row are not joined there.
+  - Built (resource chain, see Source): `usedByBlueprints` (26 resources), `inManifests` (29, every distinct [game-cargo](game-cargo.md) manifest resource), `qualityOverrideBelts` (which belts roll the override curve), `minedAt` and `refinedBy`. The cargo dataset still holds names only, so `displayName` and `volatile` per manifest row are not joined there.
   - The per-rock `qualityScale` effect stays out: [dump-enhancements](../plans/specs/dump-enhancements.md) item 6 deferred it because the files don't say how it applies.
   - `items[].capacityScu` × `densityGramsPerCc` would give a mass per item. **Estimate:** that SCU maps to a fixed volume is an assumption the records don't state.
 - **Parse gaps:**

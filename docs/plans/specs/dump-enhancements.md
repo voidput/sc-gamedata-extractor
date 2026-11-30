@@ -33,12 +33,12 @@ of this plan: a read-only gap analysis of both repos on 2026-11-23 (sc-gamedata 
   file. `description` text in `data/`: missions 917 KB, ships 411 KB, starmap 176 KB,
   commodities 63 KB, manufacturers 26 KB, refining 2 KB. That is about 1.6 MB per build, and it
   is already in published tags.
-- **No localisation keys in any dataset.** `game-item-tags` replaces a placeholder name with
+- **No localisation keys in any dataset.** [game-item-tags](../../datasets/game-item-tags.md) replaces a placeholder name with
   `record.shortName` plus `isTemplate` (`src/domains/item-tags.ts` 111-120). All 12,896 items
   have a non-empty name, so consumers cannot see which names are missing.
 - **`src/query/` has only obtain, where, shops and fuzzy.** The mined, quality, commodities and
   sells queries exist only in Rust.
-- **`game-item-sources` areas have no place.** There are 167 areas, 2,989 configs and 6,879
+- **[game-item-sources](../../datasets/game-item-sources.md) areas have no place.** There are 167 areas, 2,989 configs and 6,879
   slots; the app's place table is `AREA_PLACES` in `crates/starorg-mcp/src/hints.rs` 73-106.
 - **`oreSpawns[].system` says `"Aaronhalo"`** for the Aaron Halo belt; the app patches it in
   `system_name`.
@@ -53,7 +53,7 @@ of this plan: a read-only gap analysis of both repos on 2026-11-23 (sc-gamedata 
    vendored ship preview (`src/vendor/sc-gamedata/fuzzy.ts` line 249, from this repo's
    `src/query/fuzzy.ts`). It is guarded by `typeof`, so the preview just loses its text. The
    `description` read in SCMCP `src/index.ts` is UEX marketplace data, not the dump.
-3. **Patch notes summarise `game-item-obtain`.** Counts plus the top movers by odds change; it
+3. **Patch notes summarise [game-item-obtain](../../datasets/game-item-obtain.md).** Counts plus the top movers by odds change; it
    is never skipped.
 
 ## Progress (2026-11-23)
@@ -68,7 +68,7 @@ item-tags and search-index differ only by stale 2026-11-01 records left in sc-ga
 
 - The Rust parity for items 1, 2, 7, 6 and 10 is still uncommitted on `feat/dump-loc-keys`, now fast-forwarded to `dev` (18 files, compiles, starorg-gamedata tests pass). `dev` itself has no `nameKey` / `nameStatus` yet.
 - Item 4a: the app's `area_place_name` fix for contested zones is done on codex `dev` (`crates/starorg-mcp/src/hints.rs`, with a test).
-- `game-fire` will not be ported into the codex (`crates/starorg-gamedata`); decided by the user on 2026-11-27. The Rust parity rule in this spec does not expect a codex side for `game-fire`, nor for `game-ordnance` and `game-atmosphere` unless decided otherwise. The consumer matrix shows no codex reader for them.
+- [game-fire](../../datasets/game-fire.md) will not be ported into the codex (`crates/starorg-gamedata`); decided by the user on 2026-11-27. The Rust parity rule in this spec does not expect a codex side for `game-fire`, nor for [game-ordnance](../../datasets/game-ordnance.md) and [game-atmosphere](../../datasets/game-atmosphere.md) unless decided otherwise. The consumer matrix shows no codex reader for them.
 
 **Open:** the app's Diff (`starorg-core/src/dev/diff.rs`) has no redaction alignment, for
 strings or for prose, so a published build diffed against a local one shows removed text as
@@ -168,14 +168,14 @@ Built Rust-only (the TS parse is being retired on `feat/rust-switchover`), measu
     - All 4,003 hinted items match: rows and `lootTotal` exactly where every area is kept, and
       as a prefix otherwise. This holds with the contested-zone places left out, as the app
       has none (see 4a); with them, 236 items differ from the hints in a place label only.
-    - Review checks: every `spawns[]` row is found in `game-item-sources` (slot share, fill
+    - Review checks: every `spawns[]` row is found in [game-item-sources](../../datasets/game-item-sources.md) (slot share, fill
       chance, chance, max results, tags); `scoreEstimate` recomputes from the row for all
       44,677 rows; 66 random items match the TypeScript `obtain` (all kept rows, other tables,
       awards, blueprints, eligibility); two parses give the same bytes.
     - 30 items more than the app have rows, because item 1 recovered their names, so they are
       no longer templates.
   - **Open:**
-    - Only classes in `game-item-tags` are listed, as in the `obtain` query. Dropped on LIVE:
+    - Only classes in [game-item-tags](../../datasets/game-item-tags.md) are listed, as in the `obtain` query. Dropped on LIVE:
       217 blueprint products (ship shields, radars, weapons), 27 Wikelo vehicle rewards and 1
       contract award (a ship), plus 2 inferred Wikelo rewards that name no item.
     - Rows point at `spawns[]` by position, so one new spawn point shifts the indexes after it
@@ -244,7 +244,7 @@ to 35,890), +2.7 KB on commodities.
 - **5, mining** (`domains/mining_spawns.rs`, `domains/bodies.rs`): a body with no
   `HarvestableProviderPreset` gets its ores from its planet file (`resourceDistributions` plus
   the `Libs/Planets/resources` library). PTU 5.0 adds `Nyx1` (`source: "planetFile"`, 19
-  entries); LIVE is unchanged. game-bodies gains `bodies[].resources[]` and `planetResources[]`.
+  entries); LIVE is unchanged. [game-bodies](../../datasets/game-bodies.md) gains `bodies[].resources[]` and `planetResources[]`.
 - **Accept rule for 5 still unmet on PTU:** the planet file places no Sadaryx, Aphorite or
   Dolivine on Nyx I; what places them is not found (backlog).
 - **starorg-codex:** Wikelo port matches our output byte for byte on both channels; its dump
@@ -261,7 +261,7 @@ to 35,890), +2.7 KB on commodities.
 | 10 | Wikelo reward resolved at parse time | S | under 10 KB |
 | 4a | Area place classification | S | +15 KB |
 | 5 | Mining: one ore key, totals per belt, hand spots | M | +150 to 250 KB |
-| 3 | `game-item-obtain`: loot odds per item | L | +2 to 3 MB |
+| 3 | [game-item-obtain](../../datasets/game-item-obtain.md): loot odds per item | L | +2 to 3 MB |
 | 8 | Generated-name fallback | M | +0.3 MB |
 | 9 | Mission and quest item links | M | +200 to 400 KB |
 | 4b | Area placement from object containers | L | +0.3 to 0.5 MB |
@@ -343,7 +343,7 @@ to 35,890), +2.7 KB on commodities.
 
 ### 5. Mining: one ore key, totals per belt, hand spots
 
-- **Add to `game-mining-spawns`:**
+- **Add to [game-mining-spawns](../../datasets/game-mining-spawns.md):**
   - `oreKey`, normalised, so `MinableElement_FPS_Sadaryx`, `quantainium_raw`, `Raw_X` and
     `ResourceType.X` become one key;
   - `resource`, the ResourceType name;

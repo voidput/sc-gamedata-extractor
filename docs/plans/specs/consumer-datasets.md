@@ -9,7 +9,7 @@ status: done
 
 > **Closed 2026-11-30.** Items 1, 2 and 4 built 2026-11-25; item 3 shipped as the
 > [game-ordnance](../../datasets/game-ordnance.md) dataset (2026-11-27); item 5 needed no
-> change. What is left is on the consumer side (MCsim `build_ordnance.py` onto `game-ordnance`),
+> change. What is left is on the consumer side (MCsim `build_ordnance.py` onto [game-ordnance](../../datasets/game-ordnance.md)),
 > tracked in the [backlog](../next/backlog.md).
 
 Changes to the published datasets that the tool repos asked for while moving onto the dumps
@@ -28,7 +28,7 @@ Rules, as in [dump-enhancements](dump-enhancements.md):
 ## Contracts to keep (no change, never break)
 
 - **snares:** `game-starmap.json` keeps `_build`, because `build-data.mjs` reads `starmap._build`.
-- **Bindscape:** `game-keybinds` and `game-attributes` keep `label`, `labelKey`, `optionTrees`
+- **Bindscape:** [game-keybinds](../../datasets/game-keybinds.md) and [game-attributes](../../datasets/game-attributes.md) keep `label`, `labelKey`, `optionTrees`
   (`showInvert`, `showCurve`, `invert`, `exponent`, `parent`), `optionGroup`, `platform`,
   `confirmation` and `version` unredacted. Never add them to `PROSE_FIELDS` or to the Rust
   redaction list.
@@ -46,7 +46,7 @@ Rules, as in [dump-enhancements](dump-enhancements.md):
   - `game-keybinds` keeps `defaults` per device kind, and keeps `label` even when descriptions
     are redacted. `game-keybinds` is published in every build's tag; that needs
     `feat/keybinds-domain` merged.
-  - `game-ships`, `game-salvage` and `game-keybinds` stay at `data/<name>.json`.
+  - [game-ships](../../datasets/game-ships.md), [game-salvage](../../datasets/game-salvage.md) and `game-keybinds` stay at `data/<name>.json`.
   - `game-ships.vehicles[].capabilities` keeps the key names `cargo_scu` and `cargoKnown` as
     they are; tell sc-telemetry before renaming. Verified 2026-11-25 on `feat/rust-fire-caps`:
     the table built from the upstream capabilities equals the one sc-telemetry derives itself,
@@ -77,7 +77,7 @@ For Missile, Bomb and SpaceMine items, add
 
 Bombs are not in `game-weapons.missiles`, so today `bomb_s03_fski_thunderball`, `bomb_s05_fski`
 and `bomb_s10_fski_colossus` bake with a hit total of 0. The raw values were 27000, 46702 and
-568297. With `hitExplosion`, MCsim no longer needs `game-weapons` for explosives.
+568297. With `hitExplosion`, MCsim no longer needs [game-weapons](../../datasets/game-weapons.md) for explosives.
 
 **Built (Rust, branch `feat/rust-fire-caps`).** `hitExplosion` is read from
 `SCItemMissileParams`, `SCItemBombParams` or `SCItemSpaceMineParams` (by item type),
@@ -122,7 +122,7 @@ lands. These are the raw fields it reads today:
   - Take the first `SWeaponActionFire{Single,Burst}Params` with a `fireRate`, wherever it
     appears in the record: `_Type_`, `fireRate`, `cooldownTime`, `shotCount`,
     `launchParams.spreadParams.{min,max}`.
-  - Per launcher, `ammo`, `count` and `capacity` already come from game-ships
+  - Per launcher, `ammo`, `count` and `capacity` already come from [game-ships](../../datasets/game-ships.md)
     `loadout.countermeasures`.
 - **Missile controllers**
   - Source: `entities/scitem/ships/controller/controller_missile*.json`.
@@ -150,7 +150,7 @@ derivation. Its keys are those of `derive_caps`:
 | Key | Rule |
 |---|---|
 | `mining` | any `WeaponMining`, or the role contains "Mining" |
-| `salvage` | the role contains "Salvage", or `game-salvage` lists the class |
+| `salvage` | the role contains "Salvage", or [game-salvage](../../datasets/game-salvage.md) lists the class |
 | `refuel` | the role contains "Refuel" |
 | `tractor` | `TractorBeam` |
 | `guns` | `WeaponGun` or turrets |
@@ -201,7 +201,7 @@ Size: `game-ships.json` 6311719 → 6687862 bytes (+6%), 230141 → 235814 gzip 
 ## 5. Telemetry action names ↔ `game-keybinds` (sc-telemetry): no change needed
 
 Checked 2026-11-25. All 112 `ListTriggerableActions` names (from the cached
-`sc-telemetry/.tmp/triggerable-actions.json`) match action `name`s in `game-keybinds`
+`sc-telemetry/.tmp/triggerable-actions.json`) match action `name`s in [game-keybinds](../../datasets/game-keybinds.md)
 (feat-branch data, 4.10.193.11644, 1025 actions). The suspect names were checked too:
 `_on`/`_off`/`_set_*` and `v_enter_remote_turret_N` are all real actions, so no alias field is
 needed.

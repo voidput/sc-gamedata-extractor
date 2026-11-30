@@ -22,7 +22,7 @@ and the starorg-codex app run the same code and parity checks stop being needed.
   (no StarBreaker CLI, no `extracted-data/`). It matches the TS golden on 23 of 28 datasets;
   ships, fps-weapons, item-tags and search-index differ only by stale 2026-11-01 records the
   TS parse still picks up from `extracted-data/`. There are 302 tests and clippy is clean.
-- 2026-11-24: `game-fire` (persim handoff, `src/domains/fire.ts`) was ported as
+- 2026-11-24: [game-fire](../../datasets/game-fire.md) (persim handoff, `src/domains/fire.ts`) was ported as
   `domains/fire.rs` in both crates, and `roomsystem/firehazard` was added to
   `GOLDEN_EXTRACTION_FILTERS`.
   - The TS now carries `nameKey`/`descriptionKey`/`nameStatus` (item 1).
@@ -31,7 +31,7 @@ and the starorg-codex app run the same code and parity checks stop being needed.
   vs `sc-gamedata all`): 29 of 29 `game-*.json` byte-identical apart from `_extracted`.
   `socpak.rs` gained `system_level_placements` (TS `systemLevelPlacements`, commit
   `350e7053b`), which places Nyx's bodies held by plain ring-segment containers (Levski and 21
-  other paths in `game-starmap`). starorg-codex's `starorg-gamedata` copy still needs it.
+  other paths in [game-starmap](../../datasets/game-starmap.md)). starorg-codex's `starorg-gamedata` copy still needs it.
 - 2026-11-25 (step 4, uncommitted): the Makefile drives `./target/release/sc-gamedata`
   (`make build` = `cargo build --release`) for every target the TS CLI ran. `make publish` /
   `republish` run `sc-gamedata publish --gh-script .tmp/gh-release-<CHANNEL>.sh`, then `sh` it

@@ -10,7 +10,7 @@ The game's default option values (graphics, audio, camera, flight, HUD, input), 
 
 ## Source
 
-- Not a DataCore record. The archive file `Data/Libs/Config/Profiles/default/attributes.xml` (binary CryXmlB), declared under `Domain::files` (`crates/sc-gamedata/src/domains/attributes.rs:194`, glob `**/Libs/Config/Profiles/default/attributes.xml`). It is read like `game-keybinds` (`read_profile_file` from `domains/keybinds.rs`).
+- Not a DataCore record. The archive file `Data/Libs/Config/Profiles/default/attributes.xml` (binary CryXmlB), declared under `Domain::files` (`crates/sc-gamedata/src/domains/attributes.rs:194`, glob `**/Libs/Config/Profiles/default/attributes.xml`). It is read like [game-keybinds](game-keybinds.md) (`read_profile_file` from `domains/keybinds.rs`).
 - String table, only to look up `pause_Options<Name>` then `pause_<Name>` (case-insensitive, `,P` tolerated) (`attribute_label`, attributes.rs:98; `index_table`, attributes.rs:79).
 - Code: `parse_attributes` (attributes.rs:111), `Domain::parse` (attributes.rs:202).
 - Derives from no other dataset.

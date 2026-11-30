@@ -34,7 +34,7 @@ Item counts by `AttachDef.Type` among records that carry `ItemResourceComponentP
 
 | Field | Type | LIVE value | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `networkResources[]` | 10 × `ItemResourceCompositionMap` | see next table | One entry per network resource, addressed by position | game-fire `network.resources[]` |
+| `networkResources[]` | 10 × `ItemResourceCompositionMap` | see next table | One entry per network resource, addressed by position | [game-fire](../datasets/game-fire.md) `network.resources[]` |
 | `resourcePairs[]` | 7 × `ItemRoomResourcePair` | Ammonia, Argon, Helium, CarbonDioxide, Oxygen, Nitrogen, Methane | Maps a `ResourceType` gas to a `roomsystem/gasparams` record, so a gas held by an item can become room gas | No |
 | `itemResourceTypeData[]` | 4 × `ItemResourceTypeData` | All, Vent, Relay, Light | UI filter categories (`resourceTypeName` is a localisation key) | No |
 | `maxPowerToCoolantRatio` | float | 2.5 | Meaning not established. Inference from the name and from every coolant consumer carrying a zero amount with a dynamic override: an upper bound on power served per unit of coolant, or the reverse | game-fire `network.maxPowerToCoolantRatio` |
@@ -76,7 +76,7 @@ Power is the only resource with `isShared` false. Coolant is the only resource t
 | `filterParams` | `RelayFilterParams`? | null ×4,484 | Which of the ten resources a relay passes | No |
 | `isConnectedToRoom` | bool | true ×2 (`Room_RN`, `Room_RN_Cockpit`, both `LifeSupportVent`) | Item exchanges with its room | No |
 | `wirelessConnection` | bool | false ×4,487 | Constant | No |
-| `states[]` | `ItemResourceState` | 0–4 per item | See below | game-ship-components `states[]` (all states); `power`, `em`, `ir` and outputs from `Online` |
+| `states[]` | `ItemResourceState` | 0–4 per item | See below | [game-ship-components](../datasets/game-ship-components.md) `states[]` (all states); `power`, `em`, `ir` and outputs from `Online` |
 | `controlParameters`, `controlBlocks` | list | empty ×4,487 | Unused | No |
 | `defaultPriority` | int | 50 ×3,748, 100 ×340, 52 ×220, 30 ×84, 10 ×62, others ≤16 | Priority when a resource is short. Fuel and quantum fuel tanks 100, coolers 30, quantum drives 10. Which end wins is not stated | Yes (game-ship-components `powerPriority`) |
 | `functionalityModifiers`, `powerPlantOverride` | — | null ×4,487 | Unused | No |
@@ -154,7 +154,7 @@ Example, trimmed from `entities/scitem/ships/shieldgenerator/shld_godi_s01_allst
 
 | Field | Type | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `enable` | bool | true ×3,226 of 20,455 | The item has a simulated temperature | game-fire `temperature.enabled` |
+| `enable` | bool | true ×3,226 of 20,455 | The item has a simulated temperature | [game-fire](../datasets/game-fire.md) `temperature.enabled` |
 | `initialTemperature` | float | −1.0 ×20,455 | Constant; a sentinel | No |
 | `coolingEqualizationParams` | one of two structs | `CoolingEqualizationMultiplier {coolingEqualizationMultiplier 1.0}` ×20,046; `CoolingEqualizationRateAtTemperatureDifference {coolingEqualizationRate 3.75, temperatureDifference 400.0}` ×409 | How fast the item moves toward its surroundings. Both forms hold one value set across every record | game-fire `temperature.coolingEqualizationRate`, `.temperatureDifference` (rate form only); `items[].cooling {form, multiplier}` (both forms) |
 | `signatureParams` | `EntityTemperatureSignature` | `enable` true ×328; `minimumTemperatureForIR` 250–333; `temperatureToIR` 0–13 | IR signature from temperature | No |
@@ -242,7 +242,7 @@ Example, trimmed from `entities/scitem/ships/quantumdrive/qdrv_arcc_s01_burst_sc
 | Field | Type | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|---|
 | `itemLocId` | loc | `@item_TypeShield` ×73, `@item_TypeLifeSupportGenerator` ×1, placeholder ×364 | Item name in the warning | No |
-| `minWindowLength` / `maxWindowLength` | float | 15 / 120 ×365; 45 / 600 ×73 (shields) | Bounds of the time window in which one misfire roll happens (inference; seconds by magnitude) | Yes (`durability.misfireWindow`, game-fire `misfire.window`) |
+| `minWindowLength` / `maxWindowLength` | float | 15 / 120 ×365; 45 / 600 ×73 (shields) | Bounds of the time window in which one misfire roll happens (inference; seconds by magnitude) | Yes (`durability.misfireWindow`, [game-fire](../datasets/game-fire.md) `misfire.window`) |
 | `triggerConditions[]` | 0–2 of three structs | below | What makes the item eligible | game-fire `misfireParams.conditions[]` (all entries, on 418 items); `misfire` reads the first entry's four numbers, only on items with a fire misfire |
 | `misfireLevels[]` | 0–4 × `SMisfireLevelParams` | below | Per severity level, the weighted effects to pick from | game-fire `misfire.fireByLevel`; `misfireParams.levelCount`, `levels` |
 | `misfires[]` | 0–5 effects | below | The effect objects the levels and conditions point at | game-fire `misfireParams.effects[]`; `misfire` detects `SFireMisfireEffect` only |
@@ -325,7 +325,7 @@ Two profiles cover the flight components. Power plants (88), coolers (83), radar
 
 Game modes carry `SStandardParams.enableDegradationThroughUsage` false ×24 and `enableDegradationArmorMitigationLoss` false ×24 on both builds. With the effect curves empty, the records show wear as a number that accumulates and feeds the misfire condition (`degradation` 1.0) and the UI (`wearRanges` 0.6 / 0.8 / 1.0), with no authored effect on output.
 
-`SDistortionParams` (1,287): `Maximum` 10–500,000, `DecayRate` (equal to `Maximum` / 15 on the components checked), `DecayDelay` 0–6, `WarningRatio` 0.75 ×1,287, `RecoveryRatio` 0 ×1,188 / 0.7 ×98, `PowerRatioAtMaxDistortion` 0.0 ×1,287, `PowerChangeOnlyAtMaxDistortion` true ×161 (all 89 power plants) and false on the rest. game-ship-components reads this component (`distortionMax`, `distortion`). The misfire `distortion` 0.6 is a ratio of this pool by the same reasoning as heat (inference).
+`SDistortionParams` (1,287): `Maximum` 10–500,000, `DecayRate` (equal to `Maximum` / 15 on the components checked), `DecayDelay` 0–6, `WarningRatio` 0.75 ×1,287, `RecoveryRatio` 0 ×1,188 / 0.7 ×98, `PowerRatioAtMaxDistortion` 0.0 ×1,287, `PowerChangeOnlyAtMaxDistortion` true ×161 (all 89 power plants) and false on the rest. [game-ship-components](../datasets/game-ship-components.md) reads this component (`distortionMax`, `distortion`). The misfire `distortion` 0.6 is a ratio of this pool by the same reasoning as heat (inference).
 
 ## Game-mode switches (`ResourceNetworkParams`)
 
@@ -338,7 +338,7 @@ Game modes carry `SStandardParams.enableDegradationThroughUsage` false ×24 and 
 | `enableSalvageItemRepair` | true ×24 | Constant |
 | `shipDestructionHealthThreshold` | 0.5 ×24 (PTU 1.22 ×23) | Outside this note; see damage-health |
 
-No dataset reads the network and misfire switches; game-ships `rules.gameModes` carries `shipDestructionHealthThreshold`. Every playable mode (`sc_default`, all `ea_*`) has the same values, so a simulator can treat misfires and critical misfires as always on.
+No dataset reads the network and misfire switches; [game-ships](../datasets/game-ships.md) `rules.gameModes` carries `shipDestructionHealthThreshold`. Every playable mode (`sc_default`, all `ea_*`) has the same values, so a simulator can treat misfires and critical misfires as always on.
 
 ## How the pieces chain
 
@@ -373,11 +373,11 @@ Thrusters differ from components on every step. They draw no Power; their state 
 
 ## Dataset gaps
 
-1. `temperature.itemResourceParams.stateHeatGenerationValues[].{state → name, resource, baselineTemperatureChange}` → game-fire `temperature.heatGenByState[] {state, resource, value}`. Copy. MCsim needs the resource to tell thrust-driven heat (Fuel) from power-driven heat; the current `heatGen` maximum hides it. **Built**: `game-fire` `items[].heatGenByState[]` on every listed item with entries, either cooling form (337 items, including the 12 multiplier-form jump drives), beside `temperature` rather than in it so that `temperature` keeps its rate-form meaning; and `thrusterDefaults.sets[].heatGenByState[]`.
+1. `temperature.itemResourceParams.stateHeatGenerationValues[].{state → name, resource, baselineTemperatureChange}` → [game-fire](../datasets/game-fire.md) `temperature.heatGenByState[] {state, resource, value}`. Copy. MCsim needs the resource to tell thrust-driven heat (Fuel) from power-driven heat; the current `heatGen` maximum hides it. **Built**: `game-fire` `items[].heatGenByState[]` on every listed item with entries, either cooling form (337 items, including the 12 multiplier-form jump drives), beside `temperature` rather than in it so that `temperature` keeps its rate-form meaning; and `thrusterDefaults.sets[].heatGenByState[]`.
 2. `EntityComponentMisfireParams.triggerConditions[]` in full, with the struct type, plus `misfireLevels[]` length and `misfires[]` types → game-fire `misfire.conditions[]`, `misfire.levelCount`, `misfire.effects[]`, emitted for every item with the component (438), not only the 215 with a fire effect. Copy. MCsim can then show that coolers, life support, jump drives and batteries have no misfire effect and that shields use 0.8 for heat. **Built**: `game-fire` `items[].misfireParams` (`conditions[]`, `levelCount`, `levels[][]`, `effects[]`, `window`) on the 418 listed items whose component has a condition, level or effect; `misfire` is unchanged. The other 20 records with the component (15 relays, a fuse, `ARGO_ATLS_Battery`, 3 gravity generators) hold an empty shell and get none.
 3. `SHostExplosionEffect.{explosionChance, explosionCountdown, healthCancelRatio}` and the three state names → game-fire `criticalExplosion {chance, countdown, healthCancelRatio}` on power plants. Copy. This is the power-plant failure chain and is in no dataset. **Built**: `game-fire` `items[].criticalExplosion`. In game this is the host ship exploding, not a fire (see [fire](fire.md)).
 4. `temperature.coolingEqualizationParams._Type_` and `coolingEqualizationMultiplier` → game-fire `temperature.coolingForm` (`rateAtDifference` or `multiplier`). Copy. It tells MCsim which items have no numeric cooling law, so it does not apply the 3.75 / 400 pair to thrusters. **Built**: `game-fire` `items[].cooling {form, multiplier}` on every listed item with a temperature block (LIVE 409 `rateAtDifference`, 117 `multiplier`; PTU 409 and 130), outside `temperature`, which MCsim reads unguarded and which exists only for the rate form; and `thrusterDefaults.sets[].coolingForm` with `coolingEqualizationMultiplier`.
-5. Thruster temperature rows (overheat 525 / 370 / 350, heat generation Fuel 1.0, `fireHazard.enable` false) → one game-fire `thrusterDefaults` object, since all 1,486 are equal, or a `thermal` block on game-ship-components `thrusters`. Copy. **Built**: `game-fire` `thrusterDefaults` (`thrusters`, `sets[]` with counts). Sets are grouped on the whole raw temperature block, not only the published fields. The 1,485 records with `SCItemThrusterParams` hold one set on each channel; LIVE and PTU differ only in `useParentRoomOccupant`.
+5. Thruster temperature rows (overheat 525 / 370 / 350, heat generation Fuel 1.0, `fireHazard.enable` false) → one game-fire `thrusterDefaults` object, since all 1,486 are equal, or a `thermal` block on [game-ship-components](../datasets/game-ship-components.md) `thrusters`. Copy. **Built**: `game-fire` `thrusterDefaults` (`thrusters`, `sets[]` with counts). Sets are grouped on the whole raw temperature block, not only the published fields. The 1,485 records with `SCItemThrusterParams` hold one set on each channel; LIVE and PTU differ only in `useParentRoomOccupant`.
 6. `ItemResourceState.powerRanges` and `minimumConsumptionFraction` → game-ship-components `powerBands [{start, modifier}]` and `powerMin`. Copy. Serves MCsim and any loadout tool that models running a shield or cooler on partial power. **Built**: `game-ship-components` `powerBands[] {band, start, modifier, registered}` (all three bands, `registerRange` kept as `registered`, so the unregistered bands with a non-neutral modifier are not lost) and `powerMin`.
 7. All states, not only `Online` → game-ship-components `states[] {name, consumption, generation}`. Copy. The quantum drive `Travelling` state and external tank `Open` / `Pumping` rates are dropped today (already noted in the dataset doc). **Built**: `game-ship-components` `states[]`.
 8. `defaultPriority` → game-ship-components `powerPriority`. Copy. **Built**: `game-ship-components` `powerPriority`.

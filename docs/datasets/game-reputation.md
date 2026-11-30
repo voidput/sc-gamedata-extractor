@@ -76,7 +76,7 @@ Records the game ships under `libs/foundry/records/reputation` (530 files) that 
 Values computable by combining datasets:
 
 - Reputation per mission and outcome: built in [game-missions](game-missions.md) (`repRewardsSets[]`, amounts resolved). Joined with the scope ladders, it would give contracts per rank-up. Consumer: starorg-codex.
-- Rank required per mission: built in game-missions (`requiresSets[].standing`, a `standings[].recordName`).
+- Rank required per mission: built in [game-missions](game-missions.md) (`requiresSets[].standing`, a `standings[].recordName`).
 - Wikelo rep per trade: built in [game-wikelo-trades](game-wikelo-trades.md) (`repRewards[]`, on 61 trades).
 
 Parse gaps:

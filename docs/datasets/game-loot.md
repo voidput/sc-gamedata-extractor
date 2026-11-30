@@ -6,14 +6,14 @@ updated: 2026-11-30
 
 # game-loot (game-loot.json)
 
-Loot tables and archetypes with their weights, in the game's own shape, compacted: a table lists weighted archetypes, and an archetype picks items **by tag** ("any common armour piece, not a helmet") rather than naming them, with secondary groups (rarity, manufacturer, faction) weighting the result. Two generations of the format coexist: the original `LootTable` / `LootArchetype` (`version: "v1"`) and the V3 records (`version: "v3"`), which add choice limits, stack sizes, spawn-with rules and pool filters. Expanding a tag into the items that carry it is left to the reader (it needs `game-item-tags`). On LIVE 4.10.201.48085: 220 tables (161 v1, 59 v3), 267 archetypes (233 v1, 34 v3), 25 secondary-choice records, 15 pool filters, 5 special events; 407,577 bytes minified. PTU 5.0.202.46035: 225 tables, 270 archetypes, 404,367 bytes.
+Loot tables and archetypes with their weights, in the game's own shape, compacted: a table lists weighted archetypes, and an archetype picks items **by tag** ("any common armour piece, not a helmet") rather than naming them, with secondary groups (rarity, manufacturer, faction) weighting the result. Two generations of the format coexist: the original `LootTable` / `LootArchetype` (`version: "v1"`) and the V3 records (`version: "v3"`), which add choice limits, stack sizes, spawn-with rules and pool filters. Expanding a tag into the items that carry it is left to the reader (it needs [game-item-tags](game-item-tags.md)). On LIVE 4.10.201.48085: 220 tables (161 v1, 59 v3), 267 archetypes (233 v1, 34 v3), 25 secondary-choice records, 15 pool filters, 5 special events; 407,577 bytes minified. PTU 5.0.202.46035: 225 tables, 270 archetypes, 404,367 bytes.
 
 ## Source
 
 - Filters at `crates/sc-gamedata/src/domains/loot.rs:96`: `**/lootgeneration/**`, `**/tagdatabase/**`. Raw record types under `lootgeneration/`: `LootTable` 161, `LootTableV3Record` 59, `LootArchetype` 233, `LootArchetypeV3Record` 34, `LootV3SecondaryChoicesMultiLayerRecord` 15, `LootV3SecondaryChoicesSingleLayerRecord` 10, `PoolFilterRecord` 15, `LootGenerationGlobalParams` 1.
 - `parse_loot_record` (loot.rs:44): V3 records are unwrapped one level (`lootTable`, `lootArchetype`); the body goes through `compact_value` (`crates/sc-gamedata/src/helpers_ships.rs:75`), which drops `_Type_`, `_RecordPath_`, `_RecordId_`, `_Pointer_`, nulls and empty strings / lists / objects, turns `Tag.<guid>` references into tag paths and other record references and `file://` paths into short names.
 - `tables` = types `LootTable` / `LootTableV3Record` (loot.rs:74); `archetypes` = `LootArchetype` / `LootArchetypeV3Record` (loot.rs:75); `secondaryChoices` and `filters` = every record under `lootgeneration/secondarychoices/` and `lootgeneration/filters/`; `specialEvents` = `LootGenerationGlobalParams.specialEventArchetypes` (loot.rs:140), compacted.
-- Domain at loot.rs:84, `parse` at loot.rs:100. No localization. Derives from no other dataset; read by `game-item-obtain` and `game-tag-index`.
+- Domain at loot.rs:84, `parse` at loot.rs:100. No localization. Derives from no other dataset; read by [game-item-obtain](game-item-obtain.md) and [game-tag-index](game-tag-index.md).
 
 ## Shape
 
@@ -97,7 +97,7 @@ Nothing. Not in `PROSE_FIELDS`.
 
 - **SCMCP:** `src/versions.ts:48` (collection `tables`); `src/itemfinder.ts:66`, `:143`; `vendor/sc-gamedata/obtain.ts:148`-`:152` (`primaryOrGroup`, `entries`, `secondaryOrGroups`, `excludedTags`), `:116`-`:124` (selectors, `additionalTags`), `:175` (`lootArchetypeRecord`), `:194` (`filters`), `:208`-`:241` (`archetypes`, `tables`, `filters`, `secondaryChoices`).
 - **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:217` needs `tables`, `archetypes`, `secondaryChoices`, `filters`, `specialEvents`, `summary`, and the file must read as `query::obtain::LootData`; verified on 4.10.200.58746.
-- **In this crate:** `game-item-obtain` (`item_obtain.rs:593`) through `crates/sc-gamedata/src/query/obtain.rs`, and `game-tag-index` (`crates/sc-gamedata/src/tag_index.rs`).
+- **In this crate:** [game-item-obtain](game-item-obtain.md) (`item_obtain.rs:593`) through `crates/sc-gamedata/src/query/obtain.rs`, and [game-tag-index](game-tag-index.md) (`crates/sc-gamedata/src/tag_index.rs`).
 - Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md). [dump-reuse](../plans/specs/dump-reuse.md) E.5 lists loot as compatible as-is, so the compacted game shape and the six top-level keys stay.
 
 ## Derivable data
@@ -106,8 +106,8 @@ The domain keeps every field of the loot records, so nothing in them is unread (
 
 Values computable by joining:
 
-- **Who rolls each table.** 168 of 220 tables are named by a `game-item-sources` slot or a `game-npc-loadouts` actor (`byLootTable`); 52 by neither, among them `Weapons_AndRandomLoot`, the `*_CouncilScrip` actor tables and `LootTable_Container_Antiques_*`. A `usedBy` list per table (areas, actors, entities) would show which tables are live and which are templates.
-- **Expanded pools:** per archetype entry, the `game-item-tags` items its selector matches (and the count), which every obtain reader recomputes today. Item counts are exact; odds per item are not (see `game-item-obtain` `_assumptions`).
+- **Who rolls each table.** 168 of 220 tables are named by a [game-item-sources](game-item-sources.md) slot or a [game-npc-loadouts](game-npc-loadouts.md) actor (`byLootTable`); 52 by neither, among them `Weapons_AndRandomLoot`, the `*_CouncilScrip` actor tables and `LootTable_Container_Antiques_*`. A `usedBy` list per table (areas, actors, entities) would show which tables are live and which are templates.
+- **Expanded pools:** per archetype entry, the [game-item-tags](game-item-tags.md) items its selector matches (and the count), which every obtain reader recomputes today. Item counts are exact; odds per item are not (see [game-item-obtain](game-item-obtain.md) `_assumptions`).
 - **Table → archetype → table reverse links** for V3 `lootArchetypeRecord` references and multi-layer `layers[]`.
 
 Loot configs the records carry outside this dataset's filters:

@@ -55,7 +55,7 @@ Every damageable entity has exactly one. Of the 7,796 LIVE pools, 4,055 are ship
 
 | Field | Type | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `Health` | float | 0 – 123,456,800; ship items 1 – 1,000,000 | Health pool. On vehicle entities it is a placeholder: 1.0 on 1,084 of 1,102, 1234 on 9, 10 on 4, 3 on 1, 123,456,800 on the four `anvl_liberator*` records | yes: game-ship-components `health`, game-fire `health`, game-ships `armor.health` |
+| `Health` | float | 0 – 123,456,800; ship items 1 – 1,000,000 | Health pool. On vehicle entities it is a placeholder: 1.0 on 1,084 of 1,102, 1234 on 9, 10 on 4, 3 on 1, 123,456,800 on the four `anvl_liberator*` records | yes: [game-ship-components](../datasets/game-ship-components.md) `health`, [game-fire](../datasets/game-fire.md) `health`, [game-ships](../datasets/game-ships.md) `armor.health` |
 | `DamageCap` | float | 0 on 7,795; 500 on `rsi_polaris_kaboos_exterior.json` | Pool-level cap. Inference from the name: most damage one hit can remove. One mission prop uses it | game-ship-components `durability.damageCap`, when non-zero |
 | `DamageResistances` | struct | `DamageResistance` on 7,794; `DamageResistanceReference` with a null `damageResistanceRecord` on 2 (`entities/destruction/explodableobject.json`, `explodable_crate_radiation.json`) | Per-type entries, see below | multipliers only |
 | `DamageResistances.IgnoreMeleeDamage` | bool | true on 423 | Stated by name | no |
@@ -88,7 +88,7 @@ Every damageable entity has exactly one. Of the 7,796 LIVE pools, 4,055 are ship
 
 | Field | LIVE values (46,836 entries) | Meaning | In a dataset? |
 |---|---|---|---|
-| `Multiplier` | 0 – 2,500; 0 on 9,211 | Share of incoming damage of that type that is applied. 0 is immunity, above 1 is a weakness. The reading as a multiplier on damage is from the name; game-armor documents the same reading | yes, on ship items and vehicles |
+| `Multiplier` | 0 – 2,500; 0 on 9,211 | Share of incoming damage of that type that is applied. 0 is immunity, above 1 is a weakness. The reading as a multiplier on damage is from the name; [game-armor](../datasets/game-armor.md) documents the same reading | yes, on ship items and vehicles |
 | `Threshold` | 0 on 46,812; 1.0 on 24 | See below | game-ship-components `durability.thresholds`, when non-zero; game-armor keeps it for personal armour when set |
 | `DamageCap` | 0 on 46,830; 45 on 5 and 10 on 1 | See below | game-ship-components `durability.damageCaps`, when non-zero; game-armor, when set |
 | `DamageCapLimit` | 0 on all 46,836 | Constant zero in both channels. Unused | game-ship-components `durability.damageCapLimits`, when non-zero (never) |
@@ -156,7 +156,7 @@ The thresholds that turn a health ratio into a state are in a separate component
 | `armorPenetrationResistance.penetrationAbsorptionForType` | `DamageInfo` | 1 / 1 / 0 / 1 / 1 / 1 on all 225 | Constant. Distortion alone is 0: inference, armour takes nothing away from distortion that penetrates | yes: `detail.penetrationAbsorption` |
 | `signalInfrared`, `signalElectromagnetic`, `signalCrossSection` | float | 0.12 – 1.5, 0.3 – 3.0, 0.55 – 1.5 | Multipliers on the ship's signatures | yes: `stats`, `armor.signals` |
 | own `SHealthComponentParams.Health` | float | 0 (`armr_template`), then 360 – 220,320; median 3,900 | The armour's own pool | yes: `armor.health` |
-| own `DamageResistances` | | physical 0.68 – 1.0, energy 0.96 – 1.43 | Multipliers on damage taken by the armour pool itself (inference: a second set, distinct from `damageMultiplier`) | components `durability.resistances`; game-ships `armor.poolResistances` |
+| own `DamageResistances` | | physical 0.68 – 1.0, energy 0.96 – 1.43 | Multipliers on damage taken by the armour pool itself (inference: a second set, distinct from `damageMultiplier`) | components `durability.resistances`; [game-ships](../datasets/game-ships.md) `armor.poolResistances` |
 
 The armour item therefore carries two per-type multiplier sets. On `ARMR_AEGS_Gladius`: `damageMultiplier` 0.75 physical / 0.6 energy, and health-pool resistances 0.81 physical / 1.21 energy. The repo's `deflect` command uses only the first.
 
@@ -175,7 +175,7 @@ Example, `entities/scitem/ships/armor/armr_aegs_gladius.json` (LIVE):
 
 ## Hull and vehicle-level settings
 
-Hull part health is not in DataCore (it is in a dataset since 2026-11-30: game-ships `hull.health`, `hull.vitalHealthMin` and `hullDefinitions`, read from the vehicle XML). `VehicleComponentParams.vehicleDefinition` names the XML (`scripts/entities/vehicles/implementations/xml/aegs_gladius.xml`) that holds the part tree and its damage values. The vehicle entity's own `SHealthComponentParams.Health` is a placeholder (1.0), its `SerializedDamageMapPath` is empty, and only four `entities/scitem/ships/shippart/` records exist (ARGO MPUV pod, body and legs, health 240 – 2,500). What DataCore holds for the hull is this, all on `VehicleComponentParams`:
+Hull part health is not in DataCore (it is in a dataset since 2026-11-30: [game-ships](../datasets/game-ships.md) `hull.health`, `hull.vitalHealthMin` and `hullDefinitions`, read from the vehicle XML). `VehicleComponentParams.vehicleDefinition` names the XML (`scripts/entities/vehicles/implementations/xml/aegs_gladius.xml`) that holds the part tree and its damage values. The vehicle entity's own `SHealthComponentParams.Health` is a placeholder (1.0), its `SerializedDamageMapPath` is empty, and only four `entities/scitem/ships/shippart/` records exist (ARGO MPUV pod, body and legs, health 240 – 2,500). What DataCore holds for the hull is this, all on `VehicleComponentParams`:
 
 | Field | LIVE values (1,111) | Meaning | In a dataset? |
 |---|---|---|---|
@@ -203,7 +203,7 @@ All under `AmmoParams.projectileParams` (`BulletProjectileParams` on 239, `Tachy
 
 | Field | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|
-| `penetrationParams.basePenetrationDistance` | vehicle ammo 0 – 66.69 (zero on 14 of 173); FPS ammo 0 on 69 of 70 | Depth the round penetrates, in metres by the size of the values (inference). Largest: `klwe_massdriver_s10_ammo` 66.69, `behr_massdriver_s12_ammo` 51.48, S7 – S8 ballistic cannons 17.3 – 17.9 | yes: game-ammo `penetration` |
+| `penetrationParams.basePenetrationDistance` | vehicle ammo 0 – 66.69 (zero on 14 of 173); FPS ammo 0 on 69 of 70 | Depth the round penetrates, in metres by the size of the values (inference). Largest: `klwe_massdriver_s10_ammo` 66.69, `behr_massdriver_s12_ammo` 51.48, S7 – S8 ballistic cannons 17.3 – 17.9 | yes: [game-ammo](../datasets/game-ammo.md) `penetration` |
 | `penetrationParams.nearRadius`, `farRadius` | vehicle ammo: equal to each other on every record, and about 0.05 × the distance on 75 (0.04 – 0.08 on most others). FPS ammo: 0.5 / 5.0 on 69 | Radius of the penetration volume at its start and end (inference from names). Ship rounds describe a cylinder | yes: `penetrationRadius` |
 | `pierceabilityParams.maxPenetrationThickness` | vehicle ammo 0.5 on all 169; FPS 0.2 – 0.5, 5000 on 5 | Thickest surface the round passes through | yes: `pierce.maxThickness` |
 | `pierceabilityParams.damageFalloffLevel1..3` | vehicle ammo 0 on all; FPS non-zero on 14 – 25 | Damage lost per pierce level. FPS only in practice | yes: `pierce.level1..3` |
@@ -244,7 +244,7 @@ What moves a value between `Min` and `Max` is not established. `SCItemShieldEmit
 
 ### Emitter: `SCItemShieldEmitterParams`
 
-On the ship's `ShieldController` item, not on the generator. `FaceType` is `Bubble` on 108 and `Quadrant` on 38: the number of faces the pool is split across. `MaxReallocation` 1.0, `ReconfigurationCooldown` 2.5 and `MaxElectricalChargeDamageRate` 100 are constant. game-ships carries it as `vehicles[].shieldEmitter`, joined through the first `ShieldController` in the stock loadout.
+On the ship's `ShieldController` item, not on the generator. `FaceType` is `Bubble` on 108 and `Quadrant` on 38: the number of faces the pool is split across. `MaxReallocation` 1.0, `ReconfigurationCooldown` 2.5 and `MaxElectricalChargeDamageRate` 100 are constant. [game-ships](../datasets/game-ships.md) carries it as `vehicles[].shieldEmitter`, joined through the first `ShieldController` in the stock loadout.
 
 Hazards can skip shields: `HazardComponentParams.ignoreShields` is true on all 39 LIVE hazard volumes.
 
@@ -270,10 +270,10 @@ For main components `Maximum` is about 8.5 × `Health` (median, power plants, co
 
 | Field | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|
-| `damage` | `DamageInfo` on 652, `DamageParams` on 4 | Damage at full strength | game-fire (`deathExplosion`, `hitExplosion`), game-weapons missiles |
+| `damage` | `DamageInfo` on 652, `DamageParams` on 4 | Damage at full strength | [game-fire](../datasets/game-fire.md) (`deathExplosion`, `hitExplosion`), [game-weapons](../datasets/game-weapons.md) missiles |
 | `minRadius`, `maxRadius` | 0 – 250 | Full damage inside `minRadius`, none beyond `maxRadius` (inference from the pair; the falloff shape is not stated). Only `bomb_s10_fski_colossus` reaches 250 | game-fire |
 | `minPhysRadius`, `maxPhysRadius` | 0 – 250 | The same pair for the physical push | game-fire |
-| `pressure` | 0 – 273,280 | Impulse strength. 200 on power plants, 1,000 – 20,000 on fuel pods | game-fire; game-commodities reads the commodity one |
+| `pressure` | 0 – 273,280 | Impulse strength. 200 on power plants, 1,000 – 20,000 on fuel pods | game-fire; [game-commodities](../datasets/game-commodities.md) reads the commodity one |
 | `hitType` | `explosion` on 655, `hazard` on 1 (`carryable_tbo_fl_1scu_commodity_processedgoods_procyoncanister_time`) | Hit class | game-fire |
 | `friendlyFire` | `None` 634, `Self` 14, `Team` 8 | Who is exempt (inference). `Self` on ship and ground turrets and destructible tanks, `Team` on refuel nozzles and commodity configs | game-fire |
 | `holeSize` | 0 on 649; 100 on 6 destructible tanks; 1.0 on one ammo record | Hole cut in geometry | no |
@@ -357,11 +357,11 @@ Hull part health and the hull's own damage multipliers are in the vehicle XML, s
 
 Ranked by use to MCsim and to the `deflect` / `engage` commands.
 
-1. `VehicleComponentParams.componentPenetrationDamageMultiplier`, `fusePenetrationDamageMultiplier`, `criticalPartExplosionChance`, `typesToHitWithExplosions`, `vehicleArmourModifiers`, `aiEngineeringOptions` → game-ships `damageModel{}`. Copy. MCsim: these are the per-ship terms between a hull hit and component damage, and the list of item types an internal explosion can reach. Already listed as derivable in game-ships; nothing reads them. **Built**: game-ships `vehicles[].damageModel` (`componentPenetrationDamageMultiplier`, `fusePenetrationDamageMultiplier`, `criticalPartExplosionChance`, `typesToHitWithExplosions`, `armourModifiers`, `aiEngineeringOptions`).
-2. `SCItemShieldGeneratorParams.stunParams.minAlphaDamageRatio`, `maxAlphaDamageRatio`, `minStunTime` and `ReservePoolInitialHealthRatio` → game-ship-components shield `stats`. Copy. MCsim shield regen: only `maxStunTime` is published, which is half of the mapping. **Built**: game-ship-components `shields[].stats.minAlphaDamageRatio`, `maxAlphaDamageRatio`, `minStunTime`, `ReservePoolInitialHealthRatio`.
+1. `VehicleComponentParams.componentPenetrationDamageMultiplier`, `fusePenetrationDamageMultiplier`, `criticalPartExplosionChance`, `typesToHitWithExplosions`, `vehicleArmourModifiers`, `aiEngineeringOptions` → [game-ships](../datasets/game-ships.md) `damageModel{}`. Copy. MCsim: these are the per-ship terms between a hull hit and component damage, and the list of item types an internal explosion can reach. Already listed as derivable in game-ships; nothing reads them. **Built**: game-ships `vehicles[].damageModel` (`componentPenetrationDamageMultiplier`, `fusePenetrationDamageMultiplier`, `criticalPartExplosionChance`, `typesToHitWithExplosions`, `armourModifiers`, `aiEngineeringOptions`).
+2. `SCItemShieldGeneratorParams.stunParams.minAlphaDamageRatio`, `maxAlphaDamageRatio`, `minStunTime` and `ReservePoolInitialHealthRatio` → [game-ship-components](../datasets/game-ship-components.md) shield `stats`. Copy. MCsim shield regen: only `maxStunTime` is published, which is half of the mapping. **Built**: game-ship-components `shields[].stats.minAlphaDamageRatio`, `maxAlphaDamageRatio`, `minStunTime`, `ReservePoolInitialHealthRatio`.
 3. `SCItemShieldEmitterParams.FaceType` (and the three constants) from the ship's `ShieldController` → game-ships `loadout.shieldFaces` or `capabilities`. Join (vehicle default loadout → controller item). MCsim: whether the pool is one bubble or four quadrants changes time-to-drop by a factor of the face count. **Built**: game-ships `vehicles[].shieldEmitter` (`item`, `faceType`, `maxReallocation`, `reconfigurationCooldown`, `maxElectricalChargeDamageRate`), joined through the first `ShieldController` in the stock loadout; LIVE `Bubble` 777, `Quadrant` 286.
-4. `ExplosionParams.minPhysRadius`, `maxPhysRadius`, `pressure`, `friendlyFire`, `hitType` and the owner's `ExplosionDelayTime` → game-fire `deathExplosion` / `hitExplosion`. Copy. MCsim fire and chain-explosion timing; `ExplosionDelayTime` 587 s on the Mauler plant is not visible today. **Built**: `game-fire` explosion `minPhysRadius`, `maxPhysRadius`, `pressure`, `friendlyFire`, `hitType` on `deathExplosion` and `hitExplosion`, and `deathExplosion.delay` / `.randomDelay` from the owner.
-5. `projectileParams.detonationParams` (`explodeOnImpact`, `explodeOnExpire`, `safeDistance`, `explosionParams.damage`, radii) → game-ammo `explosion{}`, with `projectileParams.damage` kept as `damage`. Copy. Fixes the impact / explosion mix-up game-ammo documents, which feeds `deflect` and `engage` through game-weapons. **Built**: game-ammo `ammo[].explosion` (trigger flags, non-zero `armTime` / `safeDistance` / `destructDelay`, `damage`, `damageTotal`, radii, `pressure`); `damage` is left unchanged, so the impact / explosion mix-up itself is still open.
+4. `ExplosionParams.minPhysRadius`, `maxPhysRadius`, `pressure`, `friendlyFire`, `hitType` and the owner's `ExplosionDelayTime` → [game-fire](../datasets/game-fire.md) `deathExplosion` / `hitExplosion`. Copy. MCsim fire and chain-explosion timing; `ExplosionDelayTime` 587 s on the Mauler plant is not visible today. **Built**: `game-fire` explosion `minPhysRadius`, `maxPhysRadius`, `pressure`, `friendlyFire`, `hitType` on `deathExplosion` and `hitExplosion`, and `deathExplosion.delay` / `.randomDelay` from the owner.
+5. `projectileParams.detonationParams` (`explodeOnImpact`, `explodeOnExpire`, `safeDistance`, `explosionParams.damage`, radii) → [game-ammo](../datasets/game-ammo.md) `explosion{}`, with `projectileParams.damage` kept as `damage`. Copy. Fixes the impact / explosion mix-up game-ammo documents, which feeds `deflect` and `engage` through game-weapons. **Built**: game-ammo `ammo[].explosion` (trigger flags, non-zero `armTime` / `safeDistance` / `destructDelay`, `damage`, `damageTotal`, radii, `pressure`); `damage` is left unchanged, so the impact / explosion mix-up itself is still open.
 6. `SDistortionParams.PowerChangeOnlyAtMaxDistortion` → game-ship-components `distortion.powerOnlyAtMax`. Copy. MCsim: separates items that degrade as distortion builds from the 161 that work until the pool is full. **Built**: game-ship-components `distortion.powerOnlyAtMax`.
 7. `DamageResistances.*.Threshold`, entry `DamageCap`, pool `DamageCap` → game-ship-components `durability.thresholds`, emitted only when non-zero. Copy. Eight Javelin turrets today; keeps the dataset honest if CIG starts using them, at no cost. **Built**: game-ship-components `durability.thresholds`, `durability.damageCaps`, `durability.damageCapLimits`, `durability.damageCap`. Empty on both channels: the Javelin turrets are in no component category.
 8. Armour item `DamageResistances` multipliers → game-ships `armor.poolResistances`. Join (already in game-ship-components `durability.resistances`). `deflect` shows one multiplier set; the armour pool has a second. **Built**: game-ships `vehicles[].armor.poolResistances`.

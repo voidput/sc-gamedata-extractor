@@ -12,7 +12,7 @@ Every ship and ground-vehicle paint (livery) item, and the vehicle records it fi
 
 - DataCore, filters in `crates/sc-gamedata/src/domains/paints.rs:532`: `**/entities/spaceships/**`, `**/entities/groundvehicles/**`, `**/entities/scitem/ships/**`, `**/scitemmanufacturer/**`.
   - A **paint** is an `EntityClassDefinition` under `entities/scitem/ships/` with `AttachDef.Type` `Paints` (`is_paint`, paints.rs:447). On LIVE every one sits in `entities/scitem/ships/paints/`; the `paint_300_*` dash and seat trims there are `Misc` and not paints.
-  - A **vehicle** is what [game-ships](game-ships.md) calls one (`is_vehicle_path` plus `VehicleComponentParams`), named by its `parse_vehicle`, so `vehicles[].name` equals game-ships `name` for the same record. 1104 on LIVE, as in game-ships.
+  - A **vehicle** is what [game-ships](game-ships.md) calls one (`is_vehicle_path` plus `VehicleComponentParams`), named by its `parse_vehicle`, so `vehicles[].name` equals [game-ships](game-ships.md) `name` for the same record. 1104 on LIVE, as in game-ships.
 - Archive files, glob `**/Scripts/Entities/Vehicles/Implementations/Xml/**` (CryXmlB, 153 definitions plus 28 `Modifications/` patch files on LIVE). The paint port is defined in one of two places:
   - **Entity** (21 vehicles: 890 Jump, Gladiator, Paladin and their variants): `SItemPortContainerComponentParams.Ports[]` entries whose `Types[].Type` is `Paints`; `PortTags`, `RequiredPortTags`, `MinSize`, `MaxSize` (`entity_paint_ports`, paints.rs:120).
   - **Vehicle definition** (1039 vehicles): the XML named by `VehicleComponentParams.vehicleDefinition`, matched without regard to case. A `<Part>` whose `<ItemPort>` lists `<Type type="Paints"/>`, with `portTags`, `requiredTags`, `minSize`, `maxSize` (`xml_paint_ports`, paints.rs:209). The entity's `VehicleComponentParams.modification` picks a `<Modification>`: its `patchFile` replaces whole sections (`apply_patch`, paints.rs:169), and its `<Elem idRef name value>` entries set one attribute on the element with that `id` (`apply_elems`, paints.rs:184). A Part with `skipPart="1"` is left out. Idris, Ballista, Pisces, Starlifter, Cutlass, Mustang Omega and Apollo/Hermes variants change their paint port's tags this way.
@@ -93,7 +93,7 @@ What the rule rests on, from the records:
 
 - **(3)** is what separates hulls: `Paint_400i` paints carry `Paint_400i`, which the 400i port requires.
 - **(4)** narrows a family. Cutlass Black's port offers `Paint_Cutlass Paint_Cutlass_Black` and requires `Paint_Cutlass`, so a paint that requires `Paint_Cutlass_Black` fits the Black and not the Blue or Red. `Paint_Hornet_F7A_Mk2_Desert_Camo` requires `ANVL_Hornet_F7A_Mk2`, which no port offers but the F7A Mk II's own `AttachDef.Tags` does, so it fits the F7A Mk II and its PYAM Exec variants and no other Mk II. Without the vehicle tags in (4) it would fit nothing.
-- **Templates** are skipped as the other item domains do: a placeholder name (`item_identity` `is_template`, as game-armor drops them) or `template` in the record name (as game-consumables). 125 on LIVE.
+- **Templates** are skipped as the other item domains do: a placeholder name (`item_identity` `is_template`, as [game-armor](game-armor.md) drops them) or `template` in the record name (as [game-consumables](game-consumables.md)). 125 on LIVE.
 
 ## Redaction
 
