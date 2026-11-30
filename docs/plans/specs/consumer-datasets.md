@@ -1,11 +1,16 @@
 ---
 title: Dataset changes requested by the tool repos
 tags: [docs, plans, specs]
-updated: 2026-11-25
-status: active
+updated: 2026-11-30
+status: done
 ---
 
 # Dataset changes requested by the tool repos
+
+> **Closed 2026-11-30.** Items 1, 2 and 4 built 2026-11-25; item 3 shipped as the
+> [game-ordnance](../../datasets/game-ordnance.md) dataset (2026-11-27); item 5 needed no
+> change. What is left is on the consumer side (MCsim `build_ordnance.py` onto `game-ordnance`),
+> tracked in the [backlog](../next/backlog.md).
 
 Changes to the published datasets that the tool repos asked for while moving onto the dumps
 hub ([tool-data-sync](tool-data-sync.md)), collected 2026-11-25. They land after the Rust

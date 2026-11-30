@@ -1,11 +1,10 @@
 ---
 title: Now
 tags: [docs, plans, now]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # Now
 
-- [ ] Dump enhancements: items 1, 2, 7, 6, 10 — [[dump-enhancements]] ([spec](../specs/dump-enhancements.md))
-- [ ] Rust pipeline: diff/changes/notes, CLI, publish, switch-over — [[rust-pipeline]] ([spec](../specs/rust-pipeline.md))
-- [ ] Tool data sync: per-channel make + publish, post-exit release hook — [[tool-data-sync]] ([spec](../specs/tool-data-sync.md)) steps 1–2
+- [ ] Dump enhancements: item 5 open points (spot places from `areas[].place`, what places hand mineables on Nyx I) — [[dump-enhancements]] ([spec](../specs/dump-enhancements.md))
+- [ ] Rust pipeline: steps 5–6 (SCMCP on the Rust query, starorg-codex copy) — [[rust-pipeline]] ([spec](../specs/rust-pipeline.md))

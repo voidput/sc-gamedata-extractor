@@ -1,11 +1,15 @@
 ---
 title: Cross-dataset derivations
 tags: [docs, plans, specs]
-updated: 2026-11-25
-status: active
+updated: 2026-11-30
+status: done
 ---
 
 # Cross-dataset derivations
+
+> **Closed 2026-11-30.** D1 to D8 are built and merged to `main` (2026-11-25, each item's
+> **Built** note below). The route time estimate in D6 is not built: the records do not state
+> the stage hand-over or braking model.
 
 New fields and datasets computed by joining datasets we already publish, plus the record fields
 those joins need. The game data is CIG's: nothing here adds data the game doesn't ship.

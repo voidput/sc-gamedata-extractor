@@ -48,12 +48,13 @@ Publish runs `redact_dump` (`localization::redaction`, `crates/sc-gamedata/src/l
 
 ## How the datasets relate
 
-Two datasets are **built from other datasets' output files**, not from game records:
+Three datasets are **built from other datasets' output files**, not from game records:
 
 | Dataset | Reads |
 |---|---|
 | [game-item-obtain](game-item-obtain.md) | game-item-tags, game-loot, game-item-sources (required); game-blueprints, game-wikelo-trades (optional) (`read_inputs`, `item_obtain.rs:497`) |
 | [game-search-index](game-search-index.md) | game-item-tags `items[]`, game-ships `vehicles[]` (`search_index.rs`) |
+| [game-tag-index](game-tag-index.md) | game-item-tags `items[]`, game-loot archetypes and secondary choices (`tag_index.rs`) |
 
 The others read game records, and some of them **share parse code or records** with another domain within the same extract:
 
@@ -103,10 +104,10 @@ Who reads which file, from the consumer repos (read-only grep, file:line evidenc
 | game-fps-weapons | | | | | ● | ● | |
 | game-item-obtain | | | | | | | |
 | game-item-sources | | | | | ● | ● | item-obtain |
-| game-item-tags | | | | | ● | ● | item-obtain, search-index |
+| game-item-tags | | | | | ● | ● | item-obtain, search-index, tag-index |
 | game-keybinds | | | ● | ● | | | |
 | game-law | | | | | | ● | |
-| game-loot | | | | | ● | ● | item-obtain |
+| game-loot | | | | | ● | ● | item-obtain, tag-index |
 | game-manufacturers | | | | | ● | ● | |
 | game-mining | | | | | ● | ● | |
 | game-mining-spawns | | | | | ● | ● | query |
@@ -124,6 +125,7 @@ Who reads which file, from the consumer repos (read-only grep, file:line evidenc
 | game-shops | | | | | g | ● | |
 | game-starmap | ● | | | | ● | ● | |
 | game-strings-english | | | | | ● | never from a dump | diff |
+| game-tag-index | | | | | | never taken | |
 | game-weapons | | ● | | | | ● | |
 | game-wikelo-trades | | | | | ● | ● | item-obtain |
 
@@ -170,6 +172,7 @@ Sizes are published bytes at `4.10.201.48085`, from that tag's `build.json` (whi
 | [game-shops](game-shops.md) | 3,974 | Global shop rules: sell-back percents, kiosk thresholds, box fees; prices are server-side |
 | [game-starmap](game-starmap.md) | 1,158,588 | 2,132 star-map objects with parents, jurisdiction, amenities and positions |
 | [game-strings-english](game-strings-english.md) | 851,569 | The English string table, cut to name keys on publish |
+| [game-tag-index](game-tag-index.md) | 1,052,502 | Derived: 1,680 tag paths → the items carrying them and the loot archetypes selecting them (r8) |
 | [game-weapons](game-weapons.md) | 968,351 | Ship and FPS weapons joined to their ammo: DPS, alpha, range, sustain |
 | [game-wikelo-trades](game-wikelo-trades.md) | 92,613 | 90 Wikelo barter trades on LIVE (95 PTU), template and contract, with what they pay |
 

@@ -1,7 +1,7 @@
 ---
 title: sc-gamedata docs
 tags: [docs]
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # sc-gamedata docs
@@ -11,6 +11,7 @@ Plain-markdown index. Obsidian index: [Home.md](Home.md).
 ## Plans
 
 - [Plans index](plans/README.md) — now, next, later, specs
+- [Changelog](changelog.md) — what changed in the extractor and the published data, by day
 - [Active sprint](plans/now/todo.md)
 - [Backlog](plans/next/backlog.md)
 - [Ideas](plans/later/ideas.md)
@@ -20,9 +21,9 @@ Plain-markdown index. Obsidian index: [Home.md](Home.md).
 - [Dump enhancements](plans/specs/dump-enhancements.md) — port starorg-codex derived fields into published dumps, strip prose (active)
 - [Rust pipeline](plans/specs/rust-pipeline.md) — Rust crate here as the dataset producer (active)
 - [Tool data sync](plans/specs/tool-data-sync.md) — dumps hub fans out to snares, MCsim, Bindscape via GHA, LIVE + PTU (active)
-- [Dump reuse](plans/specs/dump-reuse.md) — build.json manifest, _schema, game-npc-loadouts for starorg-codex reuse (active)
-- [Consumer datasets](plans/specs/consumer-datasets.md) — dataset asks from snares/MCsim/Bindscape/sc-telemetry: game-fire gaps, game-ordnance, ship capabilities (active)
-- [Cross-dataset derivations](plans/specs/cross-dataset-derivations.md) — joins over published datasets: reverse links, missions × reputation/starmap, tag index, resource chain, per-ship totals (active)
+- [Dump reuse](plans/specs/dump-reuse.md) — build.json manifest, _schema, game-npc-loadouts for starorg-codex reuse (done)
+- [Consumer datasets](plans/specs/consumer-datasets.md) — dataset asks from snares/MCsim/Bindscape/sc-telemetry: game-fire gaps, game-ordnance, ship capabilities (done)
+- [Cross-dataset derivations](plans/specs/cross-dataset-derivations.md) — joins over published datasets: reverse links, missions × reputation/starmap, tag index, resource chain, per-ship totals (done)
 
 ## DataCore
 
@@ -75,5 +76,6 @@ The raw game records, documented per system. Datasets are built from these.
 - [game-shops](datasets/game-shops.md) — The global rules that every shop and commodity kiosk applies
 - [game-starmap](datasets/game-starmap.md) — Every `StarMapObject` record (star systems, stars, planets, moons, stations, outposts, points of interest,…
 - [game-strings-english](datasets/game-strings-english.md) — The English string table (`global.ini`) as a dataset
+- [game-tag-index](datasets/game-tag-index.md) — Tag path → the items carrying it and the loot records selecting it (derived)
 - [game-weapons](datasets/game-weapons.md) — The combat baseline
 - [game-wikelo-trades](datasets/game-wikelo-trades.md) — Wikelo Emporium barter trades

@@ -1,11 +1,15 @@
 ---
 title: Dump reuse by starorg-codex
 tags: [docs, plans, specs]
-updated: 2026-11-25
-status: active
+updated: 2026-11-30
+status: done
 ---
 
 # Dump reuse by starorg-codex
+
+> **Closed 2026-11-30.** A, B and C built 2026-11-25; D shipped (LIVE 4.10.201.48085 is
+> published, now at r8, with `build.json` and `_schema`); E's reader rules hold for every
+> publish since. Further codex asks go to [dump-enhancements](dump-enhancements.md).
 
 Make the published dumps safe for the starorg-codex app to reuse in place of extracting. It is
 an augment, not a replacement: the app still reads the local `Data.p4k`. When a dump tag
