@@ -1,7 +1,7 @@
 ---
 title: The data pack
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # The data pack
@@ -35,7 +35,7 @@ Every dataset is a JSON object. A few underscore keys come first, followed by it
 | `_build` | string | all 33 | The game build. It equals the tag; sc-telemetry and snares check this. |
 | `_schema` | string `"<dataset>@1"` | all 33 | Comes right after `_build` (since tags 4.10.201.48085 / 5.0.202.35026). The part before `@` is the file stem, and the number is bumped only on a breaking change ([consumer-datasets](../plans/specs/consumer-datasets.md)). |
 | `_redacted` | string[] or string | published files that strip something | The prose fields publish removed, or for game-strings-english a note that the table keeps name keys only. Not present in the parse output. |
-| `_assumptions` | string[] | game-commodities (1), game-item-obtain (5), game-mining-spawns (4), game-npc-loadouts (1), game-ordnance (3), game-paints (4) | Plain-language statements of what the derived numbers in that file assume, because the records do not state it. |
+| `_assumptions` | string[] | game-bodies (8), game-commodities (1), game-item-obtain (5), game-mining-spawns (5), game-npc-loadouts (1), game-ordnance (3), game-paints (4) | Plain-language statements of what the derived numbers in that file assume, because the records do not state it. |
 
 ## Redaction
 
@@ -63,6 +63,7 @@ The others read game records, and some of them **share parse code or records** w
 | game-weapons | game-ammo | `parse_ammo`. Damage always comes from the ammo. |
 | game-ship-components | game-containers | Cargo grids through `parse_container` |
 | game-mining-spawns | game-starmap, game-item-sources | `build_locations` and `loot_areas` |
+| game-bodies | game-starmap | `build_locations` (name, system, type, `size`) |
 | game-commodities | game-mining-spawns | `minedAs` from `mined_elements` |
 | game-refining | game-commodities | The same resource database; `refinables` is the subset with `refinesTo` |
 | game-starmap | game-law | Both load the `Jurisdiction` records, so the names match |
@@ -93,6 +94,7 @@ Who reads which file, from the consumer repos (read-only grep, file:line evidenc
 | game-atmosphere | | | | | | | |
 | game-attributes | | | ● | | | | |
 | game-blueprints | | | | | ● | ● | item-obtain |
+| game-bodies | | | | | | | |
 | game-cargo | | | | | g | ● | |
 | game-commodities | | | | | g | ● | query |
 | game-consumables | | | | | | ● | |
@@ -138,6 +140,7 @@ Sizes are published bytes at `4.10.201.48085`, from that tag's `build.json` (whi
 | [game-atmosphere](game-atmosphere.md) | not published (local parse 92,331 minified) | 13 gas rules, 16 gases, 30 compositions, 67 atmosphere states, 45 room classes, 139 connector sets, player environment thresholds |
 | [game-attributes](game-attributes.md) | 76,700 | 345 default Options-screen values and the cvars they drive |
 | [game-blueprints](game-blueprints.md) | 3,269,568 | 1,634 crafting blueprints, recipe cost trees and the missions that award them |
+| [game-bodies](game-bodies.md) | not published (local parse 42,819 minified) | 32 planets and moons: radius, gravity, atmosphere state and gas mix, derived pressure and density curve |
 | [game-cargo](game-cargo.md) | 52,441 | 82 NPC and mission cargo manifests, plus freight elevator timings |
 | [game-commodities](game-commodities.md) | 202,237 | 207 resource types, 135 cargo items and the quality-roll curves |
 | [game-consumables](game-consumables.md) | 118,105 | 231 medpens, pills, food and drink, with effects scaled to volume |

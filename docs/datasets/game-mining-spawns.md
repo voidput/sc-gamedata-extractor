@@ -1,7 +1,7 @@
 ---
 title: game-mining-spawns (game-mining-spawns.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # game-mining-spawns (game-mining-spawns.json)
@@ -41,9 +41,9 @@ Published size: 856,304 bytes minified (`jq -c . | wc -c`). Publish strips nothi
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `_assumptions[4]`, `locations[49]`, `rocks[268]`, `oreSpawns[801]`, `oreLocations{33}`, `ores{41}`, `summary{10}`.
+Top-level keys: `_source`, `_extracted`, `_build`, `_assumptions[5]`, `locations[49]`, `rocks[268]`, `oreSpawns[801]`, `oreLocations{33}`, `ores{41}`, `summary{12}`.
 
-`summary` keys: `locations`, `locationsWithOres`, `locationsNamed`, `distinctOres`, `spawnEntries`, `rocks`, `rocksWithSignature`, `oreKeys`, `oreKeysWithBelts`, `oreKeysWithSpots`.
+`summary` keys: `locations`, `locationsWithOres`, `locationsNamed`, `distinctOres`, `spawnEntries`, `withBodySize`, `withClusters`, `rocks`, `rocksWithSignature`, `oreKeys`, `oreKeysWithBelts`, `oreKeysWithSpots`.
 
 ### locations[]
 
@@ -56,6 +56,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_assumptions[4]`, `locations
 | `place` | string | Readable place: the body, else built from the key | | `belt_place` |
 | `placeSource` | string | `data` (body) or `heuristic` (built from the key) | 27 / 22 | derived |
 | `starmapRecord`, `path` | string, string[]? | Matching star map record and the chain above it | 26 | star map |
+| `bodySize` | number? | The star map object's `size` ([game-starmap](game-starmap.md) `locations[].size`). Read as the body's radius on planets and moons (Hurston 1,000,000; Aberdeen 274,000); the records do not say what it measures. `Pyro_AkiroCluster` 39,000 is not a body radius. The exact radius is [game-bodies](game-bodies.md) `radius` (differs by up to 833 m on 8 Stanton bodies) | m; 26 (`summary.withBodySize`) | star map `size` |
 | `entries` | object[] | Spawn entries (below) | 1,014 total | `harvestableGroups[].harvestables[]` |
 | `ores` | string[] | Element keys reachable here | empty on 4 | derived |
 
@@ -69,6 +70,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_assumptions[4]`, `locations
 | `spawnShare` | number? | groupProbability × relativeProbability / sum of the group's weights | rounded 1e-5; max 35 | derived |
 | `harvestable` | string | Harvestable preset file stem | | `harvestable` or `harvestableEntityClass` |
 | `rock`, `kind`, `tier`, `deposit`, `signature`, `ores` | | As on `rocks[]` | absent when the chain does not reach a rock (663 entries) | resolved chain |
+| `cluster` | object? | How the entry spawns in patches: one spawn places several of the same harvestable close together. `preset` (record short name, `MiningCluster_Med_Lrg`), `probability` (0..1: chance a spawn is a patch, else a single one), `minSize`, `maxSize` (fewest and most per spawn; `minSize` is 1 when `probability` < 1), `meanSize` (**estimate**: the size ranges weighted by their share, a size taken as even within its range, 1 for spawns that do not cluster) and `sizes[]` (`share`, `minSize`, `maxSize` per range; shares are the preset's `relativeProbability` normalised to 1) | 985 of 1,014 entries (`summary.withClusters`) | the entry's `clustering` → `HarvestableClusterPreset` (`probabilityOfClustering` / 100, `clusterParamsArray[]`). `minProximity` / `maxProximity` (spacing) are not copied |
 
 ### rocks[]
 
@@ -101,12 +103,13 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_assumptions[4]`, `locations
 
 ## Derived, estimated and curated values
 
-`_assumptions` has four entries (`MINING_ASSUMPTIONS`, line 285):
+`_assumptions` has five entries (`MINING_ASSUMPTIONS`, line 285):
 
 1. **Estimate:** `ores[].belts[].spawnShare` sums groupProbability × share of group over a location's groups, once per spawn entry. Group probabilities are not normalised across mining kinds (hand groups are in the tens, ship groups below 1), so compare it only within one kind.
 2. `belts[].minPercent`/`maxPercent` are the lowest and highest bound over the parts of a rock that hold the ore, not a total. 55 of 268 rocks list an element twice.
 3. **Heuristic:** `place` with `placeSource: "heuristic"` is built from the key (`Lagrange_B` → `Lagrange points`, `Pyro_Cool01` → `Pyro asteroid fields`, `Stanton2c_Belt` → `Yela Belt`). **Curated:** spots with `placeSource: "curated"` come from `area_place` (`rockcracker` → `Rock Cracker, Nyx`).
 4. **Heuristic/curated:** `system` comes from the star map when the key names a body, else from the key stem; `AaronHalo` → `Stanton` is curated, and Lagrange, AsteroidCluster and ResourceRush keys have no system.
+5. **Inference:** `locations[].bodySize` is the star map `size` in metres, read as the radius on planets and moons. The records do not say what `size` measures; on `Pyro_AkiroCluster` (39,000) it is not a body radius.
 
 Also derived, with no assumption: `entries[].spawnShare` (the per-entry share before summing), `kind` (from the global-params file name), `tier` (from the composition name), `oreKey` (`ore_core`: `MinableElement_FPS_Sadaryx` → `sadaryx`), `spawnsAt`, `oreLocations` and `summary`.
 

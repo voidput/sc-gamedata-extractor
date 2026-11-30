@@ -1,7 +1,7 @@
 ---
 title: game-starmap (game-starmap.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # game-starmap (game-starmap.json)
@@ -44,7 +44,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `locations[]`, `systems[]` (l
 | `type` | string | Object type name; the raw UUID when the lookup misses | 2132 | `type` → `StarMapObjectTypes` |
 | `affiliation` | string? | Short name of the referenced record (lower case: `citizensforpyro`, `headhunters`, `outcasts`, `privatesecurity`, `xenothreat`) | 53 | `affiliation`; meaning not established beyond the reference |
 | `jurisdiction` | string? | Short name of the `Jurisdiction` record, same as [game-law](game-law.md) `jurisdictions[].name` | 101; 13 distinct | `jurisdiction` |
-| `size` | number | Read as is; the Rust source does not say what it measures | 0.1 to 696,000,000 | `size`. Meaning not established in code; snares reads it as a planet/moon radius (see Consumers) |
+| `size` | number | Read as is; the Rust source does not say what it measures | 0.1 to 696,000,000 | `size`. On planets and moons it is the body radius in metres as authored for the star map: it equals the radius the game measures altitude from ([game-bodies](game-bodies.md) `radius`, from the body's planet file) on 21 of 32 bodies and is within 833 m on 8 Stanton bodies; LIVE Nyx I–III read 1,000,000 against 578,600 (placeholders). On other object types its meaning is not established. snares reads it as a planet/moon radius (see Consumers) |
 | `isScannable` | bool | Copied | 2132 | `isScannable` |
 | `hiddenInStarmap` | true? | Present only when `hideInStarmap` is true | 1174 | `hideInStarmap` |
 | `amenities` | string[]? | Amenity names | 281; 22 distinct (e.g. Vehicle Services 348, Commodity Trading - Freight Elevator 225, Hangar L 204) | `amenities[]` → `StarMapAmenityTypes` |

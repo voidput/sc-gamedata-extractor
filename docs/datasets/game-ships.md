@@ -1,7 +1,7 @@
 ---
 title: game-ships (game-ships.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # game-ships (game-ships.json)
@@ -24,7 +24,7 @@ Every ship and ground vehicle record: identity (name, manufacturer, career, role
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, (published: `_redacted`), `_assumptions[]`, `vehicles[]`, `byManufacturer{}`, `byRole{}`, `summary{}`, `rules{}` (since the DataCore pass). `_schema: "game-ships@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
+Top-level keys: `_source`, `_extracted`, `_build`, (published: `_redacted`), `_assumptions[]`, `vehicles[]`, `byManufacturer{}`, `byRole{}`, `summary{}`, `rules{}` (since the DataCore pass), `flightControllers{}` (atmospheric flight, below). `_schema: "game-ships@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
 
 - `summary`: `vehicles` 1104, `named` 1099, `templates` 5, `withLoadout` 1088.
 - `byManufacturer` / `byRole`: count of named vehicles per `manufacturer` / `role`, largest first (aegs 176, anvl 165, drak 143, ...; Light Fighter 104, Heavy Fighter 83, ...). 23 manufacturer keys, 59 role keys, including `procedural_text_null` 14 and `rsi_2025` / `mrai_2025` / `gama_2026` manufacturer records.
@@ -153,6 +153,31 @@ The `SCItemShieldEmitterParams` of the first `ShieldController` item in the stoc
 | `enableExperimentalArmorPenetration` | bool | Armour penetration switch | true in all | true in all | `enableExperimentalArmorPenetration` |
 | `shipPassDestroyedPartDamageToComponent` | bool | Damage on a destroyed part passes to the component in it (name) | false in all | false in all | `shipPassDestroyedPartDamageToComponent` |
 | `shipPassDestroyedPartDamageToChild` | bool | Damage on a destroyed part passes to its child parts (name) | true in all | true in all | `shipPassDestroyedPartDamageToChild` |
+
+### `rules.atmosphericFlight` and `flightControllers` (raw atmospheric flight values)
+
+Every flight controller (`IFCSParams`) carries the same block of aerodynamic coefficients, curves and thruster efficiency curves; only its aero surfaces, and on five controllers one curve, are its own. So the block is published once, and a controller keeps only what is its own (`crates/sc-gamedata/src/helpers_ships/atmospheric.rs`). Values are copied as recorded with `_Type_` keys removed. **Nothing is derived**: drag, lift and top speed in air are computed by the game from these and from the air density ([game-bodies](game-bodies.md)), by a law that is not in the records.
+
+`rules.atmosphericFlight`: per field, the value most controllers have (on LIVE 4.10.201.48085 every field but one is the same on all 277).
+
+| Field | Meaning | LIVE value | Source (`IFCSParams`) |
+|---|---|---|---|
+| `controllers` | How many flight controllers the rule was taken over | 277 | count |
+| `liftMultiplier`, `dragMultiplier`, `scmMaxDragMultiplier` | Multipliers; what they multiply is not stated | 7, 5, 4 | same names |
+| `aerodynamics{}` | 25 fields: `baseDragCoefficient` 1.2, `baseLiftCoefficient` 8, `landingGearDragCoefficient` 300, `maxPitchDragCoefficient` 230, `maxYawDragCoefficient` 180, `maxPitchLiftCoefficient` 500, `maxYawLiftCoefficient` 18, `liftInducedDragReductionFactor` 35, `stallSpeedModifier` 1, torque derivatives and limits (x/y/z), the curves `pitchLiftCoefficient`, `invertedPitchLiftCoefficient`, `pitchDragCoefficient`, `yawLiftCoefficient`, `yawDragCoefficient`, `yawInducedRollCoefficient`, `torqueCoefficient` (each `{points: [{x, y}], useLUT}`), and `turbulence{}` | | `atmosphericFlightParams.aerodynamicsParams` without `surfaceAnimations` (animation variable names) |
+| `commandControl{}` | `maxAngularVelocityGoal` 45/145/15, `angularTrimLimits` 70/80, `angularTrimLimitsTransitionBuffer` 20, `gLimiterCurvePower` 5 | | `atmosphericFlightParams.commandControlParams` |
+| `thrusterEfficiency{}` | `atmosphericEfficiencyCurve` (6 points) and `maxSupportedAtmosphericEfficiency` 1.5. What the curve's x axis is (pressure, density) is not established | | `thrusterEfficiencyParams` |
+| `legacyThrusterEfficiency{}` | The same two fields of the older block. `ifcsgamemodeparams_default` has `enableNewModel` false, which suggests this one is in use; not established | | `legacyThrusterEfficiencyParams` |
+| `aeroSurface{}` | Surface fields with one value on every surface of every controller: `liftLevelFlight` 0, `peakLift` 1.1, `minLift` 0.6, `negativeAoAMultiplier` 1, `criticalAngle` 16, `fullyStalledAngle` 20 | 2,218 surfaces | `aeroSurfaces[]` |
+
+Not copied: `atmosphericFlightParams.aerodynamicFXParams` (vapour trail and mach cone effects) and the top-level `turbulenceParams`.
+
+`flightControllers`: a map from flight controller record short name (`Controller_Flight_AEGS_Gladius`, the value of `vehicles[].flight.controller`) to what is its own. 270 entries on LIVE; a controller with no surfaces and no differences has no entry (7, used by 7 vehicles' controllers). Many vehicles share one controller, which is why this is not on the vehicle.
+
+| Field | Type | Meaning | Source |
+|---|---|---|---|
+| `aeroSurfaces[]` | object[] | The controller's surfaces (8 on 230 controllers, 7 to 16 overall): `name` (`HorizontalFuselage`, `WingLeft`, `drag`, … 28 names), `size` `{x, y}`, `offset` `{x, y, z}`, `orientation` `{x, y, z}` (degrees, by the values), `flatPlateSurface` (bool), `flatPlateMultiplier` (0.5, 0.8 or 1), `torqueMultiplier` `{x, y, z}`, and `detachParentPartName` / `transformParentPartName` when set. Units of `size` and `offset` are not stated (they read as metres) | `aeroSurfaces[]` minus the `rules.atmosphericFlight.aeroSurface` fields |
+| `atmospheric{}` | object? | Only the fields where this controller differs from `rules.atmosphericFlight`, in the same nesting. 5 controllers, all `aerodynamics.yawInducedRollCoefficient` | the same block |
 
 ### `capabilities`
 

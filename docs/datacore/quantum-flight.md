@@ -1,7 +1,7 @@
 ---
 title: Quantum travel, interdiction, jump points and ship flight
 tags: [docs, datacore]
-updated: 2026-11-27
+updated: 2026-11-29
 ---
 
 # Quantum travel, interdiction, jump points and ship flight
@@ -274,9 +274,9 @@ One per ship variant, in `entities/scitem/ships/controller/controller_flight_*.j
 | `authoredMotionLimits.linearMaxAcceleration` | float | 400 on all 277 | Global cap on linear acceleration | **No** |
 | `fuelUsageParams.idleCost`, `fuelCostPer10KNewton` | units | 0 on all 277 | Unused; burn is set on the thrusters | No |
 | `fuelUsageParams.noFuelThresholdRatio`, `noFuelParams.*` | float | 0.1 on all | Below 10 % fuel, acceleration and rotation scale to 0.1 (inference) | **No** |
-| `atmosphericFlightParams.aerodynamicsParams` | struct | lift, drag and torque coefficients and curves per ship | Atmospheric model | **No** |
-| `thrusterEfficiencyParams.atmosphericEfficiencyCurve` | Bezier | per ship | Thrust change with atmosphere | **No** |
-| `liftMultiplier`, `dragMultiplier`, `scmMaxDragMultiplier` | float | 7, 5, 4 on all 277 | Constant | No |
+| `atmosphericFlightParams.aerodynamicsParams` | struct | lift, drag and torque coefficients and curves; the same on all 277 controllers but one curve on 5 | Atmospheric model | **Built**: game-ships `rules.atmosphericFlight.aerodynamics`, `flightControllers` |
+| `thrusterEfficiencyParams.atmosphericEfficiencyCurve` | Bezier | the same on all 277 | Thrust change with atmosphere | **Built**: game-ships `rules.atmosphericFlight.thrusterEfficiency` |
+| `liftMultiplier`, `dragMultiplier`, `scmMaxDragMultiplier` | float | 7, 5, 4 on all 277 | Constant | **Built**: game-ships `rules.atmosphericFlight` |
 | `precisionMinDistance` / `precisionMaxDistance`, `precisionLandingMultiplier` | float | 5 – 15 / 40 – 150, 0.65 – 1.0 | Precision (landing) mode | **No** |
 
 The records carry no absolute acceleration. Acceleration per axis has to come from thruster `thrustCapacity` summed per direction, scaled by the IFCS scales, divided by ship mass (inference). Ship mass is not in the DataCore: the vehicle entity holds `VehicleComponentParams.vehicleDefinition`, a path to the vehicle XML where mass and port geometry live.

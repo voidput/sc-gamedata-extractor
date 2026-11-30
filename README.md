@@ -396,6 +396,7 @@ From game files, verified against a real extraction:
 | `game-commodities` | 207 resource types with group, density, refined form, volatility and description (193), and for 44 of them quality: the rarity tier, the 0-1000 distribution quality is rolled from, location overrides (Pyro, Nyx clusters) and the bands that snap a roll to the shown value; 135 commodity cargo items linked to their resource; cargo impact and explosion damage |
 | `game-refining` | The 9 refining methods with the in-game yield, cost and speed ratings and descriptions, 30 raw-to-refined pairs with names, descriptions and densities, the 4 workload surcharge tiers, refining quality settings |
 | `game-shops` | Global shop rules: sell-back percentages with 46 item-type overrides, supply and demand bands, auto-loading fees per box size |
+| `game-bodies` | 32 planets and moons: radius, gravity, atmosphere height, pressure, temperature and gas mix, wind; a derived (estimated) pressure and density curve per body |
 | `game-cargo` | 82 NPC and mission cargo manifests in 10 categories (fill mode, capacity range, resources), freight loading timings |
 | `game-salvage` | Structural salvage and repair beam constants |
 | `game-quantum` | Global quantum travel rules: minimum altitude, atmosphere limit, link range |

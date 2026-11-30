@@ -1,7 +1,7 @@
 ---
 title: sc-gamedata docs
 tags: [docs]
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # sc-gamedata docs
@@ -45,6 +45,7 @@ The raw game records, documented per system. Datasets are built from these.
 - [[game-atmosphere]] — ([open](datasets/game-atmosphere.md)) — The room-system reference: gas and heat transfer rates, every gas, composition and atmosphere state, room classes, connector sets, and the player's pressure, oxygen, temperature and radiation thresholds
 - [[game-attributes]] — ([open](datasets/game-attributes.md)) — The game's default option values (graphics, audio, camera, flight, HUD, input), one row per `<Attr>` in…
 - [[game-blueprints]] — ([open](datasets/game-blueprints.md)) — Crafting blueprints
+- [[game-bodies]] — ([open](datasets/game-bodies.md)) — Planets and moons: radius, gravity, atmosphere state and gas mix, with a derived pressure and density curve
 - [[game-cargo]] — ([open](datasets/game-cargo.md)) — What NPC and mission ships spawn carrying (`CargoManifest` records), and the freight elevator and…
 - [[game-commodities]] — ([open](datasets/game-commodities.md)) — Every resource type the economy knows (metals, gases, processed goods and the placeholder groups for heat,…
 - [[game-consumables]] — ([open](datasets/game-consumables.md)) — Medpens, pills, food and drink, and what taking one does
