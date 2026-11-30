@@ -55,6 +55,7 @@ use crate::helpers_ships::weapons::{
     MissileSummary, WeaponContext, WeaponSummary, index_ammo, parse_bomb, parse_missile,
     parse_weapon, total_damage,
 };
+use crate::helpers_ships::atmospheric::AtmosphericRules;
 use crate::helpers_ships::{at_map, number, round_to};
 use crate::localization::{LocRefs, Localization, is_placeholder_name, loc_refs, localize};
 use crate::output::js_key_order;
@@ -1567,6 +1568,26 @@ impl Domain for Ships {
             .collect();
         vehicles.sort_by(|a, b| locale_compare(&a.name, &b.name));
 
+        // Atmospheric flight: what most controllers share goes to the rules; a controller
+        // keeps its surfaces and its differences, once, under its name (`flight.controller`
+        // of the vehicles that use it). Controllers in name order, so a tie is stable.
+        let mut controllers: Vec<&GameRecord> = index_ship_items(ctx.records).into_values().collect();
+        controllers.sort_by(|a, b| a.short_name.cmp(&b.short_name));
+        let atmospheric = AtmosphericRules::build(controllers.iter().copied());
+        let mut flight_controllers = Map::new();
+        for controller in &controllers {
+            let mut entry = Map::new();
+            if let Some(surfaces) = atmospheric.surfaces(controller) {
+                entry.insert("aeroSurfaces".into(), serde_json::json!(surfaces));
+            }
+            if let Some(differences) = atmospheric.differences(controller) {
+                entry.insert("atmospheric".into(), Value::Object(differences));
+            }
+            if !entry.is_empty() {
+                flight_controllers.insert(controller.short_name.clone(), Value::Object(entry));
+            }
+        }
+
         let named: Vec<&Vehicle> = vehicles.iter().filter(|v| v.is_template.is_none()).collect();
         let mut by_manufacturer = Map::new();
         let mut by_role = Map::new();
@@ -1596,12 +1617,19 @@ impl Domain for Ships {
         );
         body.insert("byRole".into(), Value::Object(by_count_desc(&by_role)));
         field(&mut body, "summary", &summary)?;
+        let mut rules = Map::new();
         let game_modes = parse_game_mode_rules(ctx.records);
         if !game_modes.is_empty() {
-            body.insert(
-                "rules".into(),
-                serde_json::json!({ "gameModes": Value::Object(game_modes) }),
-            );
+            rules.insert("gameModes".into(), Value::Object(game_modes));
+        }
+        if let Some(block) = atmospheric.block() {
+            rules.insert("atmosphericFlight".into(), Value::Object(block));
+        }
+        if !rules.is_empty() {
+            body.insert("rules".into(), Value::Object(rules));
+        }
+        if !flight_controllers.is_empty() {
+            body.insert("flightControllers".into(), Value::Object(flight_controllers));
         }
         Ok(body)
     }

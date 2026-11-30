@@ -1389,6 +1389,7 @@ const TS_ORDER: &[&str] = &[
     "game-npc-loadouts",
     "game-paints",
     "game-ordnance",
+    "game-bodies",
 ];
 
 /// Every registered domain, in `pipeline.ts` order (any the order misses go last).

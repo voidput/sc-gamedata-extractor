@@ -4,6 +4,7 @@
 //! Kept in one batch file so parallel ports never edit the same lines; a later cleanup
 //! can fold these into the shared helper slots once every batch has landed.
 
+pub mod atmospheric;
 pub mod item_common;
 pub mod weapons;
 
