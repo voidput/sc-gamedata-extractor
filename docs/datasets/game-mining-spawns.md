@@ -14,7 +14,7 @@ Where ores spawn. No single record links a place to an ore, so the domain walks 
 - 33 ores in `oreLocations`;
 - 41 ore keys, 33 with belts and 17 with spots.
 
-Published size: 856,304 bytes minified (`jq -c . | wc -c`). Publish strips nothing here, so the parse output and the published file are the same size. The `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`) is not in that figure; with it the same command prints 856,337.
+Published size: 1,039,820 bytes minified (`jq -c . | wc -c`, `_schema` included; `build.json` LIVE r8 lists 1,039,819). Publish strips nothing here, so the parse output and the published file are the same size. The `_schema` key dates from tags 4.10.201.48085 / 5.0.202.35026 (commit `b9e3700d0`).
 
 ## Source
 
@@ -32,16 +32,16 @@ Published size: 856,304 bytes minified (`jq -c . | wc -c`). Publish strips nothi
   - Star map records give a location's body, system and path when the provider key names a star map object (26 locations).
   - Loot-area slot presets (through `item_sources::loot_areas`) give the `spots`.
 - Rust: [`crates/sc-gamedata/src/domains/mining_spawns.rs`](../../crates/sc-gamedata/src/domains/mining_spawns.rs).
-  - `impl Domain` at line 608, filters at line 617, `parse` at 630.
-  - `describe_provider` at 73, `describe_rock` at 556, `rock_signature` at 549 (slot 4 of the radar `baseSignatureParams.signatures`), `kind_of` at 534.
-  - `system_name` at 339, `belt_place` at 372, `ore_belts` at 414, `ore_spots` at 461.
-  - `mined_elements` at 329 (also used by [game-commodities](game-commodities.md) `minedAs`).
+  - `impl Domain` at line 702, filters at line 714, `parse` at 733.
+  - `describe_provider` at 74, `describe_rock` at 650, `rock_signature` at 643 (slot 4 of the radar `baseSignatureParams.signatures`), `kind_of` at 628, `cluster_of` at 176.
+  - `system_name` at 433, `belt_place` at 466, `ore_belts` at 508, `ore_spots` at 555.
+  - `mined_elements` at 423 (also used by [game-commodities](game-commodities.md) `minedAs`).
   - `ore_core` and `area_place` are in `src/query/mined.rs` at 115 and 136.
-- Derived from: `domains::starmap::build_locations` (the `game-starmap` locations) and `domains::item_sources::loot_areas` (the `game-item-sources` areas).
+- Derived from: `domains::starmap::build_locations` (the `game-starmap` locations), `domains::item_sources::loot_areas` (the `game-item-sources` areas) and `domains::bodies::planet_resources` (the [game-bodies](game-bodies.md) planet file rows; `Domain::files` adds the body containers and the resource library).
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `_assumptions[6]`, `locations[49]` (50 on PTU 5.0.202.46035, with `Nyx1`), `rocks[268]`, `oreSpawns[801]`, `oreLocations{33}`, `ores{41}`, `summary{12}`.
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `_assumptions[6]`, `locations[49]` (50 on PTU 5.0.202.46035, with `Nyx1`), `rocks[268]`, `oreSpawns[801]`, `oreLocations{33}`, `ores{41}`, `summary{14}`.
 
 `summary` keys: `locations`, `locationsWithOres`, `locationsNamed`, `distinctOres`, `spawnEntries`, `withBodySize`, `withClusters`, `rocks`, `rocksWithSignature`, `oreKeys`, `oreKeysWithBelts`, `oreKeysWithSpots`, `planetFileLocations`, `planetFileEntries` (locations and entries read from planet files; both 0 on LIVE 4.10.201, 1 and 19 on PTU 5.0.202.46035).
 
@@ -124,11 +124,11 @@ Nothing. `game-mining-spawns.json` is not in `PROSE_FIELDS`. `deposit` and `body
 
 - **SCMCP:** `src/versions.ts:37` registers `"mining-spawns": { file: "game-mining-spawns.json", collection: "locations" }` as the default cross-patch diff collection. Keep `locations` an array of records.
 - **starorg-codex** (branch `dev`):
-  - `crates/starorg-mcp/src/prebuilt.rs:170` needs top-level `locations`, `rocks`, `oreSpawns`, `oreLocations` and `summary`, schema 1, and checks the type with `typed_mining_spawns` (line 136), which deserialises `query::mined::MiningSpawns`.
+  - `crates/starorg-mcp/src/prebuilt.rs:220` needs top-level `locations`, `rocks`, `oreSpawns`, `oreLocations` and `summary`, schema 1, and checks the type with `typed_mining_spawns` (line 186), which deserialises `query::mined::MiningSpawns`.
   - `crates/starorg-gamedata/src/query/mined.rs:17-61` reads:
     - `rocks[]` `rock`, `kind`, `tier`, `signature`, and `ores[]{element, minPercent, maxPercent, probability, qualityScale}`;
     - `oreSpawns[]` `ore`, `location`, `system`, `body`, `rock`, `kind`, `tier`, `signature`, `spawnShare`, `minPercent`, `maxPercent` and `qualityScale`.
-  - `crates/starorg-mcp/src/tools.rs:554` loads it. `app/src/components/commodities/MiningDetailView.svelte:21` and `app/src/lib/contract/types.ts:885` gate the Mining view on it.
+  - `crates/starorg-mcp/src/tools.rs:554` loads it. `app/src/components/commodities/MiningDetailView.svelte:21` and `app/src/lib/contract/types.ts:888` gate the Mining view on it.
   - The app's `crates/starorg-mcp/src/hints.rs` `system_name`/`belt_place` are due to be replaced by the dump's `system` and `place` ([dump-enhancements](../plans/specs/dump-enhancements.md), "Follow-ups").
 - **sc-gamedata itself:** `src/query/mined.rs` (same fields) and `domains::commodities` (`mined_elements`).
 - No reads in snares, MCsim, Bindscape or sc-telemetry.
@@ -150,7 +150,7 @@ Nothing. `game-mining-spawns.json` is not in `PROSE_FIELDS`. `deposit` and `body
   - `oreLocations` lists the raw key where there is no body (`Lagrange_B`, `Stanton2c_Belt`, `Pyro_Cool01`) although `locations[].place` already reads `Lagrange points` / `Yela Belt`. The value cannot change (it is a contract), but a parallel `orePlaces` could carry `place`.
   - 241 of 253 `ores[].spots[]` have no `place`. `game-item-sources` `areas[].place` now exists (item 4a), and 54 of the 60 distinct unplaced spot areas have one there (e.g. `cave_aberdeen_medium` → `Caves`, `asteroidbases/asteroidbase_dungeon_001` → `Asteroid bases`). That join is the open point of [dump-enhancements](../plans/specs/dump-enhancements.md) item 5. These places are **heuristic** (item-sources `placeSource`).
 - **Fields the source carries but the dataset does not read:**
-  - `HarvestableElement.clustering` → `harvestable/clusteringpresets/*.json`. Example: `miningcluster_sml_med` has `probabilityOfClustering` 100 and `clusterParamsArray` `[{relativeProbability 0.2, minSize 10, maxSize 18, minProximity 2, maxProximity 4}, …]`. That gives how many rocks spawn together per entry.
+  - `HarvestableElement.clustering` → `harvestable/clusteringpresets/*.json` is now read into `entries[].cluster` (`cluster_of`, line 176); only `minProximity` / `maxProximity` (the spacing, e.g. 2 and 4 on `miningcluster_sml_med`) are still dropped.
   - `MineableCompositionPart.curveExponent`: 1.0 on 1,165 parts, and 1.5, 2, 2, 3, 4 and 5 on 6 others. The percent roll's shape is not established.
   - `HarvestableProviderPreset.areas[]` (`HarvestableAreaPreset`): biome modifiers on 6 providers (Pyro1, Pyro2, Pyro3, Stanton1, Stanton1a, Stanton4). Example: `debugGroupName: "Deserts"`, `globalModifier` 1.0, and `modifiers[]` that set `harvestableModifier` 0.0 on elements referenced by `_PointsTo_:ptr:N`. Resolving the pointers would say which ores a biome suppresses. Pointer resolution is not done anywhere in the crate yet.
   - `HarvestablePreset.respawnInSlotTime` (3600) and `harvestBehaviour.despawnTimer.despawnTimeSeconds` (600, plus `additionalWaitForNearbyPlayersSeconds` 300). All 207 `mining_*` presets share these values.

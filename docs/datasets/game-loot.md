@@ -1,19 +1,19 @@
 ---
 title: game-loot (game-loot.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-loot (game-loot.json)
 
-Loot tables and archetypes with their weights, in the game's own shape, compacted: a table lists weighted archetypes, and an archetype picks items **by tag** ("any common armour piece, not a helmet") rather than naming them, with secondary groups (rarity, manufacturer, faction) weighting the result. Two generations of the format coexist: the original `LootTable` / `LootArchetype` (`version: "v1"`) and the V3 records (`version: "v3"`), which add choice limits, stack sizes, spawn-with rules and pool filters. Expanding a tag into the items that carry it is left to the reader (it needs `game-item-tags`). On LIVE 4.10.201.48085: 220 tables (161 v1, 59 v3), 267 archetypes (233 v1, 34 v3), 25 secondary-choice records, 15 pool filters, 5 special events; 407,578 bytes minified. PTU 5.0.202.35026: 224 tables, 269 archetypes, 400,635 bytes.
+Loot tables and archetypes with their weights, in the game's own shape, compacted: a table lists weighted archetypes, and an archetype picks items **by tag** ("any common armour piece, not a helmet") rather than naming them, with secondary groups (rarity, manufacturer, faction) weighting the result. Two generations of the format coexist: the original `LootTable` / `LootArchetype` (`version: "v1"`) and the V3 records (`version: "v3"`), which add choice limits, stack sizes, spawn-with rules and pool filters. Expanding a tag into the items that carry it is left to the reader (it needs `game-item-tags`). On LIVE 4.10.201.48085: 220 tables (161 v1, 59 v3), 267 archetypes (233 v1, 34 v3), 25 secondary-choice records, 15 pool filters, 5 special events; 407,577 bytes minified. PTU 5.0.202.46035: 225 tables, 270 archetypes, 404,367 bytes.
 
 ## Source
 
-- Filters at `crates/sc-gamedata/src/domains/loot.rs:93`: `**/lootgeneration/**`, `**/tagdatabase/**`. Raw record types under `lootgeneration/`: `LootTable` 161, `LootTableV3Record` 59, `LootArchetype` 233, `LootArchetypeV3Record` 34, `LootV3SecondaryChoicesMultiLayerRecord` 15, `LootV3SecondaryChoicesSingleLayerRecord` 10, `PoolFilterRecord` 15, `LootGenerationGlobalParams` 1.
-- `parse_loot_record` (loot.rs:44): V3 records are unwrapped one level (`lootTable`, `lootArchetype`); the body goes through `compact_value` (`crates/sc-gamedata/src/helpers_ships.rs:74`), which drops `_Type_`, `_RecordPath_`, `_RecordId_`, `_Pointer_`, nulls and empty strings / lists / objects, turns `Tag.<guid>` references into tag paths and other record references and `file://` paths into short names.
-- `tables` = types `LootTable` / `LootTableV3Record` (loot.rs:74); `archetypes` = `LootArchetype` / `LootArchetypeV3Record` (loot.rs:75); `secondaryChoices` and `filters` = every record under `lootgeneration/secondarychoices/` and `lootgeneration/filters/`; `specialEvents` = `LootGenerationGlobalParams.specialEventArchetypes` (loot.rs:137), compacted.
-- Domain at loot.rs:84, `parse` at loot.rs:97. No localization. Derives from no other dataset; read by `game-item-obtain`.
+- Filters at `crates/sc-gamedata/src/domains/loot.rs:96`: `**/lootgeneration/**`, `**/tagdatabase/**`. Raw record types under `lootgeneration/`: `LootTable` 161, `LootTableV3Record` 59, `LootArchetype` 233, `LootArchetypeV3Record` 34, `LootV3SecondaryChoicesMultiLayerRecord` 15, `LootV3SecondaryChoicesSingleLayerRecord` 10, `PoolFilterRecord` 15, `LootGenerationGlobalParams` 1.
+- `parse_loot_record` (loot.rs:44): V3 records are unwrapped one level (`lootTable`, `lootArchetype`); the body goes through `compact_value` (`crates/sc-gamedata/src/helpers_ships.rs:75`), which drops `_Type_`, `_RecordPath_`, `_RecordId_`, `_Pointer_`, nulls and empty strings / lists / objects, turns `Tag.<guid>` references into tag paths and other record references and `file://` paths into short names.
+- `tables` = types `LootTable` / `LootTableV3Record` (loot.rs:74); `archetypes` = `LootArchetype` / `LootArchetypeV3Record` (loot.rs:75); `secondaryChoices` and `filters` = every record under `lootgeneration/secondarychoices/` and `lootgeneration/filters/`; `specialEvents` = `LootGenerationGlobalParams.specialEventArchetypes` (loot.rs:140), compacted.
+- Domain at loot.rs:84, `parse` at loot.rs:100. No localization. Derives from no other dataset; read by `game-item-obtain` and `game-tag-index`.
 
 ## Shape
 
@@ -55,7 +55,7 @@ Other keys seen at some depth: `amountToSpawn{min,max}`, `chanceToSpawnWith`, `s
 
 ### `filters[]` (15, all `PoolFilterRecord`)
 
-`{name, recordName, filter{filters[{name, mode, filter{filterRecord} or filter{tagFilter{positiveTags, negativeTags}}}]}}`; `mode` is `Cumulative` or `Additive`. How the modes combine is the game's rule; the obtain query treats `Additive` specially (`crates/sc-gamedata/src/query/obtain.rs:315`).
+`{name, recordName, filter{filters[{name, mode, filter{filterRecord} or filter{tagFilter{positiveTags, negativeTags}}}]}}`; `mode` is `Cumulative` or `Additive`. How the modes combine is the game's rule; the obtain query treats `Additive` specially (`crates/sc-gamedata/src/query/obtain.rs:334`).
 
 ### `specialEvents[]` (5)
 
@@ -96,8 +96,8 @@ Nothing. Not in `PROSE_FIELDS`.
 ## Consumers
 
 - **SCMCP:** `src/versions.ts:48` (collection `tables`); `src/itemfinder.ts:66`, `:143`; `vendor/sc-gamedata/obtain.ts:148`-`:152` (`primaryOrGroup`, `entries`, `secondaryOrGroups`, `excludedTags`), `:116`-`:124` (selectors, `additionalTags`), `:175` (`lootArchetypeRecord`), `:194` (`filters`), `:208`-`:241` (`archetypes`, `tables`, `filters`, `secondaryChoices`).
-- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:167` needs `tables`, `archetypes`, `secondaryChoices`, `filters`, `specialEvents`, `summary`, and the file must read as `query::obtain::LootData`; verified on 4.10.200.58746.
-- **In this crate:** `game-item-obtain` (`item_obtain.rs:499`) through `crates/sc-gamedata/src/query/obtain.rs`.
+- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:217` needs `tables`, `archetypes`, `secondaryChoices`, `filters`, `specialEvents`, `summary`, and the file must read as `query::obtain::LootData`; verified on 4.10.200.58746.
+- **In this crate:** `game-item-obtain` (`item_obtain.rs:593`) through `crates/sc-gamedata/src/query/obtain.rs`, and `game-tag-index` (`crates/sc-gamedata/src/tag_index.rs`).
 - Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md). [dump-reuse](../plans/specs/dump-reuse.md) E.5 lists loot as compatible as-is, so the compacted game shape and the six top-level keys stay.
 
 ## Derivable data
@@ -116,5 +116,5 @@ Loot configs the records carry outside this dataset's filters:
 
 Parse gaps:
 
-- V3 `selector.entityClasses` entries (64 objects, 26 classes) name items directly. They are kept here, but the obtain query does not read them and treats them as "anything" (see the `game-item-obtain` note).
+- V3 `selector.entityClasses` entries (64 objects, 26 classes) name items directly. They are kept here, and the obtain query now matches only the named classes (`selects_sel`, `crates/sc-gamedata/src/query/obtain.rs:215`; see the `game-item-obtain` note).
 - `summary.tags` is the tag index size (18,960), not a count of tags these records use.

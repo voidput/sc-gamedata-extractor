@@ -1,7 +1,7 @@
 ---
 title: Guided ordnance and sensors
 tags: [docs, datacore]
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 # Guided ordnance and sensors
@@ -47,19 +47,19 @@ One component on the missile entity. Counts are over the 69 LIVE instances (67 s
 | Field | Type | LIVE values/range | Meaning | In a dataset? |
 |---|---|---|---|---|
 | `requiresLauncher` | bool | true on 69 | Constant. | no |
-| `enableLifetime` | bool | true on 69 | Lifetime limit is on. | no |
+| `enableLifetime` | bool | true on 69 | Lifetime limit is on. | game-ordnance `missiles[].enableLifetime` |
 | `maxLifetime` | float s | 10 – 165 (30 on 17, 60 on 10, 15 on 9) | Time after which the missile is removed. Whether it detonates or just disappears is not established. | game-weapons `missiles[].maxLifetime`; game-ship-components `missiles` |
-| `armTime` | float s | 0 – 5 (1.5 on 21, 1.25 on 12, 1.0 on 12) | Arming delay after launch (inference from the name; no neighbour field says what an unarmed hit does). | no |
+| `armTime` | float s | 0 – 5 (1.5 on 21, 1.25 on 12, 1.0 on 12) | Arming delay after launch (inference from the name; no neighbour field says what an unarmed hit does). | game-ordnance `missiles[].armTime` |
 | `maxArmableOverride` | int | 0 on 69 | Constant; unused. | no |
-| `igniteTime` | float s | 0.05 – 0.8 (0.2 on 22, 0.5 on 14, 0.8 on 14) | Delay between release and motor ignition (inference from the name and from `igniteOnPylon` on the rack). | no |
-| `collisionDelayTime` | float s | 0.5 on 67, 0.3 on 2 | Meaning not established; by name, a window after release in which collision is ignored. | no |
-| `explosionSafetyDistance` | float m | 5 on 41, 1500 on 21, 700 on 5, 15 on 1, 0 on 1 | Minimum distance from the launcher before the warhead may detonate (inference from the name). 1500 is every size 9, 10 and 12 torpedo; 700 is the size 5 and size 7 ship missiles. | no |
-| `projectileProximity` | float m | 0.5 on 66, 0.2 on 1 (Venom rocket), 0 on 2 (FPS) | Proximity fuse distance (inference; the two mines carry 50 in the same field). | no |
-| `explosionParams` | `ExplosionParams` | `damage.Damage*`, `minRadius` 0.5 – 45, `maxRadius` 0.8 – 65 | Warhead. Damage falls from full at `minRadius` to zero at `maxRadius` (inference from the pair; the falloff curve is not in the record). | game-weapons `damage`, `damageTotal`, `explosionRadius` (max only); game-fire `hitExplosion` |
-| `clusterParams` | `SOrdnanceClusterParams` or null | struct on 2 (`misl_s02_ir_novp_rattler`, `gmisl_s03_ir_novp_viper`) | Cluster munition: `launchDetachTime` 2, `impactDetachTime` 5, `detachDelay` 0.1, `detachSpeed` 50, `detachAngleIncrement` 51. The submunition record is not referenced from this struct. | no |
-| `emissionsParams` | list of 8 `SOrdnanceEmissionsParams` | one entry `active` per record | The missile's own emission per signature type, index order as in "Signatures" below. See the table after this one. | no |
-| `GCSParams` | `SGuidanceAndControlParams` | below | Flight model. | partly |
-| `targetingParams` | `STargetingParams` | below | Seeker and lock. | partly |
+| `igniteTime` | float s | 0.05 – 0.8 (0.2 on 22, 0.5 on 14, 0.8 on 14) | Delay between release and motor ignition (inference from the name and from `igniteOnPylon` on the rack). | game-ordnance `missiles[].igniteTime` |
+| `collisionDelayTime` | float s | 0.5 on 67, 0.3 on 2 | Meaning not established; by name, a window after release in which collision is ignored. | game-ordnance `missiles[].collisionDelayTime` |
+| `explosionSafetyDistance` | float m | 5 on 41, 1500 on 21, 700 on 5, 15 on 1, 0 on 1 | Minimum distance from the launcher before the warhead may detonate (inference from the name). 1500 is every size 9, 10 and 12 torpedo; 700 is the size 5 and size 7 ship missiles. | game-ordnance `missiles[].explosionSafetyDistance` |
+| `projectileProximity` | float m | 0.5 on 66, 0.2 on 1 (Venom rocket), 0 on 2 (FPS) | Proximity fuse distance (inference; the two mines carry 50 in the same field). | game-ordnance `missiles[].projectileProximity` |
+| `explosionParams` | `ExplosionParams` | `damage.Damage*`, `minRadius` 0.5 – 45, `maxRadius` 0.8 – 65 | Warhead. Damage falls from full at `minRadius` to zero at `maxRadius` (inference from the pair; the falloff curve is not in the record). | game-weapons `damage`, `damageTotal`, `explosionRadius` (max only); game-ordnance `missiles[].explosion` (both radii); game-fire `hitExplosion` |
+| `clusterParams` | `SOrdnanceClusterParams` or null | struct on 2 (`misl_s02_ir_novp_rattler`, `gmisl_s03_ir_novp_viper`) | Cluster munition: `launchDetachTime` 2, `impactDetachTime` 5, `detachDelay` 0.1, `detachSpeed` 50, `detachAngleIncrement` 51. The submunition record is not referenced from this struct. | game-ordnance `missiles[].cluster` |
+| `emissionsParams` | list of 8 `SOrdnanceEmissionsParams` | one entry `active` per record | The missile's own emission per signature type, index order as in "Signatures" below. See the table after this one. | game-ordnance `missiles[].emission` |
+| `GCSParams` | `SGuidanceAndControlParams` | below | Flight model. | yes: game-ordnance `missiles[]` |
+| `targetingParams` | `STargetingParams` | below | Seeker and lock. | yes: game-ordnance `missiles[]` |
 | `audioParams`, `shakeParams` | structs | | Audio and camera shake; no gameplay numbers. | no |
 
 ### Emissions (`SOrdnanceEmissionsParams`)
@@ -76,15 +76,15 @@ The active entry is index 0 (infrared) on 67 of 69 missiles and both mines. It i
 
 | Field | Type | LIVE values/range | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `isDumbMissile` | bool | false on 69 | Constant. | no |
-| `dumbfireRotationScale` | float | 0.5 on 69 | Constant. | no |
-| `linearSpeed` | float m/s | 230 – 1500 (1029 on 12, 1372 on 9) | Cruise speed. Whether it is relative to the launcher is not established. | game-weapons `speed` |
-| `boostPhaseDuration` | float s | 0.5 on 24, 1.5 on 21, 2.0 on 21, 1.0 on 3 | Length of the boost phase. Every ground-vehicle missile (`gmisl_*`) has 0.5 except `gmisl_s02_ir_fski_ignite` (1.0). | game-weapons `boostDuration` |
-| `terminalPhaseEngagementTime` | float s | 1.5 on 54; 0.5, 0.8, 1.0, 2.5, 3.0 on the rest | Time-to-impact at which the terminal phase starts (inference from the name). | no |
-| `terminalPhaseEngagementAngle` | float deg | 45 on 65, 120 on 3, 80 on 1 | Angle condition for entering the terminal phase (inference; whether it is off-boresight or aspect is not established). | no |
-| `fuelTankSize` | float | 10 – 130 (130 on 18, 40 on 12, 30 on 9) | Fuel amount. No burn-rate field exists in any missile struct, so the burn time cannot be computed from the record. | no |
-| `pidProportionalTerm`, `pidIntegralTerm`, `pidDerivativeTerm` | float | 100, 0.5, 10 on 69 | Constant controller gains. | no |
-| `boostPhase`, `interceptPhase`, `terminalPhase` | `SGuidanceAndControlPhaseParams` | below | Per-phase limits. | no |
+| `isDumbMissile` | bool | false on 69 | Constant. | game-ordnance `missiles[].isDumbMissile` |
+| `dumbfireRotationScale` | float | 0.5 on 69 | Constant. | game-ordnance `missiles[].dumbfireRotationScale` |
+| `linearSpeed` | float m/s | 230 – 1500 (1029 on 12, 1372 on 9) | Cruise speed. Whether it is relative to the launcher is not established. | game-weapons `speed`; game-ordnance `missiles[].linearSpeed` |
+| `boostPhaseDuration` | float s | 0.5 on 24, 1.5 on 21, 2.0 on 21, 1.0 on 3 | Length of the boost phase. Every ground-vehicle missile (`gmisl_*`) has 0.5 except `gmisl_s02_ir_fski_ignite` (1.0). | game-weapons `boostDuration`; game-ordnance `missiles[].boostPhaseDuration` |
+| `terminalPhaseEngagementTime` | float s | 1.5 on 54; 0.5, 0.8, 1.0, 2.5, 3.0 on the rest | Time-to-impact at which the terminal phase starts (inference from the name). | game-ordnance `missiles[].terminalPhaseEngagementTime` |
+| `terminalPhaseEngagementAngle` | float deg | 45 on 65, 120 on 3, 80 on 1 | Angle condition for entering the terminal phase (inference; whether it is off-boresight or aspect is not established). | game-ordnance `missiles[].terminalPhaseEngagementAngle` |
+| `fuelTankSize` | float | 10 – 130 (130 on 18, 40 on 12, 30 on 9) | Fuel amount. No burn-rate field exists in any missile struct, so the burn time cannot be computed from the record. | game-ordnance `missiles[].fuelTankSize` |
+| `pidProportionalTerm`, `pidIntegralTerm`, `pidDerivativeTerm` | float | 100, 0.5, 10 on 69 | Constant controller gains. | game-ordnance `missiles[].pid` |
+| `boostPhase`, `interceptPhase`, `terminalPhase` | `SGuidanceAndControlPhaseParams` | below | Per-phase limits. | game-ordnance `missiles[].phases` |
 
 `SGuidanceAndControlPhaseParams` (207 instances):
 
@@ -104,20 +104,20 @@ Turn rate rises through the phases on small missiles (size 2: 200 / 450 / 500 de
 | Field | Type | LIVE values/range | Meaning | In a dataset? |
 |---|---|---|---|---|
 | `trackingSignalType` | enum | Infrared 27, CrossSection 26, Electromagnetic 18 | The signature the seeker reads. | game-weapons `trackingSignal` |
-| `trackingSignalMin` | float | 4 – 300 (11.2 on 23) | Minimum signal for tracking. The unit is not established: target signatures in the records are in the thousands, so this is not a raw signature value. | no |
-| `lockSignalAmplifier` | float | 5.0 on 37, 2.5 on 26, 8.0 on 4, 6.0 on 4 | Multiplier on the signal during lock (inference). 2.5 is the ship-launched missiles of size 1 – 5; 5.0 is ground-vehicle missiles and size 9 – 12 torpedoes. | no |
+| `trackingSignalMin` | float | 4 – 300 (11.2 on 23) | Minimum signal for tracking. The unit is not established: target signatures in the records are in the thousands, so this is not a raw signature value. | game-ordnance `missiles[].trackingSignalMin` |
+| `lockSignalAmplifier` | float | 5.0 on 37, 2.5 on 26, 8.0 on 4, 6.0 on 4 | Multiplier on the signal during lock (inference). 2.5 is the ship-launched missiles of size 1 – 5; 5.0 is ground-vehicle missiles and size 9 – 12 torpedoes. | game-ordnance `missiles[].lockSignalAmplifier` |
 | `lockTime` | float s | 0 – 10 (size 1 – 2: 0.1 – 0.9; size 9: 5; size 10: 7; size 12: 10) | Time to acquire lock. | game-weapons `lockTime` |
 | `lockingAngle` | float deg | 20 on 27, 60 on 19, 45 on 12, 12 on 11, 30 on 2 | Cone in which the launcher can lock. Whether it is a half-angle or a full angle is not established. | game-weapons `lockingAngle` |
-| `minRatioForLock` | float | 1.0 on 67, 0.25 on 4 (FPS) | Meaning not established. | no |
-| `lockIncreaseRate` | float | 0.15 – 4.0 (0.6 on 40) | Rate at which lock progress grows (inference). | no |
-| `lockDecreaseRate` | float | 9999 on 67, 0.25 on 4 (FPS) | Rate at which lock progress decays; 9999 means it drops at once. | no |
+| `minRatioForLock` | float | 1.0 on 67, 0.25 on 4 (FPS) | Meaning not established. | game-ordnance `missiles[].minRatioForLock` |
+| `lockIncreaseRate` | float | 0.15 – 4.0 (0.6 on 40) | Rate at which lock progress grows (inference). | game-ordnance `missiles[].lockIncreaseRate` |
+| `lockDecreaseRate` | float | 9999 on 67, 0.25 on 4 (FPS) | Rate at which lock progress decays; 9999 means it drops at once. | game-ordnance `missiles[].lockDecreaseRate` |
 | `lockRangeMin` | float m | 50 on 23 (ground and Ballista missiles), 1700 – 3500 on ship missiles, 0 on 1, −1 on 7 | Minimum lock range. −1 occurs on the Venom rocket, the two templates and the FPS rounds; the meaning of −1 is not established. | game-weapons `lockRangeMin` |
 | `lockRangeMax` | float m | 5000 – 40000, −1 on 7 | Maximum lock range. | game-weapons `lockRangeMax` |
-| `lockResolutionRadius` | float m | 700 on 67, 750 on 2, 4000 on 2 | Meaning not established (by name, the radius inside which two sources are not resolved as separate). | no |
-| `lockResolutionFalloffPower` | float | 4.5 on 67, 1.0 on 4 | Exponent paired with the radius above. | no |
-| `signalResilienceMin`, `signalResilienceMax` | float | 1.0 / 1.7 on 67, 1.05 / 1.15 on 4 (FPS) | Meaning not established; by name, how much stronger a competing signal must be to pull the seeker off. | no |
-| `allowDumbFiring` | bool | true on 71 | Constant. | no |
-| `maxTimesCanMiss` | int | −1 on 69, 0 on 2 (`misl_s05_em_taln_scimitar`, `misl_s07_ir_taln_hellion`) | Number of passes allowed after a miss; −1 is unlimited (inference). | no |
+| `lockResolutionRadius` | float m | 700 on 67, 750 on 2, 4000 on 2 | Meaning not established (by name, the radius inside which two sources are not resolved as separate). | game-ordnance `missiles[].lockResolutionRadius` |
+| `lockResolutionFalloffPower` | float | 4.5 on 67, 1.0 on 4 | Exponent paired with the radius above. | game-ordnance `missiles[].lockResolutionFalloffPower` |
+| `signalResilienceMin`, `signalResilienceMax` | float | 1.0 / 1.7 on 67, 1.05 / 1.15 on 4 (FPS) | Meaning not established; by name, how much stronger a competing signal must be to pull the seeker off. | game-ordnance `missiles[]` |
+| `allowDumbFiring` | bool | true on 71 | Constant. | game-ordnance `missiles[].allowDumbFiring` |
+| `maxTimesCanMiss` | int | −1 on 69, 0 on 2 (`misl_s05_em_taln_scimitar`, `misl_s07_ir_taln_hellion`) | Number of passes allowed after a miss; −1 is unlimited (inference). | game-ordnance `missiles[].maxTimesCanMiss` |
 
 The record name does not always match the seeker. `gmisl_s03_em_fski_thunderbolt` and `misl_s10_ir_vncl_cleaver` both carry `trackingSignalType` CrossSection.
 
@@ -149,15 +149,15 @@ The 72 records in the folder also carry `SHealthComponentParams` (`Health` 25 on
 
 | Field | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|
-| `maxLifetime` | 300 on 3 | | no |
-| `armTime` | 0.5 (size 3), 3.0 (size 5), 5.0 (size 10) | Arming delay after release. | no |
-| `igniteTime` | 0.1, 0.2, 0.2 | Present although a bomb has no motor; meaning not established. | no |
-| `explosionSafetyDistance` | 50 on 3 | | no |
-| `projectileProximity` | 0.5 on 3 | | no |
-| `explosionParams` | radius 40 / 40, 100 / 100, 250 / 250; damage physical + energy: 12500 + 14500, 22346 + 24356, 45676.59 + 522620.4 | `minRadius` equals `maxRadius`, so there is no falloff band. | game-fire `hitExplosion` only |
-| `dragAreaRadius` | 0.5, 0.5, 0.9 | Drag reference radius for the fall (inference). | no |
-| `centreOfPressureOffsetY` | 1.5, 1.5, 3.5 | Aerodynamic stability offset. | no |
-| `maximumDropAngleFromFlatFlight` | 90 on 3 | Constant. | no |
+| `maxLifetime` | 300 on 3 | | game-ordnance `bombs[].maxLifetime` |
+| `armTime` | 0.5 (size 3), 3.0 (size 5), 5.0 (size 10) | Arming delay after release. | game-ordnance `bombs[].armTime` |
+| `igniteTime` | 0.1, 0.2, 0.2 | Present although a bomb has no motor; meaning not established. | game-ordnance `bombs[].igniteTime` |
+| `explosionSafetyDistance` | 50 on 3 | | game-ordnance `bombs[].explosionSafetyDistance` |
+| `projectileProximity` | 0.5 on 3 | | game-ordnance `bombs[].projectileProximity` |
+| `explosionParams` | radius 40 / 40, 100 / 100, 250 / 250; damage physical + energy: 12500 + 14500, 22346 + 24356, 45676.59 + 522620.4 | `minRadius` equals `maxRadius`, so there is no falloff band. | game-ordnance `bombs[].explosion`; game-fire `hitExplosion` |
+| `dragAreaRadius` | 0.5, 0.5, 0.9 | Drag reference radius for the fall (inference). | game-ordnance `bombs[].dragAreaRadius` |
+| `centreOfPressureOffsetY` | 1.5, 1.5, 3.5 | Aerodynamic stability offset. | game-ordnance `bombs[].centreOfPressureOffsetY` |
+| `maximumDropAngleFromFlatFlight` | 90 on 3 | Constant. | game-ordnance `bombs[].maximumDropAngleFromFlatFlight` |
 | `altitudeRtpc`, `maxAltitudeForAudioRtpc` | | Audio. | no |
 
 `AttachDef` of a bomb is `Type` Bomb, `SubType` Utility, `Size` 3, 5 or 10.
@@ -172,12 +172,12 @@ No missile, bomb or mine in either channel has a non-zero `DamageDistortion`. Da
 
 | Field | Type | LIVE values/range | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `launchDelay` | float s | 0.125 on 154, 0.1 on 6, 0.2 on 6, 0.5 on 3, 0 on 3, 1.0 on 1 | Delay between successive releases from the same rack (inference; MCsim reads it this way). | no |
-| `detachVelocityForward` | float m/s | 0 on 72, 10 on 18, 35 on 14, 5 on 13, 60 on 12, 50 on 11, up to 100 | Ejection velocity along the rack's forward axis. | no |
-| `detachVelocityUp` | float m/s | 0 on 100, −2.5 on 36, −10 on 17, up to 20 | Ejection velocity up; negative drops the missile. | no |
-| `detachVelocityRight` | float m/s | 0 on 168, ±5 / ±10 on 5 | Sideways ejection. | no |
-| `relativeDetachType` | enum | Weapon 163, Ordnance 8, WeaponHost 2 | Frame in which the detach velocity is applied (inference). WeaponHost is the two Idris racks; Ordnance is the Firebird, Ironclad and Perseus torpedo silos, the Guardian MX, the Aurora Mk2 module and `mrck_s04_gama_quad_s02`. | no |
-| `igniteOnPylon` | bool | false on 132, true on 41 | The motor lights while still attached, so the missile leaves under thrust (inference from the name). True on all 8 `GroundVehicleMissileLauncher` racks and 33 of 149 `MissileLauncher` racks; false on every bomb rack. | no |
+| `launchDelay` | float s | 0.125 on 154, 0.1 on 6, 0.2 on 6, 0.5 on 3, 0 on 3, 1.0 on 1 | Delay between successive releases from the same rack (inference; MCsim reads it this way). | game-ordnance `racks[].launchDelay` |
+| `detachVelocityForward` | float m/s | 0 on 72, 10 on 18, 35 on 14, 5 on 13, 60 on 12, 50 on 11, up to 100 | Ejection velocity along the rack's forward axis. | game-ordnance `racks[].detachVelocityForward` |
+| `detachVelocityUp` | float m/s | 0 on 100, −2.5 on 36, −10 on 17, up to 20 | Ejection velocity up; negative drops the missile. | game-ordnance `racks[].detachVelocityUp` |
+| `detachVelocityRight` | float m/s | 0 on 168, ±5 / ±10 on 5 | Sideways ejection. | game-ordnance `racks[].detachVelocityRight` |
+| `relativeDetachType` | enum | Weapon 163, Ordnance 8, WeaponHost 2 | Frame in which the detach velocity is applied (inference). WeaponHost is the two Idris racks; Ordnance is the Firebird, Ironclad and Perseus torpedo silos, the Guardian MX, the Aurora Mk2 module and `mrck_s04_gama_quad_s02`. | game-ordnance `racks[].relativeDetachType` |
+| `igniteOnPylon` | bool | false on 132, true on 41 | The motor lights while still attached, so the missile leaves under thrust (inference from the name). True on all 8 `GroundVehicleMissileLauncher` racks and 33 of 149 `MissileLauncher` racks; false on every bomb rack. | game-ordnance `racks[].igniteOnPylon` |
 | `detachTrigger` | tag reference | set on 173 | Animation trigger. | no |
 | `rackTag`, `slotTags` | strings | `slotTags` 0 – 12 entries | Slot naming for animation. | no |
 | `fragReadyUp`, `fragStowAway` | strings | "select" / "deselect" on 172 | Animation fragments. | no |
@@ -188,10 +188,10 @@ The slots are `SItemPortContainerComponentParams.Ports[]` on the rack record. Ea
 
 | Field | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|
-| `maxArmedMissiles` | 4 on 8, 8 on 4, 5 on 2, and 2, 3, 6, 16 once each | Missiles that can be armed for one launch. | no |
-| `launchCooldownTime` | 4.0 on 14, 3.0 on 2, 0.1 on 1 (`controller_missile_tmbl_storm_aa`), 0 on 1 (`controller_missile_a2_bomber`) | Cooldown between launches, s. | no |
-| `lockAngleAtMin` | 18 on 18 | Constant. Lock cone at minimum range, deg (inference). | no |
-| `lockAngleAtMax` | 18 on 16, 8 on 2 (the Idris turrets) | Lock cone at maximum range, deg (inference). | no |
+| `maxArmedMissiles` | 4 on 8, 8 on 4, 5 on 2, and 2, 3, 6, 16 once each | Missiles that can be armed for one launch. | game-ordnance `controllers[].maxArmedMissiles` |
+| `launchCooldownTime` | 4.0 on 14, 3.0 on 2, 0.1 on 1 (`controller_missile_tmbl_storm_aa`), 0 on 1 (`controller_missile_a2_bomber`) | Cooldown between launches, s. | game-ordnance `controllers[].launchCooldownTime` |
+| `lockAngleAtMin` | 18 on 18 | Constant. Lock cone at minimum range, deg (inference). | game-ordnance `controllers[].lockAngleAtMin` |
+| `lockAngleAtMax` | 18 on 16, 8 on 2 (the Idris turrets) | Lock cone at maximum range, deg (inference). | game-ordnance `controllers[].lockAngleAtMax` |
 
 The missile carries `lockingAngle` (12 – 60) and the controller carries `lockAngleAtMin` / `lockAngleAtMax` (18 / 18). Which one bounds the lock cone in play is not established.
 
@@ -216,11 +216,11 @@ Six records, identical in PTU apart from one new root field (`impactAIStimulusDi
 
 | Field | Meaning | In a dataset? |
 |---|---|---|
-| `StartInfrared` / `EndInfrared`, `StartElectromagnetic` / `EndElectromagnetic`, `StartCrossSection` / `EndCrossSection` | Signature the decoy presents at the start and end of its life (inference: linear between them). Start equals End everywhere except the infrared of `vehiclecountermeasureflares`. | no (game-ammo lists them as a gap) |
-| `StartDecibel`, `EndDecibel` | 0 on 6. Constant. | no |
-| `volumeSpawnDelay`, `volumeLifetime`, `radiusRange` (chaff only) | The chaff projectile flies for `lifetime`, then a volume of `radiusRange` metres appears after `volumeSpawnDelay` and lasts `volumeLifetime` (inference from the names). `minimum` equals `maximum` on all three. | no |
-| root `speed`, `lifetime`, `inheritVelocity` (1.0 on 6) | Ejection speed, projectile life, share of the launcher's velocity inherited. | game-ammo `speed`, `lifetime` |
-| `radarObjectParams.radarProperties.baseSignatureParams.signatures` | A second signature set on the flare as a radar object (8 entries). Present on the 3 flares, absent on the 3 chaff. | no |
+| `StartInfrared` / `EndInfrared`, `StartElectromagnetic` / `EndElectromagnetic`, `StartCrossSection` / `EndCrossSection` | Signature the decoy presents at the start and end of its life (inference: linear between them). Start equals End everywhere except the infrared of `vehiclecountermeasureflares`. | game-ordnance `countermeasureAmmo[]` `startInfrared` … `endCrossSection` |
+| `StartDecibel`, `EndDecibel` | 0 on 6. Constant. | game-ordnance `countermeasureAmmo[]` `startDecibel`, `endDecibel` |
+| `volumeSpawnDelay`, `volumeLifetime`, `radiusRange` (chaff only) | The chaff projectile flies for `lifetime`, then a volume of `radiusRange` metres appears after `volumeSpawnDelay` and lasts `volumeLifetime` (inference from the names). `minimum` equals `maximum` on all three. | game-ordnance `countermeasureAmmo[]` |
+| root `speed`, `lifetime`, `inheritVelocity` (1.0 on 6) | Ejection speed, projectile life, share of the launcher's velocity inherited. | game-ammo `speed`, `lifetime`; game-ordnance `countermeasureAmmo[]` all three |
+| `radarObjectParams.radarProperties.baseSignatureParams.signatures` | A second signature set on the flare as a radar object (8 entries). Present on the 3 flares, absent on the 3 chaff. | game-ordnance `countermeasureAmmo[].radarSignatures` |
 
 A flare therefore carries two different signature triples (`typeParams` Start/End and `radarObjectParams` signatures). Inference: the first is what a missile seeker reads and the second is what a radar shows as a contact, because `radarObjectParams` is the same `SSCSignatureSystemParams` struct every radar contact uses. The records do not state this.
 
@@ -235,7 +235,7 @@ A flare therefore carries two different signature triples (`typeParams` Start/En
 | 19 | `SWeaponActionFireBurstParams` | 300 | 1.0 | 1 | 4 / 10 |
 | 1 | `SWeaponActionFireBurstParams` | 450 | 0.5 | 3 | 4 / 10 |
 
-game-ships `loadout.countermeasures[]` already gives `ammo` and `capacity` per launcher. The fire action is in no dataset.
+game-ships `loadout.countermeasures[]` already gives `ammo` and `capacity` per launcher. The fire action is in game-ordnance `countermeasureLaunchers[].fireAction`.
 
 NPC use of countermeasures is in `Aiming` (22 AI profiles, all identical): `countermeasureReactionDelayMin` / `Max` 1 / 5 s, `countermeasureCooldownMin` / `Max` 10 / 20 s, `countermeasureLaunchChanceMin` 0.3, `countermeasureLaunchChanceIncreaseRatio` 0.5, `missileCooldownMin` / `Max` 30 / 240 s.
 
@@ -384,7 +384,7 @@ PTU adds 13 `SCItemMissileParams` records (69 → 82), all in `entities/scitem/s
 | `gmisl_s01_template`, `gmisl_s02_template`, `gmisl_s03_template`, `gmisl_s04_template`, `gmisl_s05_template`, `gmisl_s07_template`, `gmisl_s09_template`, `gmisl_s10_template`, `gmisl_s12_template` | Missile / GroundVehicleMissile, size as named | `lockRangeMin` 50; `lockRangeMax` 10000 (S1 – 2), 25000 (S3 – 4), 30000 (S5), 35000 (S7), 40000 (S9 – 12); `lockSignalAmplifier` 5 (S1 – 5) or 6 (S7 – 12). |
 | `misl_s02_cs_fski_tempest_turret` | Missile / Missile, size 2 | Copy of `misl_s02_cs_fski_tempest` with explosion `minRadius` 0.001, `maxRadius` 0.01 and `lockRangeMin` 0. Referenced by `entities/scitem/weapons/turret_unmanned/turret_automated_taln_aa_ground_missiles_destructible_securitynetwork.json`. |
 
-All 12 templates share one body: damage 26065.49 physical + 395620.4 energy, radius 12 / 15.13, `linearSpeed` 450, `maxLifetime` 30, `armTime` 1.5, `igniteTime` 0.52, `fuelTankSize` 10, CrossSection seeker, `trackingSignalMin` 11.2, `lockTime` 3. They are authoring templates, not usable ordnance. game-weapons will list 80 missiles on PTU instead of 67. Its `isTemplate` flag is set on 1 LIVE row (`MISL_S09_CS_TALN_Argos_2`) and not on `misl_s10_template` or `misl_s12_template`, so the 12 new templates will probably appear as ordinary rows unless the rule is changed to match the `_template` record name.
+All 12 templates share one body: damage 26065.49 physical + 395620.4 energy, radius 12 / 15.13, `linearSpeed` 450, `maxLifetime` 30, `armTime` 1.5, `igniteTime` 0.52, `fuelTankSize` 10, CrossSection seeker, `trackingSignalMin` 11.2, `lockTime` 3. They are authoring templates, not usable ordnance. game-weapons lists 80 missiles on PTU against 67 on LIVE. Its `isTemplate` flag is set on 1 row in both channels (`MISL_S09_CS_TALN_Argos_2`) and not on `misl_s10_template` or `misl_s12_template`, so the 12 new templates appear as ordinary rows until the rule is changed to match the `_template` record name.
 
 Other PTU changes in this area:
 
@@ -447,7 +447,7 @@ Source: `docs/plans/specs/consumer-datasets.md` section 3. "Yes" means the field
 | Per ship every rack id | Yes for the stock racks, from the loadout tree in the same way. A rack a player can fit but the stock loadout does not name is not linked. |
 | "Resolve links from record references" | Partly. About half of the rack and controller entries carry `entityClassReference` (a `file://` path) and leave `entityClassName` empty; the others have the class name and a null reference. Resolve by class name, falling back to the referenced file name, as game-ships' `loadout_entries` does. |
 
-What MCsim guesses today (`~/git/persim/scripts/build_ordnance.py`): which of the flare's two signature sets the seeker reads (comment at line 154), whether paired launchers fire together (line 192), and the ship IR and EM totals as plain sums of stock item `em` / `ir`. The records settle none of the three.
+What MCsim guesses today (`~/git/persim/scripts/build_ordnance.py`): which of the flare's two signature sets the seeker reads (comment at line 163), whether paired launchers fire together (line 201), and the ship IR and EM totals as plain sums of stock item `em` / `ir`. The records settle none of the three.
 
 ## Open questions
 

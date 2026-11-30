@@ -1,26 +1,26 @@
 ---
 title: game-ship-components (game-ship-components.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-ship-components (game-ship-components.json)
 
-Everything that slots into a ship and carries a stat: shields, quantum drives, power plants, coolers, radars, thrusters, fuel and quantum fuel tanks, armour, cargo grids, missile racks, weapon mounts, ship guns and tools, missiles, countermeasures, jump drives, quantum enforcement devices, EMPs, self-destructs, batteries and life support. Each item has the same headline columns (power, EM/IR, health, mass, distortion, volume) plus a category-specific `stats` map and an optional `detail` block. On LIVE 4.10.201.48085 it holds 3465 items in 21 categories; the file is 2,295,384 bytes minified. The `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`) is not in that figure; it adds 35 bytes (2,295,419). PTU 5.0.202.35026: 248 weapons, 80 missiles and 171 missile racks, otherwise the same counts. It is also the item index [game-ships](game-ships.md) resolves loadouts and totals against.
+Everything that slots into a ship and carries a stat: shields, quantum drives, power plants, coolers, radars, thrusters, fuel and quantum fuel tanks, armour, cargo grids, missile racks, weapon mounts, ship guns and tools, missiles, countermeasures, jump drives, quantum enforcement devices, EMPs, self-destructs, batteries and life support. Each item has the same headline columns (power, EM/IR, health, mass, distortion, volume) plus a category-specific `stats` map and an optional `detail` block. On LIVE 4.10.201.48085 it holds 3623 items in 22 categories; the published file is 4,412,182 bytes minified (LIVE r8 `build.json`), including the `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`). PTU 5.0.202.46035: 248 weapons, 80 missiles and 171 missile racks, otherwise the same counts. It is also the item index [game-ships](game-ships.md) resolves loadouts and totals against.
 
 ## Source
 
 - DataCore: every `EntityClassDefinition` under `entities/scitem/ships/`, plus `inventorycontainers/` for cargo grid sizes, `radarsystem/radarsystemglobalparams` for the radar signature names, and `entities/jumppoints/` for the jump point entity's `SJumpPointParams.requiredFuel` (filters, `Domain::filters` in `crates/sc-gamedata/src/domains/components.rs`). The jump point entity matches no category, so it adds no item.
 - Jump drives are joined to the `JumpDriveFlightParams` record their `flightTuning` names (`entities/scitem/ships/jumpdrive/jumpdriveflighttuning/`, already inside the ships filter) by `join_jump_drive` in `parse_components`. [game-ships](game-ships.md) resolves its loadouts through `parse_component` alone and does not get these joined figures.
-- Category by first match in `CATEGORIES` (components.rs:207): the category's params struct must be present, and where `types` is set, `AttachDef.Type` must be one of them. `mounts` also needs a `/weapon_mounts/` path (components.rs:588). Items matching no category are left out.
+- Category by first match in `CATEGORIES` (components.rs:442): the category's params struct must be present, and where `types` is set, `AttachDef.Type` must be one of them. `mounts` also needs a `/weapon_mounts/` path (components.rs:966). Items matching no category are left out.
 - Shared columns (`crates/sc-gamedata/src/helpers_ships/item_common.rs`):
   - identity `item_identity` (:48) from `SAttachableComponentParams.AttachDef`;
-  - `power`, `em`, `ir` from `resource_profile` (:109), the `ItemResourceComponentParams.states[]` entry named `Online` (else the first);
+  - `power`, `em`, `ir` from `resource_profile` (:117), the `ItemResourceComponentParams.states[]` entry named `Online` (else the first);
   - `health` `SHealthComponentParams.Health`; `mass` `SEntityPhysicsControllerParams.PhysType.Mass`; `distortionMax` `SDistortionParams.Maximum`;
-  - `durability` `durability_of` (:235); `distortion` `distortion_of` (:297); `volume` `AttachDef.inventoryOccupancyVolume.microSCU`;
+  - `durability` `durability_of` (:261); `distortion` `distortion_of` (:330); `volume` `AttachDef.inventoryOccupancyVolume.microSCU`;
   - `powerPriority` `power_priority`, `powerMin` `power_min`, `powerBands` `power_bands`, `states` `network_states` (all from `ItemResourceComponentParams`; added after `detail` in each item).
 - Localization (`Data/Localization/english/global.ini`) for names.
-- Code: `parse_component` (components.rs:568), `parse_components` (:635), `Domain::parse` (:678). Groups are sorted by size, then name.
+- Code: `parse_component` (components.rs:942), `parse_components` (:1019), `Domain::parse` (:1098). Groups are sorted by size, then name.
 - Derives from no other dataset. Cargo grids read `inventorycontainers` records through `domains/containers.rs` `parse_container`.
 
 ## Shape
@@ -33,22 +33,22 @@ The item-resource-network fields (`powerPriority`, `powerMin`, `powerBands`, `st
 
 ### Common fields (every category)
 
-| Field | Type | Meaning | Units/range (LIVE, all 3465) | Source |
+| Field | Type | Meaning | Units/range (LIVE, all 3623) | Source |
 |---|---|---|---|---|
-| `name` | string | Localised name, or record short name when a placeholder | 3465 | `AttachDef.Localization.Name` |
-| `isTemplate` | true? | Name is a placeholder (template or stub) | 1842 (1470 of them thrusters) | identity |
-| `nameKey`, `descriptionKey`, `nameStatus` | string? | String-table keys; status absent when real | 3462 / 1324 / 1842 | `loc_refs` |
-| `recordName`, `id` | string | `EntityClassDefinition.<short>`, GUID | 3465 | record |
-| `category` | string | The category array it sits in | 21 values | `CATEGORIES` |
-| `type`, `subType` | string? | `AttachDef.Type` / `SubType`. `UNDEFINED` is dropped from `subType` only: 108 thrusters have `type: "UNDEFINED"` | 3465 / 2667 | `AttachDef` |
-| `size`, `grade` | number | `AttachDef.Size` / `Grade` | 3465 | `AttachDef` |
-| `manufacturer` | string? | Manufacturer record name, upper case (`GODI`) | 2380 | `AttachDef.Manufacturer` |
-| `power` | number? | Power drawn per second while online (doc comment, components.rs:66) | 0 – 12; 556 items; unit not stated | `Online` state `consumption` of `Power` |
+| `name` | string | Localised name, or record short name when a placeholder | 3623 | `AttachDef.Localization.Name` |
+| `isTemplate` | true? | Name is a placeholder (template or stub) | 1996 (1470 of them thrusters, 154 fuel intakes) | identity |
+| `nameKey`, `descriptionKey`, `nameStatus` | string? | String-table keys; status absent when real | 3620 / 1328 / 1996 | `loc_refs` |
+| `recordName`, `id` | string | `EntityClassDefinition.<short>`, GUID | 3623 | record |
+| `category` | string | The category array it sits in | 22 values | `CATEGORIES` |
+| `type`, `subType` | string? | `AttachDef.Type` / `SubType`. `UNDEFINED` is dropped from `subType` only: 108 thrusters have `type: "UNDEFINED"` | 3623 / 2825 | `AttachDef` |
+| `size`, `grade` | number | `AttachDef.Size` / `Grade` | 3623 | `AttachDef` |
+| `manufacturer` | string? | Manufacturer record name, upper case (`GODI`) | 2389 | `AttachDef.Manufacturer` |
+| `power` | number? | Power drawn per second while online (doc comment, components.rs:67) | 0 – 12; 556 items; unit not stated | `Online` state `consumption` of `Power` |
 | `em`, `ir` | number? | Nominal EM / IR signature in the online state | em 0 – 54,500, ir 0 – 15,000; 2702 | `signatureParams.EMSignature/IRSignature.nominalSignature` |
-| `health` | number? | Item health | 0 – 750,000; 2964 | `SHealthComponentParams.Health` |
-| `mass` | number? | Physics mass | −1 – 6,870,000; 2881; the −1 is read as is, meaning not established | `PhysType.Mass` |
+| `health` | number? | Item health | 0 – 750,000; 2967 | `SHealthComponentParams.Health` |
+| `mass` | number? | Physics mass | −1 – 6,870,000; 3039; the −1 is read as is, meaning not established | `PhysType.Mass` |
 | `distortionMax` | number? | Distortion absorbed before the item shuts down | 10 – 500,000; 733 | `SDistortionParams.Maximum` |
-| `durability` | object? | `health`, `resistances` (multipliers ≠ 1 only), `selfRepair {count, seconds, healthRatio}`, `repairRestoreRatio`, `wear {maxLifetimeHours, damageConversionRate, overheatMultiplier, atmosphereMultiplier, onlyWhenAttached}`, `misfireWindow {min, max}`; since the DataCore pass also the keys in the `durability.*` rows below, appended after these | 3321 | health, `ItemResourceComponentParams.selfRepair`, first `SDegradationParams.accumulators[]`, `EntityComponentMisfireParams` |
+| `durability` | object? | `health`, `resistances` (multipliers ≠ 1 only), `selfRepair {count, seconds, healthRatio}`, `repairRestoreRatio`, `wear {maxLifetimeHours, damageConversionRate, overheatMultiplier, atmosphereMultiplier, onlyWhenAttached}`, `misfireWindow {min, max}`; since the DataCore pass also the keys in the `durability.*` rows below, appended after these | 3324 | health, `ItemResourceComponentParams.selfRepair`, first `SDegradationParams.accumulators[]`, `EntityComponentMisfireParams` |
 | `durability.thresholds`, `durability.damageCaps`, `durability.damageCapLimits` | damage map? | Per-type `Threshold`, `DamageCap` and `DamageCapLimit` of the health pool's resistance entries, non-zero entries only. What a threshold or cap does is not established (see [damage-health](../datacore/damage-health.md)) | 0 items on LIVE and PTU: the only ship items with a non-zero value, the eight Javelin turrets, are in no category | `SHealthComponentParams.DamageResistances.<Type>Resistance.Threshold` / `DamageCap` / `DamageCapLimit` |
 | `durability.damageCap` | number? | Pool-level `DamageCap`, when non-zero | 0 items | `SHealthComponentParams.DamageCap` |
 | `durability.pushDamageToParentWhenDead` | false? | Written only when false (the minority value; true on 7,090 of 7,796 health pools). Inference from the name: once dead, further damage does not go to the parent | 317: armor 225, missiles 64, thrusters 19, weapons 9 | `PushDamageUpPartsHeirarchyWhenDead` |
@@ -64,20 +64,20 @@ The item-resource-network fields (`powerPriority`, `powerMin`, `powerBands`, `st
 | `states[].…[].unit` | string | Named by the amount field the record uses: `segment` (`SPowerSegmentResourceUnit.units`), `standard` (`standardResourceUnits`), `centi` (`centiResourceUnits`), `micro` (`microResourceUnits`). The scale between them is not stated | standard 3168, centi 1485 (thruster fuel), segment 392, micro 63 (quantum fuel) | `resourceAmountPerSecond` |
 | `states[].…[].delta` | string | The delta struct, `ItemResourceDelta<Kind>` as `consumption`, `generation`, `conversion` or `storage`. On `storage`, `consumption` is the fill rate and `generation` the drain rate (inference from the side names; the record does not say) | | `_Type_` |
 | `distortion` | object? | `max`, `decayDelay`, `decayRate`, `warningRatio`, `recoveryRatio`, `secondsToRecover` | 733; `secondsToRecover` 1 – 1056.11 | `SDistortionParams` |
-| `volume` | number? | Inventory volume, micro-SCU | 1 – 120,000,000; 3453 | `AttachDef.inventoryOccupancyVolume.microSCU` |
+| `volume` | number? | Inventory volume, micro-SCU | 1 – 120,000,000; 3611 | `AttachDef.inventoryOccupancyVolume.microSCU` |
 | `stats` | object | Category stats, flat numbers keyed by the last path segment | always present | per category |
 | `detail` | object? | Category structure that does not flatten | 2208 | per category |
 | `kind` | string? | `quantumEnforcement` only: `snare` when `stats.radiusMeters` > 100, else `dampener`. A rule, stated in `_assumptions`, not a record field | snare 2 (Reynie, `QED_Template`), dampener 5 (Burke, Vertine, Captor, Tidelock, `QIG_Prototype`) | `SNARE_RADIUS_MIN_M`, `interdiction_kind` |
-| `stockOn` | string[]? | `recordName`s of the [game-ships](game-ships.md) vehicles whose default loadout carries the item (reverse link pass) | 1392 items on LIVE | `reverse_links.rs` `link_components` |
+| `stockOn` | string[]? | `recordName`s of the [game-ships](game-ships.md) vehicles whose default loadout carries the item (reverse link pass) | 1567 items on LIVE | `reverse_links.rs` `link_components` |
 | `stockPorts` | object[]? | `quantumEnforcement` only: one `{vehicle, port, uneditable?}` per loadout port carrying the item, sorted by vehicle then port. `uneditable` is true when the port's `flags` in game-ships include `uneditable`, false when the port has a `flags` list without it, absent when the port has no `flags` list | 6 of 7 items, 41 entries on LIVE (40 on PTU); `QED_Template` has none; `uneditable` false only on the three `RSI_Constellation_Andromeda_*_QIG` ports | game-ships `vehicles[].loadout.quantumEnforcement[].ports[]` (`reverse_links.rs` `link_stock_ports`) |
 
 ### `stats` / `detail` per category
 
 | Category | Identified by | `stats` keys (count with the key on LIVE) | `detail` | Rust |
 |---|---|---|---|---|
-| `shields` | `SCItemShieldGeneratorParams` | `MaxShieldHealth` (720 – 3,168,000), `MaxShieldRegen`, `DecayRatio`, `DownedRegenDelay`, `DamagedRegenDelay`, `ReservePoolDrainRateRatio`, `ReservePoolMaxHealthRatio`, `ReservePoolRegenRateRatio`, `ElectricalChargeDamageResistance`, `maxStunTime` (all 73); since the DataCore pass `minStunTime` (0 on all), `minAlphaDamageRatio` (0.005 on all), `maxAlphaDamageRatio` (0.15 on all) from `stunParams`, and `ReservePoolInitialHealthRatio` (1.0 on all). Inference from the two ranges: a single hit worth `minAlphaDamageRatio` – `maxAlphaDamageRatio` of the pool stuns regen for `minStunTime` – `maxStunTime` seconds | `resistance`, `absorption`: per damage type `{min, max}` from `ShieldResistance[6]` / `ShieldAbsorption[6]` | :209 |
-| `quantumDrives` | `SCItemQuantumDriveParams` | `quantumFuelRequirement`, `disconnectRange`, `driveSpeed` (161,410,900 – 1,262,910,000), `cooldownTime`, `stageOneAccelRate`, `stageTwoAccelRate`, `spoolUpTime`, `engageSpeed`, `calibrationRate`, `min/maxCalibrationRequirement`, `inFlightThermalEnergyDraw`, `splineDriveSpeed` (all 63), then the `spline*` copies of `splineJumpParams`, then `interdictionEffectTime`, `calibrationProcessAngleLimit`, `calibrationWarningAngleLimit`, `calibrationDelayInSeconds` (all 63; see the table below). `jumpRange` is dropped when above 1e30 (the 3.4e38 "unbounded" sentinel): 63 of 63 on LIVE | none | :241 |
-| `radars` | `SCItemRadarComponentParams` | `cooldownTime` (79). `detectionLifetime` and `physicalRadarRange` are asked for but present on 0 | `signatureDetection[]`: 8 entries each, `{sensitivity, piercing, passive, active}`, in signature index order. `signatureDetectionByType` (79 of 79 on LIVE and PTU): the same 8 entries keyed by signature (see below) | :316, :701 |
+| `shields` | `SCItemShieldGeneratorParams` | `MaxShieldHealth` (720 – 3,168,000), `MaxShieldRegen`, `DecayRatio`, `DownedRegenDelay`, `DamagedRegenDelay`, `ReservePoolDrainRateRatio`, `ReservePoolMaxHealthRatio`, `ReservePoolRegenRateRatio`, `ElectricalChargeDamageResistance`, `maxStunTime` (all 73); since the DataCore pass `minStunTime` (0 on all), `minAlphaDamageRatio` (0.005 on all), `maxAlphaDamageRatio` (0.15 on all) from `stunParams`, and `ReservePoolInitialHealthRatio` (1.0 on all). Inference from the two ranges: a single hit worth `minAlphaDamageRatio` – `maxAlphaDamageRatio` of the pool stuns regen for `minStunTime` – `maxStunTime` seconds | `resistance`, `absorption`: per damage type `{min, max}` from `ShieldResistance[6]` / `ShieldAbsorption[6]` | :444 |
+| `quantumDrives` | `SCItemQuantumDriveParams` | `quantumFuelRequirement`, `disconnectRange`, `driveSpeed` (161,410,900 – 1,262,910,000), `cooldownTime`, `stageOneAccelRate`, `stageTwoAccelRate`, `spoolUpTime`, `engageSpeed`, `calibrationRate`, `min/maxCalibrationRequirement`, `inFlightThermalEnergyDraw`, `splineDriveSpeed` (all 63), then the `spline*` copies of `splineJumpParams`, then `interdictionEffectTime`, `calibrationProcessAngleLimit`, `calibrationWarningAngleLimit`, `calibrationDelayInSeconds` (all 63; see the table below). `jumpRange` is dropped when above 1e30 (the 3.4e38 "unbounded" sentinel): 63 of 63 on LIVE | none | :480 |
+| `radars` | `SCItemRadarComponentParams` | `cooldownTime` (79). `detectionLifetime` and `physicalRadarRange` are asked for but present on 0 | `signatureDetection[]`: 8 entries each, `{sensitivity, piercing, passive, active}`, in signature index order. `signatureDetectionByType` (79 of 79 on LIVE and PTU): the same 8 entries keyed by signature (see below) | :520, :1052 |
 
 Radar `detail` rows:
 
@@ -90,21 +90,21 @@ Radar `detail` rows:
 | `signatureDetectionByType.db` | object | Decibel | `sensitivity` 0 on 79; both flags false | index 3 |
 | `signatureDetectionByType.rs` | object | The slot the string table names "RS Signature" (`hud_scanning_info_rs_signature`); what it measures is not stated in the records | `sensitivity` 1.0 on 74, 0.6 – 0.85 on 5; `piercing` 1.0 | index 4 |
 | `signatureDetectionByType.id`, `.6`, `.7` | object | ID and two unnamed slots | `id` and `6`: `sensitivity` 1.0; `7`: 0, both flags false | index 5 – 7 |
-| `countermeasures` | type `WeaponDefensive` | `maxAmmoCount`, `maxRestockCount` (198) | `ammo`: ammo params record name (`behr_flare`) | :316 |
-| `weapons` | `SCItemWeaponComponentParams` | `maxAmmoCount` (220), `overheatTemperature` (65) | none. Types: WeaponGun 198, WeaponMining 24, TractorBeam 12, SalvageHead 9, TowingBeam 1. Only 3 of the 9 `SalvageHead` items are salvage heads (`Salvage_Head_standard`, `_Salvation`, `_Template`); the other 6 are tractor and towing beam records whose `AttachDef.Type` is `SalvageHead` (`GRIN_TractorBeam_S3`, `WEP_TractorBeam_S3_*`, `WEP_TowingBeam_S3_template`) | :332 |
-| `missiles` | `SCItemMissileParams` | `lockTime`, `lockRangeMax`, `maxRadius`, `linearSpeed`, `maxLifetime` (67) | none | :350 |
-| `powerPlants` | type `PowerPlant` | `powerOutput` (10 – 10,000), online `generation` of `Power` | none | :367 |
-| `coolers` | type `Cooler` | `coolantOutput` (generation of `Coolant`) | none | :373 |
-| `lifeSupport` | type `LifeSupportGenerator` | `lifeSupportOutput` | none | :379 |
-| `thrusters` | `SCItemThrusterParams` | `thrustCapacity`, `fuelBurnRatePer10KNewton`, `minHealthThrustMultiplier` (1485); since the DataCore pass `thrustCapacityNew` when non-zero (72; 2 – 10,445,510; Gladius main 2,123,176 against 2,324,002 old), and `fuelBurnRatePer10KNewtonRN` in the unit the record uses: `fuelBurnRatePer10KNewtonRN` for `SStandardResourceUnit.standardResourceUnits` (1459; 1.9e-08 – 1.9e-06) or `fuelBurnRatePer10KNewtonRNMicro` for `SMicroResourceUnit.microResourceUnits` (26; 3 or 7). The scale between standard and micro units is implied by the names only, so no conversion is applied. Which pair is live, `thrustCapacity` + `fuelBurnRatePer10KNewton` or the `New` / `RN` pair, is not established | `thrusterType`: Main 380, Maneuver 810, Retro 295; `onlyActiveInVTOL: true` on the 31 VTOL-only thrusters (absent otherwise) | :387 |
-| `quantumFuelTanks` | `SCItemFuelTankParams` + type `QuantumFuelTank` | `standardCargoUnits` (157); since the DataCore pass `hydrogenMaxFlowMultiplier`, `quantumMaxFlowMultiplier` (1.0 on all 157) | none | :406 |
-| `fuelTanks` | `SCItemFuelTankParams` | `standardCargoUnits` (214 of 217). Types: FuelTank 185, ExternalFuelTank 31, FuelIntake 1. Since the DataCore pass `hydrogenMaxFlowMultiplier` and `quantumMaxFlowMultiplier` (217; 1.0 on 190, 0.45 – 2.15 on the fuel pods; the two are equal on every LIVE record), the maximum flow of each fuel relative to a plain tank (inference from the names), and on the one `FuelIntake` (`KRIG_P72_Archimedes_Intake`) its intake fields `fuelPushRate`, `minimumRate` | none | :412 |
+| `countermeasures` | type `WeaponDefensive` | `maxAmmoCount`, `maxRestockCount` (198) | `ammo`: ammo params record name (`behr_flare`) | :557 |
+| `weapons` | `SCItemWeaponComponentParams` | `maxAmmoCount` (220), `overheatTemperature` (65) | none. Types: WeaponGun 198, WeaponMining 24, TractorBeam 12, SalvageHead 9, TowingBeam 1. Only 3 of the 9 `SalvageHead` items are salvage heads (`Salvage_Head_standard`, `_Salvation`, `_Template`); the other 6 are tractor and towing beam records whose `AttachDef.Type` is `SalvageHead` (`GRIN_TractorBeam_S3`, `WEP_TractorBeam_S3_*`, `WEP_TowingBeam_S3_template`) | :573 |
+| `missiles` | `SCItemMissileParams` | `lockTime`, `lockRangeMax`, `maxRadius`, `linearSpeed`, `maxLifetime` (67) | none | :591 |
+| `powerPlants` | type `PowerPlant` | `powerOutput` (10 – 10,000), online `generation` of `Power` | none | :608 |
+| `coolers` | type `Cooler` | `coolantOutput` (generation of `Coolant`) | none | :614 |
+| `lifeSupport` | type `LifeSupportGenerator` | `lifeSupportOutput` | none | :620 |
+| `thrusters` | `SCItemThrusterParams` | `thrustCapacity`, `fuelBurnRatePer10KNewton`, `minHealthThrustMultiplier` (1485); since the DataCore pass `thrustCapacityNew` when non-zero (72; 2 – 10,445,510; Gladius main 2,123,176 against 2,324,002 old), and `fuelBurnRatePer10KNewtonRN` in the unit the record uses: `fuelBurnRatePer10KNewtonRN` for `SStandardResourceUnit.standardResourceUnits` (1459; 1.9e-08 – 1.9e-06) or `fuelBurnRatePer10KNewtonRNMicro` for `SMicroResourceUnit.microResourceUnits` (26; 3 or 7). The scale between standard and micro units is implied by the names only, so no conversion is applied. Which pair is live, `thrustCapacity` + `fuelBurnRatePer10KNewton` or the `New` / `RN` pair, is not established | `thrusterType`: Main 380, Maneuver 810, Retro 295; `onlyActiveInVTOL: true` on the 31 VTOL-only thrusters (absent otherwise) | :628 |
+| `quantumFuelTanks` | `SCItemFuelTankParams` + type `QuantumFuelTank` | `standardCargoUnits` (157); since the DataCore pass `hydrogenMaxFlowMultiplier`, `quantumMaxFlowMultiplier` (1.0 on all 157) | none | :658 |
+| `fuelTanks` | `SCItemFuelTankParams` | `standardCargoUnits` (214 of 217). Types: FuelTank 185, ExternalFuelTank 31, FuelIntake 1. Since the DataCore pass `hydrogenMaxFlowMultiplier` and `quantumMaxFlowMultiplier` (217; 1.0 on 190, 0.45 – 2.15 on the fuel pods; the two are equal on every LIVE record), the maximum flow of each fuel relative to a plain tank (inference from the names), and on the one `FuelIntake` (`KRIG_P72_Archimedes_Intake`) its intake fields `fuelPushRate`, `minimumRate` | none | :664 |
 | `fuelIntakes` | `SCItemFuelIntakeParams` (since the DataCore pass; last in `CATEGORIES`, so the one intake that also has a tank component stays in `fuelTanks`) | `fuelPushRate` (158; 0 on 72, else 0.5 – 400), `minimumRate` (158; 0.2 on 133, 0 – 0.5). Rate of fuel the intake adds and its floor (inference from the names; the unit is not stated). `stockOn` comes from game-ships `loadout.fuelIntakes` (155 of 158 rows on LIVE and PTU; the other 3 sit on no stock loadout). 154 rows are `isTemplate` (placeholder names), so join on `recordName` or `stockOn`, not on `name` | none | `FUEL_INTAKE_FIELDS` |
-| `armor` | `SCItemVehicleArmorParams` | `signalInfrared`, `signalElectromagnetic`, `signalCrossSection` (225) | `damageMultiplier`, `deflection` (`armorDeflection.deflectionValue`), `penetrationAbsorption` (`armorPenetrationResistance.penetrationAbsorptionForType`), each a damage-type map | :418 |
-| `missileRacks` | `SCItemMissileRackParams` | `missileCount` (ports accepting `Missile`), `missileSize` (largest `MaxSize`; 155 of 173) | none | :452 |
-| `cargoGrids` | `SCItemInventoryContainerComponentParams` + type `CargoGrid` | `scu` (136 of 143) | `container` (inventory container name), `interiorDimensions {x, y, z}` (metres) | :466 |
-| `jumpDrives` | `SCItemJumpDriveParams` | `alignmentRate`, `alignmentDecayRate`, `tuningRate`, `tuningDecayRate`, `fuelUsageEfficiencyMultiplier` (12), then the `tunnel*` figures of the drive's flight tuning record and `jumpFuelEstimate` (12; see the table below) | `flightTuning`: the `JumpDriveFlightParams` record short name (`JumpDriveFlightTuning_S01` … `_S04`) | :494 |
-| `quantumEnforcement` | `SCItemQuantumInterdictionGeneratorParams` | `jammerRange`, `maxPowerDraw` (the jammer's), `chargeTimeSecs`, `dischargeTimeSecs`, `cooldownTimeSecs`, `radiusMeters`, then 15 pulse, jammer and power-split fields (7; see the table below) | none | :511 |
+| `armor` | `SCItemVehicleArmorParams` | `signalInfrared`, `signalElectromagnetic`, `signalCrossSection` (225) | `damageMultiplier`, `deflection` (`armorDeflection.deflectionValue`), `penetrationAbsorption` (`armorPenetrationResistance.penetrationAbsorptionForType`), each a damage-type map | :670 |
+| `missileRacks` | `SCItemMissileRackParams` | `missileCount` (ports accepting `Missile`), `missileSize` (largest `MaxSize`; 155 of 173) | none | :704 |
+| `cargoGrids` | `SCItemInventoryContainerComponentParams` + type `CargoGrid` | `scu` (136 of 143) | `container` (inventory container name), `interiorDimensions {x, y, z}` (metres) | :718 |
+| `jumpDrives` | `SCItemJumpDriveParams` | `alignmentRate`, `alignmentDecayRate`, `tuningRate`, `tuningDecayRate`, `fuelUsageEfficiencyMultiplier` (12), then the `tunnel*` figures of the drive's flight tuning record and `jumpFuelEstimate` (12; see the table below) | `flightTuning`: the `JumpDriveFlightParams` record short name (`JumpDriveFlightTuning_S01` … `_S04`) | :746 |
+| `quantumEnforcement` | `SCItemQuantumInterdictionGeneratorParams` | `jammerRange`, `maxPowerDraw` (the jammer's), `chargeTimeSecs`, `dischargeTimeSecs`, `cooldownTimeSecs`, `radiusMeters`, then 15 pulse, jammer and power-split fields (7; see the table below) | none | :763 |
 
 #### Interdiction, calibration and jump tunnel stats
 
@@ -141,10 +141,10 @@ Every row is present on every item of its category on LIVE 4.10.201.48085 and PT
 | `jumpDrives[].stats.tunnelExitRecoverySpeed` | number | Meaning beyond the name not established | 200 on all 12 | `exitRecoverySpeed` |
 | `jumpDrives[].stats.jumpFuelEstimate` | number | Estimate: fuel for one jump, `requiredFuel` × `fuelUsageEfficiencyMultiplier` (see `_assumptions`); unit not stated | 240,000 (S01), 360,000 (S02), 1,080,000 (S03), 1,920,000 (S04 on 6) | `entities/jumppoints/jumppoint_permanent` `SJumpPointParams.requiredFuel` (240,000) × `SCItemJumpDriveParams.fuelUsageEfficiencyMultiplier` |
 | `jumpDrives[].detail.flightTuning` | string | Short name of the flight tuning record joined | `JumpDriveFlightTuning_S01` … `_S04` | `SCItemJumpDriveParams.flightTuning` |
-| `emp` | `SCItemEMPParams` | every top-level number: `chargeTime`, `cooldownTime`, `distortionDamage`, `empRadius`, `minEmpRadius`, `minPhysRadius`, `physRadius`, `pressure`, `unleashTime` (7) | none | :529 |
-| `selfDestruct` | `SSCItemSelfDestructComponentParams` | `damage`, `minRadius`, `radius`, `time` (7) | none | :535 |
-| `batteries` | type `Battery` | `standardCargoUnits` (6; all 6 are placeholder-named) | none | :541 |
-| `mounts` | type `Turret` under `/weapon_mounts/` | `gunCount` (ports accepting `WeaponGun`), `gunSize` (100 of 117) | none | :548 |
+| `emp` | `SCItemEMPParams` | every top-level number: `chargeTime`, `cooldownTime`, `distortionDamage`, `empRadius`, `minEmpRadius`, `minPhysRadius`, `physRadius`, `pressure`, `unleashTime` (7) | none | :783 |
+| `selfDestruct` | `SSCItemSelfDestructComponentParams` | `damage`, `minRadius`, `radius`, `time` (7) | none | :789 |
+| `batteries` | type `Battery` | `standardCargoUnits` (6; all 6 are placeholder-named) | none | :795 |
+| `mounts` | type `Turret` under `/weapon_mounts/` | `gunCount` (ports accepting `WeaponGun`), `gunSize` (100 of 117) | none | :802 |
 
 Units of the category stats are not stated in the Rust source except `interiorDimensions` (metres) and `volume` (micro-SCU).
 
@@ -190,11 +190,11 @@ Computed rather than copied:
 
 - The DataCore-pass additions are copies; the minority-only health flags and the non-zero-only thresholds are filters, not computations.
 
-- `distortion.secondsToRecover` = `decayDelay` + `Maximum` × (1 − `RecoveryRatio`) ÷ `DecayRate`, 2 dp (item_common.rs:297). It assumes a linear decay at `DecayRate`, which the record does not state.
+- `distortion.secondsToRecover` = `decayDelay` + `Maximum` × (1 − `RecoveryRatio`) ÷ `DecayRate`, 2 dp (item_common.rs:330). It assumes a linear decay at `DecayRate`, which the record does not state.
 - `cargoGrids[].stats.scu` is approximate: interior volume (x × y × z, metres) ÷ 1.953125 (one SCU as a 1.25 m cube), 2 dp (`approx_scu`, `domains/containers.rs:91`). It is not a capacity the record states. [game-ships](game-ships.md) `totals.cargoScu` and `capabilities.cargo_scu` sum it.
 - `missileRacks.missileCount` / `mounts.gunCount` count ports by accepted type; `missileSize` / `gunSize` take the largest `MaxSize`.
 - `power` sums every `Power` consumption delta in the online state; `powerOutput` / `coolantOutput` / `lifeSupportOutput` sum the generation deltas.
-- `durability.resistances` keeps only multipliers that differ from 1 (`health_resistances`, item_common.rs:219).
+- `durability.resistances` keeps only multipliers that differ from 1 (`health_resistances`, item_common.rs:245).
 - `jumpRange` is removed when it is the unbounded sentinel.
 - `powerBands` keeps all three bands with `registerRange` as `registered`, and is omitted only when no band is registered and every modifier is 1; reading an unregistered band as one the item does not have is an inference (see the field row); `states[].…[].unit` and `.delta` are named from the record's field and struct names; `powerMin` and `powerBands` come from the same state as `power`.
 
@@ -204,10 +204,10 @@ Nothing. `game-ship-components.json` is not in `PROSE_FIELDS`; items carry `desc
 
 ## Consumers
 
-- **snares** `scripts/build-data.mjs:34`: `interdictors()` (`:131-151`) reads `quantumEnforcement[]` `isTemplate`, `recordName`, `name` and `stats.radiusMeters` (> 100 means a snare; "no snare" is stored as a 1 m radius), `jammerRange`, `chargeTimeSecs`, `dischargeTimeSecs`, `cooldownTimeSecs`. These keys and `maxPowerDraw` keep their names and values; `kind`, `stockPorts` and the pulse fields are additions it can read in place of its own rule. `drives` (`:242-255`) reads `quantumDrives[]` `isTemplate`, `manufacturer`, `recordName`, `name`, `size`, `grade`, `stats.driveSpeed`, `stageOneAccelRate`, `stageTwoAccelRate`, `spoolUpTime`, `cooldownTime`.
-- **MCsim** `persim/scripts/build_ordnance.py:231-242` indexes every category by `recordName` stem and sums `em` / `ir` for `powerPlants`, `coolers`, `shields`, `quantumDrives`, `radars`, `lifeSupport` (`EMIT_SLOTS`, `:65`). `build_fire.py:118` (`comp_index`, lower-cased stem) reads `name`, `size`, `durability.selfRepair` (`count`, `seconds`, `healthRatio`) and `distortionMax` (`:183-194`).
+- **snares** `scripts/build-data.mjs:34`: `interdictors()` (`:130-154`) reads `quantumEnforcement[]` `isTemplate`, `recordName`, `name` and `stats.radiusMeters` (> 100 means a snare; "no snare" is stored as a 1 m radius), `jammerRange`, `chargeTimeSecs`, `dischargeTimeSecs`, `cooldownTimeSecs`. These keys and `maxPowerDraw` keep their names and values; `kind`, `stockPorts` and the pulse fields are additions it can read in place of its own rule. `drives` (`:242-255`) reads `quantumDrives[]` `isTemplate`, `manufacturer`, `recordName`, `name`, `size`, `grade`, `stats.driveSpeed`, `stageOneAccelRate`, `stageTwoAccelRate`, `spoolUpTime`, `cooldownTime`.
+- **MCsim** `persim/scripts/build_ordnance.py:272-280` indexes every category by `recordName` stem and sums `em` / `ir` for `powerPlants`, `coolers`, `shields`, `quantumDrives`, `radars`, `lifeSupport` (`EMIT_SLOTS`, `:65`). `build_fire.py:125` (`comp_index`, lower-cased stem) reads `name`, `size`, `durability.selfRepair` (`count`, `seconds`, `healthRatio`) and `distortionMax` (`:194-210`).
 - **SCMCP** `src/versions.ts:33` diffs the file by its `weapons` collection.
-- **starorg-codex** (branch `dev`): the dump reader lists the file in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:179`): schema version 1, top-level keys `armor`, `missiles`, `mounts`, `quantumDrives`, `shields`, `weapons` and `summary` required, no redaction accepted. `crates/starorg-core/src/model/items.rs:204` models a component by these field names; `crates/starorg-core/src/enhance/items.rs` (`:132-191`) writes lines from `shields` stats (`MaxShieldHealth`, `MaxShieldRegen`, `DownedRegenDelay`, `DamagedRegenDelay`, `detail.resistance`) and `quantumDrives` stats (`driveSpeed`, `spoolUpTime`, `cooldownTime`, `quantumFuelRequirement`, `stageOne/TwoAccelRate`, `min/maxCalibrationRequirement`). It labels `quantumFuelRequirement` "per Gm" and `driveSpeed` ÷ 1e6 as Mm/s; the Rust source states neither unit.
+- **starorg-codex** (branch `dev`): the dump reader lists the file in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:229`): schema version 1, top-level keys `armor`, `missiles`, `mounts`, `quantumDrives`, `shields`, `weapons` and `summary` required, no redaction accepted. `crates/starorg-core/src/model/items.rs:214` models a component by these field names; `crates/starorg-core/src/enhance/items.rs` (`:132-191`) writes lines from `shields` stats (`MaxShieldHealth`, `MaxShieldRegen`, `DownedRegenDelay`, `DamagedRegenDelay`, `detail.resistance`) and `quantumDrives` stats (`driveSpeed`, `spoolUpTime`, `cooldownTime`, `quantumFuelRequirement`, `stageOne/TwoAccelRate`, `min/maxCalibrationRequirement`). It labels `quantumFuelRequirement` "per Gm" and `driveSpeed` ÷ 1e6 as Mm/s; the Rust source states neither unit.
 - **sc-gamedata** itself: `domains/ships.rs` resolves every loadout item through `parse_component`.
 - [consumer-datasets](../plans/specs/consumer-datasets.md) lists no contract specific to this file; the general ones apply (`_build` equals the tag; the `_schema` stem and `build.json` `files[]` hashes). Do not rename the stat keys above without telling snares and starorg-codex, and keep the seven top-level keys starorg-codex's `DUMP_USE` requires.
 
@@ -233,7 +233,7 @@ From `extracted-data` (build 4.10.201.48085, files dated 2026-11-24):
 - **Where to get**: join to [game-item-obtain](game-item-obtain.md) by record id or name (loot, contract awards, Wikelo, blueprints). Per-shop stock and prices are server-side; [game-shops](game-shops.md) gives only the sell-back percent per item type.
 - **Per-ship signature totals**: MCsim's `build_ordnance.py` already sums `em` / `ir` over a ship's stock emitters; the same sum per vehicle would be a plain derived total. Applying the armour `signals` multipliers on top is MCsim's model, so the product would be an estimate.
 - **Shield time to full**: `MaxShieldHealth` ÷ `MaxShieldRegen` (+ `DownedRegenDelay`). Assumes a linear regen; estimate.
-- **Cooling and power balance per ship**: Σ `coolantOutput`, Σ `powerOutput`, Σ `power` over a stock loadout. Plain totals; game-ships `totals` has `powerOutput` but no draw or coolant.
+- **Cooling and power balance per ship**: Σ `coolantOutput`, Σ `powerOutput`, Σ `power` over a stock loadout. Plain totals; game-ships `totals` has `powerOutput`, and `totals.byStateEstimate` sums `powerDraw` / `coolantDraw` per power state (an estimate; see game-ships `_assumptions`).
 
 ### Parse gaps
 
@@ -242,7 +242,7 @@ From `extracted-data` (build 4.10.201.48085, files dated 2026-11-24):
 - **Gun overheat** (above): 133 of 198 guns lack `overheatTemperature` though the value is on the record.
 - **Cargo grids without size**: the 7 grids with no `scu` (`AEGS_Javelin_CargoGrid*` ×6, `ANVL_Hornet_CargoGrid_F7C`) have `containerParams: null` on the record; nothing to read.
 - **Fuel tanks without capacity**: `KRIG_P72_Archimedes_Intake` (a `FuelIntake`), `MISC_FuelRefinery_L` / `_R` have no `ResourceContainer`; 214 of 217 have `standardCargoUnits`.
-- **Placeholder names**: 1842 items are `isTemplate`, including 1470 of 1485 thrusters, all 143 cargo grids and all 6 batteries. Names fall back to record short names.
+- **Placeholder names**: 1996 items are `isTemplate`, including 1470 of 1485 thrusters, 154 of 158 fuel intakes, all 143 cargo grids and all 6 batteries. Names fall back to record short names.
 - **`mass` −1**: one item (`GLSN_Basher_Thruster`) carries −1; read as is.
 
 Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md) section 3 (`game-ordnance`), [dump-enhancements](../plans/specs/dump-enhancements.md), [dump-reuse](../plans/specs/dump-reuse.md).

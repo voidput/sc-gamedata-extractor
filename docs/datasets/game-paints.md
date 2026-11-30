@@ -1,25 +1,25 @@
 ---
 title: game-paints (game-paints.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-paints (game-paints.json)
 
-Every ship and ground-vehicle paint (livery) item, and the vehicle records it fits, worked out with the game's own item-port tag rule rather than from the paint's title. It holds 1042 paints, 1060 vehicles with a paint port, a `byVehicle` index and the ports themselves (`paintPorts`), on LIVE 4.10.201.48085. Local parse only, not yet in a published tag: 2,913,411 bytes as the parse writes it (indented), 1,997,824 minified. Names, keys and tags only: no texture, material or icon paths, and no description prose.
+Every ship and ground-vehicle paint (livery) item, and the vehicle records it fits, worked out with the game's own item-port tag rule rather than from the paint's title. It holds 1042 paints, 1060 vehicles with a paint port, a `byVehicle` index and the ports themselves (`paintPorts`), on LIVE 4.10.201.48085. Published since LIVE revision 4: 1,997,824 bytes (revision 8 `build.json`). PTU 5.0.202.46035 (revision 4): 1,044 paints, 1,064 vehicles with a paint port, 2,005,155 bytes. Names, keys and tags only: no texture, material or icon paths, and no description prose.
 
 ## Source
 
-- DataCore, filters in `crates/sc-gamedata/src/domains/paints.rs:487`: `**/entities/spaceships/**`, `**/entities/groundvehicles/**`, `**/entities/scitem/ships/**`, `**/scitemmanufacturer/**`.
-  - A **paint** is an `EntityClassDefinition` under `entities/scitem/ships/` with `AttachDef.Type` `Paints` (`is_paint`, paints.rs:402). On LIVE every one sits in `entities/scitem/ships/paints/`; the `paint_300_*` dash and seat trims there are `Misc` and not paints.
+- DataCore, filters in `crates/sc-gamedata/src/domains/paints.rs:532`: `**/entities/spaceships/**`, `**/entities/groundvehicles/**`, `**/entities/scitem/ships/**`, `**/scitemmanufacturer/**`.
+  - A **paint** is an `EntityClassDefinition` under `entities/scitem/ships/` with `AttachDef.Type` `Paints` (`is_paint`, paints.rs:447). On LIVE every one sits in `entities/scitem/ships/paints/`; the `paint_300_*` dash and seat trims there are `Misc` and not paints.
   - A **vehicle** is what [game-ships](game-ships.md) calls one (`is_vehicle_path` plus `VehicleComponentParams`), named by its `parse_vehicle`, so `vehicles[].name` equals game-ships `name` for the same record. 1104 on LIVE, as in game-ships.
 - Archive files, glob `**/Scripts/Entities/Vehicles/Implementations/Xml/**` (CryXmlB, 153 definitions plus 28 `Modifications/` patch files on LIVE). The paint port is defined in one of two places:
   - **Entity** (21 vehicles: 890 Jump, Gladiator, Paladin and their variants): `SItemPortContainerComponentParams.Ports[]` entries whose `Types[].Type` is `Paints`; `PortTags`, `RequiredPortTags`, `MinSize`, `MaxSize` (`entity_paint_ports`, paints.rs:120).
   - **Vehicle definition** (1039 vehicles): the XML named by `VehicleComponentParams.vehicleDefinition`, matched without regard to case. A `<Part>` whose `<ItemPort>` lists `<Type type="Paints"/>`, with `portTags`, `requiredTags`, `minSize`, `maxSize` (`xml_paint_ports`, paints.rs:209). The entity's `VehicleComponentParams.modification` picks a `<Modification>`: its `patchFile` replaces whole sections (`apply_patch`, paints.rs:169), and its `<Elem idRef name value>` entries set one attribute on the element with that `id` (`apply_elems`, paints.rs:184). A Part with `skipPart="1"` is left out. Idris, Ballista, Pisces, Starlifter, Cutlass, Mustang Omega and Apollo/Hermes variants change their paint port's tags this way.
   - No vehicle has both. The entity's own `SItemPortContainerComponentParams` on the others (the 400i, the 100 series) lists other ports but not the paint port.
-- Manufacturer: `AttachDef.Manufacturer` of the paint, which on LIVE points at a `scitemmanufacturer/paintcolorlogos/` record carrying the maker's name key (`Makers::of`, paints.rs:455).
+- Manufacturer: `AttachDef.Manufacturer` of the paint, which on LIVE points at a `scitemmanufacturer/paintcolorlogos/` record carrying the maker's name key (`Makers::of`, paints.rs:500).
 - Localization (`global.ini`): paint and vehicle names, manufacturer names.
-- Code: `fits` (paints.rs:100), `Domain::parse` (paints.rs:519). Reads no other dataset file.
+- Code: `fits` (paints.rs:100), `Domain::parse` (paints.rs:564). Reads no other dataset file.
 
 ## Shape
 
@@ -49,7 +49,7 @@ Vehicle `className` → paint `className`s, for every vehicle with a paint port 
 
 ### `paintPorts[]` (sorted by `className`)
 
-`{className, name, vehicleTags[], ports[]}`; each port `{port, source, portTags[], requiredTags[]}` with `source` `entity` or `vehicleDefinition`. `vehicleTags` is the vehicle's `AttachDef.Tags`. Every LIVE vehicle has one paint port, always `hardpoint_paint`.
+`{className, name, vehicleTags[], ports[]}`; each port `{port, source, portTags[], requiredTags[]}` with `source` `entity` or `vehicleDefinition`. `vehicleTags` is the vehicle's `AttachDef.Tags`. Every LIVE vehicle has one paint port, always `hardpoint_paint` (17 spell it `Hardpoint_Paint`).
 
 ### `summary` (LIVE)
 
@@ -101,8 +101,8 @@ Nothing to strip: no prose is emitted (`descriptionKey` only), so the file is no
 
 ## Consumers
 
-- **RSI+** (`~/git/rsi-plus`, browser extension): the intended reader. It guesses a store paint's hull from the paint title today; `paints[].name` / `vehicles[]` or `byVehicle` replace the guess. Not wired yet.
-- No other tool reads it. Not yet published, so no `build.json` entry.
+- **RSI+** (`~/git/rsi-plus`, branch `dev`, browser extension): `scripts/game-paints.mjs` fetches the file from a dumps tag and reads `_build` (`:49`), `paints[].name` and `nameStatus` (`:53-54`), `vehicles[].className` (`:55`) and `_schema` (`:65`), and bakes `paint name → hulls` into `src/lib/data/game-paints.json`. `src/lib/items.ts:115-121` uses that before falling back to the paint title.
+- No other tool reads it. It has a `build.json` `files[]` entry like every published dataset.
 
 ## Derivable data
 
@@ -117,7 +117,7 @@ Nothing to strip: no prose is emitted (`descriptionKey` only), so the file is no
 - **17 paints fit no vehicle.** 16 ATLS paints (`Paint_ATLS`): the ATLS is not a vehicle record under `entities/spaceships` or `entities/groundvehicles`, and its port was not found in scope. `Paint_Mustang_Omega`: requires `Paint_Omega`, which the Omega's port (`portTags` `Paint_Mustang`, required `Paint_Omega` after its modification) and vehicle tags do not offer. It would fit if the port's required tags also counted as offered tags; no record says they do.
 - **9 vehicles with a port and no paint**: the six Ballista records (their port requires `Ballista_Paint`, `Ballista_Snowblind` or `Ballista_Dunestalker`; the only Ballista paint, `Paint_Ballista_Base`, is a template), `CNOU_Mustang_Omega` (above) and the two `DRAK_Command_Module` records (their port requires `Paint_Command_Module`, which no paint carries).
 - **44 vehicles without a paint port**: 17 Vanduul records (Blade, Glaive, Hunter, Mauler, Scythe), 7 orbital sentries, 4 comms probes, 4 Javelins, 3 85X, 3 Bengal AI records, 2 `EAObjectiveDestructable_*` and 4 templates (`AEGS_Gladius_Template`, `DRAK_Golem_Template`, `MISC_Starlite_Template`, `Spaceship_Template`). Their definitions (or entities) have no Paints port.
-- **Local game-ships.json is stale.** `data/game-ships.json` in this checkout has 1158 vehicles; the 54 extra are stale 2026-11-01 files from `extracted-data/` (see [game-ships](game-ships.md)). A p4k run of game-ships has 1104, the same records this dataset names.
+- **Local game-ships.json.** `data/game-ships.json` in this checkout now has 1104 vehicles, the same count this dataset names (it had 1158 when it was built from stale 2026-11-01 files in `extracted-data/`; see [game-ships](game-ships.md)).
 - **Missing files**: `VNCL_Hunter_AI_VAN` names a definition the archive lacks; the three `MISC_Starfarer_Wreck*` modifications name a patch file that is not there (base definition used). `ANVL_Hornet` lists `Modifications/ANVL_Hornet_F7A` and `ANVL_Hornet_F7X` patch files that do not exist either, but no vehicle record picks those modifications through `ANVL_Hornet.xml`.
 
 Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md), [dump-enhancements](../plans/specs/dump-enhancements.md).

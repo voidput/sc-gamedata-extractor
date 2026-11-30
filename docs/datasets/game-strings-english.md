@@ -1,17 +1,17 @@
 ---
 title: game-strings-english (game-strings-english.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-strings-english (game-strings-english.json)
 
-The English string table (`global.ini`) as a dataset: `key → text` for every entry, the table the other domains resolve `@key` references against. On LIVE 4.10.201.48085 the extract holds 91,358 strings and is 11,024,246 bytes minified. Publishing cuts it to name-shaped keys only: re-applying the rule to the LIVE extract keeps about 15,227 strings, about 851 KB minified (`publish-dry` gives the exact figure).
+The English string table (`global.ini`) as a dataset: `key → text` for every entry, the table the other domains resolve `@key` references against. On LIVE 4.10.201.48085 the extract holds 91,358 strings and is 11,024,280 bytes minified. Publishing cuts it to name-shaped keys only: the published LIVE file (revision 8) keeps 15,227 strings in 851,569 bytes. PTU 5.0.202.46035 (revision 4): 94,731 strings, 15,876 published, 898,803 bytes.
 
 ## Source
 
 - Archive file `Data/Localization/english/global.ini` (`key=value` lines; `;`, `#` and `[` lines skipped, BOM stripped), parsed by `parse_global_ini` (`crates/sc-gamedata/src/localization.rs:88`).
-- Not a record domain: `crates/sc-gamedata/src/strings.rs` (`dataset`, strings.rs:13) builds it, and the harness writes it by name (`write_strings`, `crates/sc-gamedata/src/bin/sc-gamedata.rs:1565`).
+- Not a record domain: `crates/sc-gamedata/src/strings.rs` (`dataset`, strings.rs:16) builds it, and the harness writes it by name (`write_strings`, `crates/sc-gamedata/src/bin/sc-gamedata.rs:1670`).
 - Derives from no other dataset; every localised domain reads the same table.
 
 ## Shape
@@ -23,7 +23,7 @@ Top-level keys, in order: `_source` (`"Star Citizen game files via StarBreaker (
 | `language` | string | `english` | | constant |
 | `strings` | object | `{ <key>: <text> }`, keys as the file spells them | 91,358 in the extract | `global.ini` |
 | `summary.strings` | number | Entries in the full table | 91,358 | count |
-| `summary.published` | number | Entries kept on publish (published files only) | about 15,227 | count |
+| `summary.published` | number | Entries kept on publish (published files only) | 15,227 | count |
 | `_redacted` | string | `"Localisation limited to name keys; descriptive and dialogue text is not published."` (published files only) | | `redaction::NOTE` |
 
 Key families on LIVE (first `_` part): `PU` 19,981, `item` 16,875, `Human` 9,190, `ui` 4,269, `Dlg` 3,124, `DXSM` 2,354, `mission` 2,225, `PH` 1,592, `mg` 1,389, `vehicle` 1,326. 13,612 keys carry a `,P` suffix (`ui_CIMiningMode,P`), which lookups tolerate. 813 values are empty and 95 contain `placeholder` in any case (21 in capitals).
@@ -54,13 +54,13 @@ Effect on other datasets' keys (LIVE): manufacturers keep 128 of 131 `nameKey`s;
 ## Consumers
 
 - **SCMCP** `src/versions.ts:45`: diffs `strings` between builds.
-- **starorg-codex** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:150`: never takes it from a dump ("published with name keys only"); the app reads the player's own `global.ini` instead ([dump-reuse](../plans/specs/dump-reuse.md) decision 2, option b).
+- **starorg-codex** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:200`: never takes it from a dump ("published with name keys only"); the app reads the player's own `global.ini` instead ([dump-reuse](../plans/specs/dump-reuse.md) decision 2, option b).
 - **sc-gamedata** itself reads the table from the archive, not from this file; `diff.rs` loads snapshots of it to diff strings between builds.
-- Contracts: `_build` equals the tag; `_schema` stem `game-strings-english` once added ([consumer-datasets](../plans/specs/consumer-datasets.md)).
+- Contracts: `_build` equals the tag; `_schema` stem `game-strings-english` ([consumer-datasets](../plans/specs/consumer-datasets.md)).
 
 ## Derivable data
 
-- **Other languages**: the CLI knows 12 string-table languages (`LANGUAGES`, `crates/sc-gamedata/src/bin/sc-gamedata.rs:1241`: english, german_(germany), french_(france), italian_(italy), spanish_(latin_america), spanish_(spain), portuguese_(brazil), polish_(poland), korean_(south_korea), japanese_(japan), chinese_(simplified), chinese_(traditional)), and `strings --language` writes `game-strings-<language>.json` in the same shape. Which ones this build's `Data.p4k` ships was not checked here (only `english` is in the extracted tree). Publishing name keys per language would give localised names for every dataset.
+- **Other languages**: the CLI knows 12 string-table languages (`LANGUAGES`, `crates/sc-gamedata/src/bin/sc-gamedata.rs:1342`: english, german_(germany), french_(france), italian_(italy), spanish_(latin_america), spanish_(spain), portuguese_(brazil), polish_(poland), korean_(south_korea), japanese_(japan), chinese_(simplified), chinese_(traditional)), and `strings --language` writes `game-strings-<language>.json` in the same shape. Which ones this build's `Data.p4k` ships was not checked here (only `english` is in the extracted tree). Publishing name keys per language would give localised names for every dataset.
 - **Keys referenced but missing**: the datasets record `nameStatus: "unresolved"` (starmap 66, missions 103) and keybinds lists 10 `unresolvedLabelKeys`. A reverse report key → datasets that reference it, with the missing ones flagged, is computable from the datasets alone.
 - **Name keys outside the rule**: the rule drops display names whose keys are spelled otherwise (lower-case `_title`, `_from`, `ui_CI…`, `pause_Options…`, bare codes such as `Stanton2b`). A published `keys{}` list of every key a published dataset references as a name (its `nameKey`/`titleKey`/`giverKey`/`labelKey`) would keep those names one lookup away without publishing prose. Counted over starmap `nameKey`, missions `titleKey`/`giverKey`, keybinds and attributes `labelKey` on LIVE: 2,850 distinct keys referenced, 2,686 present in the table, 2,610 of those dropped by publish.
 - **`~mission(...)` tokens**: 4,223 values contain mission template tokens. Listing the token names used per key is computable and would show which values are templates, not names.

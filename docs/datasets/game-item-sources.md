@@ -1,22 +1,22 @@
 ---
 title: game-item-sources (game-item-sources.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-item-sources (game-item-sources.json)
 
-Where items spawn and what hands them out. `areas[]` is one row per harvestable slot preset (the rulebook for one kind of place): for each spawn-point tag combination it lists what may spawn there by relative weight, either a container that rolls a loot table, a harvestable whose entity has a fixed loadout (a weapon rack), or a loose item. `contractAwards[]` lists items contract generators hand over (`ItemAwardEntityClass`). On LIVE 4.10.201.48085: 167 areas, 2,989 configs, 6,879 slots (2,161 loot, 553 fixed), 113 contract awards; 1,434,377 bytes minified. PTU 5.0.202.35026: 169 areas, 3,417 configs, 18,851 slots (2,211 loot, 12,218 fixed), 2,931,191 bytes.
+Where items spawn and what hands them out. `areas[]` is one row per harvestable slot preset (the rulebook for one kind of place): for each spawn-point tag combination it lists what may spawn there by relative weight, either a container that rolls a loot table, a harvestable whose entity has a fixed loadout (a weapon rack), or a loose item. `contractAwards[]` lists items contract generators hand over (`ItemAwardEntityClass`). On LIVE 4.10.201.48085: 167 areas, 2,989 configs, 6,879 slots (2,161 loot, 553 fixed), 113 contract awards; 1,434,376 bytes minified. PTU 5.0.202.46035: 169 areas, 3,417 configs, 18,851 slots (2,211 loot, 12,218 fixed), 2,931,982 bytes.
 
 ## Source
 
-- Filters at `crates/sc-gamedata/src/domains/item_sources.rs:611`: `**/harvestable/**`, `**/entities/scitem/**`, `**/contracts/contractgenerator/**`, `**/tagdatabase/**`.
+- Filters at `crates/sc-gamedata/src/domains/item_sources.rs:614`: `**/harvestable/**`, `**/entities/scitem/**`, `**/contracts/contractgenerator/**`, `**/tagdatabase/**`.
 - Areas (`loot_areas`, item_sources.rs:502): every record under `harvestable/slotpresets/`. `parse_area` (item_sources.rs:450) reads `multiConfig.defaultConfig` and `multiConfig.taggedConfigs[]` (`name`, `tagList.tags`, `subConfig`), or a plain `subConfig`. `sub_configs` follows `subConfigManual`, `subConfig` and `subConfigRef` down to a `SubHarvestableConfig`.
 - Slots (`parse_slot`, item_sources.rs:376): `SubHarvestableSlot.harvestable` (a `harvestable/harvestablepresets` record, whose `entityClass` is used when the slot has no `harvestableEntityClass`), `relativeProbability`, `lootConfig` (`parse_loot_config`, item_sources.rs:329: `lootTableV3` or `lootTable`, `lootConstraints.poolFilter`, `secondaryChoices.multiLayerRecord` / `singleLayerRecord`, `totalResultsLimit`, `chanceToGenerate`). `contains` is every `SItemPortLoadoutEntryParams` class in the entity's default loadout (`loadout_items`, item_sources.rs:292).
 - Contract awards (`contract_awards`, item_sources.rs:518): `generators[].contracts[].contractResults`, walked for `ItemAwardEntityClass` (`entityClass`, `amountToAward`) under an optional `ItemAwardWeightings.weighting`.
 - Place classification (`classify_area`, item_sources.rs:167) from the preset name only, with the word table `AREA_PLACES` (item_sources.rs:105).
-- Domain at item_sources.rs:602, `parse` at item_sources.rs:646. Needs the localization table (entity display names).
-- Derives from no other dataset. `game-mining-spawns` reuses `loot_areas` (`crates/sc-gamedata/src/domains/mining_spawns.rs:837`); `game-item-obtain` reads the published file.
+- Domain at item_sources.rs:602, `parse` at item_sources.rs:649. Needs the localization table (entity display names).
+- Derives from no other dataset. `game-mining-spawns` reuses `loot_areas` (`crates/sc-gamedata/src/domains/mining_spawns.rs:1021`); `game-item-obtain` reads the published file.
 
 ## Shape
 
@@ -104,8 +104,8 @@ Nothing. Not in `PROSE_FIELDS`; the file holds names only.
 ## Consumers
 
 - **SCMCP:** `src/versions.ts:47` (collection `areas`); `src/itemfinder.ts:67`, `:147`-`:148` (`areas`, `contractAwards`); `vendor/sc-gamedata/types.ts:29`-`:75` (`SpawnLoot`, `SpawnSlot`, `SpawnConfig`, `LootArea` with `name` and `configs` only, `ContractAward`); `vendor/sc-gamedata/obtain.ts:361`-`:375` (`fillChance`, `contains`, `poolFilter`), `:526` (`contractAwards`).
-- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:162` needs `areas`, `contractAwards`, `summary`, and both arrays must read as `query::types::LootArea` / `ContractAward`; verified on 4.10.200.58746. Mining spots join `areas[].name` (`crates/starorg-gamedata/src/query/mining.rs`).
-- **In this crate:** `game-item-obtain` (`item_obtain.rs:500`).
+- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:212` needs `areas`, `contractAwards`, `summary`, and both arrays must read as `query::types::LootArea` / `ContractAward`; verified on 4.10.200.58746. Mining spots join `areas[].name` (`crates/starorg-gamedata/src/query/mining.rs`).
+- **In this crate:** `game-item-obtain` (`item_obtain.rs:594`).
 - Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md) (`_build` equals the tag; `_schema` stem equals the file stem). [dump-reuse](../plans/specs/dump-reuse.md) E.5 lists item-sources as compatible as-is, so the field names above stay.
 
 ## Derivable data
@@ -115,7 +115,7 @@ Fields the records carry that this dataset does not read (raw values from `sc-ga
 - Respawn and despawn timers on `harvestable/harvestablepresets/*` (572 records): `respawnInSlotTime` (402 presets at `3600.0`, 49 at `7200.0`, 43 at `1200.0`, 40 at `0.0`, 31 at `1800.0`) and `despawnTimeSeconds` / `additionalWaitForNearbyPlayersSeconds` (`dispenser_med_itemslot_dcd`: 600 and 300, with `respawnInSlotTime` 1800.0). The slot and config multipliers `harvestableRespawnTimeMultiplier` (1.0 on 3,109 slots, 0.5 on 68, 0.1 on 1) and `configRespawnTimeMultiplier` (1.0 on 2,261, 0.005 on 1) sit in the slot presets next to the fields already read. The unit of `respawnInSlotTime` is not stated by the record.
 - The rest of `lootConstraints`: `fullnessFactorRange` (`{min: 0.2, max: 0.8}` on the ASD pen dispenser), `chanceToGenerateAdditionalAttachedInventories` (1.0), `advanced.pruningLevel` (`containerSize`) and `advanced.fullnessMode` (`stopAfterExceed`). Meanings not established.
 - `initialSlotsProbabilityDeepest` and `relativeProbabilityDeepest` beside the probabilities already read (3,178 `relativeProbabilityDeepest` keys across slot presets, 3,141 of them null; `initialSlotsProbabilityDeepest` is null on 2,260 of 2,262). Meaning not established.
-- Item awards of type `ContractResult_Item` (`entityClass`, `amount`, `missionResults`). `contract_awards` only walks `ItemAwardEntityClass`, which only The Collector uses, so `contractAwards` has two generators. 253 `ContractResult_Item` results sit in 19 other generator files (`thecollector.json` itself holds 51 more), for example `thecouncil_guild/headhunters/headhunters_shipambush.json` (28) and `mercenary_guild/foxwellenforcement/shipbattles/foxwell_defendentitiesandescort.json` (21), such as Council scrip `carryable_1h_cy_physical_currency_scrip_council_1` with `amount` 1 to 18. `game-wikelo-trades` already reads this type (`crates/sc-gamedata/src/domains/wikelo.rs:134`). Reading it here would give `game-item-obtain` mission rewards.
+- Item awards of type `ContractResult_Item` (`entityClass`, `amount`, `missionResults`). `contract_awards` only walks `ItemAwardEntityClass`, which only The Collector uses, so `contractAwards` has two generators. 253 `ContractResult_Item` results sit in 19 other generator files (`thecollector.json` itself holds 51 more), for example `thecouncil_guild/headhunters/headhunters_shipambush.json` (28) and `mercenary_guild/foxwellenforcement/shipbattles/foxwell_defendentitiesandescort.json` (21), such as Council scrip `carryable_1h_cy_physical_currency_scrip_council_1` with `amount` 1 to 18. `game-wikelo-trades` already reads this type (`crates/sc-gamedata/src/domains/wikelo.rs:276`). Reading it here would give `game-item-obtain` mission rewards.
 
 Values computable by joining:
 
@@ -125,6 +125,6 @@ Values computable by joining:
 
 Parse gaps:
 
-- `loot.chance` is 1 on every loot slot and `loot.maxResults` is 0 on 232; the dataset copies them as the records give them. `game-item-obtain` treats 0 as one roll (`crates/sc-gamedata/src/query/obtain.rs:814`), which no record states.
+- `loot.chance` is 1 on every loot slot and `loot.maxResults` is 0 on 232; the dataset copies them as the records give them. `game-item-obtain` treats 0 as one roll (`crates/sc-gamedata/src/query/obtain.rs:845`), which no record states.
 - 50 areas have no `family`, and 13 no place; `summary.unplacedAreas` lists 12 of them.
-- PTU 5.0.202.35026 has 12,218 fixed slots against 553 on LIVE; worth checking whether that is new content or a change in how presets nest before the next LIVE build.
+- PTU 5.0.202.46035 has 12,218 fixed slots against 553 on LIVE; worth checking whether that is new content or a change in how presets nest before the next LIVE build.

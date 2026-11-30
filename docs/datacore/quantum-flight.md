@@ -1,7 +1,7 @@
 ---
 title: Quantum travel, interdiction, jump points and ship flight
 tags: [docs, datacore]
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Quantum travel, interdiction, jump points and ship flight
@@ -239,7 +239,7 @@ With `tunnelLength` 110,000 and tunnel `maxSpeed` 1300, a clean transit takes at
 
 Jump points are ordinary `StarMapObject` records named `starmap/pu/**/jumppoint_*.json` (23 on LIVE, including one template). The usual values are `size` 313,900, `quantumTravelData.obstructionRadius` 10,500, `arrivalRadius` 18,000, `adoptionRadius` 500,000 (all four on 18 of 23; the two Hurston/microTech points and the wreck-site record differ in `adoptionRadius` or `arrivalRadius`); `jumppoint_nyx_castra` and `jumppoint_nyx_pyro` instead carry `obstructionRadius` 419,700 and `arrivalRadius` 1800. Their `type` is `Anomaly` for most, `JumpPoint` for the Stanton–Terra and Stanton–Magnus records, `PointOfInterest` for the two Hurston/microTech ones. `StarMapObjectType.validQuantumTravelDestination` is false for `JumpPoint` and `Anomaly`. No field on the object names the destination system: the link between the two ends of a jump is not in these records.
 
-`SSolarSystem` (3 records, same on PTU): `Name`, `SolarSystemRecord` (the star map root), `DefaultLocation`, `galacticPosition` (Stanton 49.53, −2.63, 16.48; Pyro 40.13, 8.41, −17.22; Nyx 20.0, 8.41, −17.22), and two tint colours. game-starmap does not read `galacticPosition`.
+`SSolarSystem` (3 records, same on PTU): `Name`, `SolarSystemRecord` (the star map root), `DefaultLocation`, `galacticPosition` (Stanton 49.53, −2.63, 16.48; Pyro 40.13, 8.41, −17.22; Nyx 20.0, 8.41, −17.22), and two tint colours. game-starmap publishes `galacticPosition` and `defaultLocation` in `systems[]`.
 
 ## Ship flight
 
@@ -329,7 +329,7 @@ Quantum jump:
 7. Cooldown. `params.cooldownTime` (7.4 – 35.2 s). Stated.
 8. Fuel. `quantumFuelRequirement` × distance in an unstated unit, drawn from the quantum tank during the `Travelling` state. Inference.
 
-No published dataset computes a trip time. game-ship-components copies the drive inputs; game-starmap adds `minimumQuantumStartEstimate` (`size` + 2000). The inputs it copies are the right ones for the estimate above; `params.interdictionEffectTime` and the calibration angle fields are the only standard-jump numbers left out.
+No published dataset computes a trip time. game-ship-components copies the drive inputs; game-starmap adds `minimumQuantumStartEstimate` (`size` + 2000). The inputs it copies are the right ones for the estimate above, now including `params.interdictionEffectTime` and the calibration angle fields.
 
 Interdiction:
 

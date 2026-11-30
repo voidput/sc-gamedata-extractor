@@ -1,18 +1,18 @@
 ---
 title: game-containers (game-containers.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-containers (game-containers.json)
 
-Every `InventoryContainer` record: cargo grids, personal storage, lockers, backpacks, armour pockets and loot boxes, with their interior dimensions and a volume and SCU figure computed from them. A record whose dimensions are a stand-in for "unbounded" (the landing zone's 999 × 999 × 999) is flagged instead of reported as capacity. On LIVE 4.10.201.48085: 596 containers, 581 with a volume, 1 unbounded, largest 21,952 SCU (by this file's formula); 165,713 bytes minified. PTU 5.0.202.35026: 593 containers, 164,969 bytes.
+Every `InventoryContainer` record: cargo grids, personal storage, lockers, backpacks, armour pockets and loot boxes, with their interior dimensions and a volume and SCU figure computed from them. A record whose dimensions are a stand-in for "unbounded" (the landing zone's 999 × 999 × 999) is flagged instead of reported as capacity. On LIVE 4.10.201.48085: 596 containers, 581 with a volume, 1 unbounded, largest 21,952 SCU (by this file's formula); 165,712 bytes published (revision 8 `build.json`). PTU 5.0.202.46035 (revision 4): 594 containers, 579 with a volume, 165,224 bytes.
 
 ## Source
 
-- Filter at `crates/sc-gamedata/src/domains/containers.rs:133`: `**/inventorycontainers/**`. Only records of type `InventoryContainer` are parsed (`parse_containers`, containers.rs:100); the other records in that folder (`LandingZoneInventory` ×3, `InventoryContainerManager` `starcitizen.json`) are skipped.
+- Filter at `crates/sc-gamedata/src/domains/containers.rs:136`: `**/inventorycontainers/**`. Only records of type `InventoryContainer` are parsed (`parse_containers`, containers.rs:100); the other records in that folder (`LandingZoneInventory` ×3, `InventoryContainerManager` `starcitizen.json`) are skipped.
 - Per record (`parse_container`, containers.rs:53): `interiorDimensions` (`Vec3`), `inventoryType` (its string, or its `_Type_`), `excludedItemSubTypes[]`.
-- Domain at containers.rs:124, `parse` at containers.rs:137. No localization. Derives from no other dataset.
+- Domain at containers.rs:124, `parse` at containers.rs:140. No localization. Derives from no other dataset.
 
 ## Shape
 
@@ -62,7 +62,7 @@ Nothing. Not in `PROSE_FIELDS`.
 ## Consumers
 
 - **SCMCP:** `src/versions.ts:41`, generic dataset access, collection `containers`. No field-level reader.
-- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:160` needs `containers` and `summary` (no typed reader); verified on 4.10.200.58746. Its Developer-mode fixtures (`crates/starorg-core/tests/fixtures/dev-shapes/game-containers.json`) use `interiorDimensions`, `volumeCubicMetres`, `approxScu`.
+- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:210` needs `containers` and `summary` (no typed reader); verified on 4.10.200.58746. Its Developer-mode fixtures (`crates/starorg-core/tests/fixtures/dev-shapes/game-containers.json`) use `interiorDimensions`, `volumeCubicMetres`, `approxScu`.
 - Not read by snares, MCsim, Bindscape or sc-telemetry.
 - Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md). [dump-reuse](../plans/specs/dump-reuse.md) E.5 lists containers as compatible as-is.
 

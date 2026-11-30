@@ -1,20 +1,20 @@
 ---
 title: game-weapons (game-weapons.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-weapons (game-weapons.json)
 
-The combat baseline. Every ship weapon and personal (FPS) weapon is joined to the ammunition it fires, with the derived numbers a loadout tool shows: DPS, alpha, fire rate, range, spread, power, EM, ammo capacity, HP, heat and capacitor sustain. Missiles and torpedoes are listed too. On LIVE 4.10.201.48085 it holds 241 `shipWeapons` (219 with a DPS), 492 `fpsWeapons` (360 with a DPS) and 67 `missiles`, indexed against 249 ammo records. Published size: 968,325 bytes minified (`jq -c . | wc -c`). The `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`) is not in that figure; with it the same command prints 968,352.
+The combat baseline. Every ship weapon and personal (FPS) weapon is joined to the ammunition it fires, with the derived numbers a loadout tool shows: DPS, alpha, fire rate, range, spread, power, EM, ammo capacity, HP, heat and capacitor sustain. Missiles and torpedoes are listed too. On LIVE 4.10.201.48085 it holds 241 `shipWeapons` (219 with a DPS), 492 `fpsWeapons` (360 with a DPS) and 67 `missiles`, indexed against 249 ammo records. Published size: 1,131,305 bytes minified (LIVE r8 `build.json`), including the `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`). PTU 5.0.202.46035: 245 `shipWeapons` (222 with a DPS), 505 `fpsWeapons` (373), 80 `missiles`, 256 ammo records.
 
 ## Source
 
-- **Records** (domain filters, `crates/sc-gamedata/src/domains/weapons.rs:818`):
+- **Records** (domain filters, `crates/sc-gamedata/src/domains/weapons.rs:821`):
   - `**/entities/scitem/ships/weapons/**`: ship guns, mining lasers, tractor and salvage heads, rocket pods, and the `missiles/` folder.
   - `**/entities/scitem/weapons/**`: FPS weapons, magazines, melee and gadgets.
   - `**/ammoparams/**`: `AmmoParams` records, indexed by lower-cased short name (`index_ammo`, `weapons.rs:557`).
-- **Split** (`Weapons::parse`, `weapons.rs:830`):
+- **Split** (`Weapons::parse`, `weapons.rs:833`):
   - A record under `/scitem/ships/weapons/` that has `SCItemMissileParams` becomes a missile (`parse_missile`, `weapons.rs:747`).
   - Any other record there that has `SCItemWeaponComponentParams` becomes a `ship` weapon.
   - A record under `/scitem/weapons/` that has `SCItemWeaponComponentParams` becomes an `fps` weapon (`parse_weapon`, `weapons.rs:611`).
@@ -22,7 +22,7 @@ The combat baseline. Every ship weapon and personal (FPS) weapon is joined to th
 - **Ammo link** (`weapons.rs:618-636`):
   - A ship gun's own `SAmmoContainerComponentParams.ammoParamsRecord` comes first.
   - Otherwise, the FPS default loadout entry whose `itemPortName` contains `magazine` (`default_magazine_name`, `weapons.rs:578`) gives the magazine entity by `entityClassName`. That magazine's `SAmmoContainerComponentParams` gives the ammo and `maxAmmoCount`.
-- **Ammo parsing:** shared with [game-ammo](game-ammo.md) (`parse_ammo`, `crates/sc-gamedata/src/domains/ammo.rs:220`). Damage always comes from the ammo, never from the weapon.
+- **Ammo parsing:** shared with [game-ammo](game-ammo.md) (`parse_ammo`, `crates/sc-gamedata/src/domains/ammo.rs:308`). Damage always comes from the ammo, never from the weapon.
 - **Shared helpers** (`crates/sc-gamedata/src/helpers_items.rs`):
   - `display_name` and `manufacturer_of` (`:97`).
   - `resource_profile` (`:167`): the `ItemResourceComponentParams` state named `Online`, or the first state.
@@ -31,7 +31,7 @@ The combat baseline. Every ship weapon and personal (FPS) weapon is joined to th
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `shipWeapons[]`, `fpsWeapons[]`, `missiles[]` and `summary`. `_schema: "game-weapons@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `shipWeapons[]`, `fpsWeapons[]`, `missiles[]` and `summary`. `_schema` is `"game-weapons@1"` (since tags 4.10.201.48085 / 5.0.202.35026).
 
 `summary`: `{shipWeapons, shipWeaponsWithDps, fpsWeapons, fpsWeaponsWithDps, missiles, ammo}`. On LIVE it is `241, 219, 492, 360, 67, 249`. `summary.ammo` is the size of the ammo index, not the number of ammo records that a weapon uses (226 are used).
 
@@ -142,7 +142,7 @@ LIVE mode kinds. Ship: sequence 148, beam 48, other 24, rapid 21, single 15, cha
 
 There is no `Estimate` suffix and no `_assumptions` block. The numbers below are computed by this crate, not read from the records:
 
-- **Headline mode:** the mode with the highest `dps`, or the first mode when none has a DPS (`weapons.rs:646`). The row-level `dps`, `alpha`, `fireRate`, `spread` and `heatPerShot` all come from that one mode.
+- **Headline mode:** the mode with the highest `dps`, or the first mode when none has a DPS (`weapons.rs:646-654`). The row-level `dps`, `alpha`, `fireRate`, `spread` and `heatPerShot` all come from that one mode.
 - **`alpha` and `dps`:** these assume every pellet hits and that no falloff applies.
 - **`range`:** `speed × lifetime`. This ignores the `falloff` that the ammo row carries.
 - **`sustain()`** (`weapons.rs:283`) chooses the limit in this order:
@@ -161,12 +161,12 @@ Nothing. `game-weapons.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src/l
 ## Consumers
 
 - **MCsim** (`/home/zedwil/git/persim`):
-  - `scripts/build_fire.py:131`: `missiles[]` by `recordName` stem, for `name` and `damage`. These are used when `game-fire.hitExplosion` is absent (`:144-146`).
-  - `scripts/build_fire.py:230-255`: `shipWeapons[]` with `type == "WeaponGun"` and `size >= 1`. It reads `ammo.damage`, `ammo.damagePerShot`, `modes[0].alpha`, `alpha`, `name`, `recordName`, `manufacturer`, `fireRate` and `ammo.penetration`.
-  - `scripts/build_data.py:205-233, 289`: `shipWeapons[]` by `recordName`. It reads `ammo.recordName`, `ammo.speed`, `ammo.lifetime`, `ammo.range`, `modes[].spread`, `spread`, `name`, `size`, `fireRate`, `alpha`, `dps` and `ammoCapacity`. It opens the raw ammo record for `inheritVelocity`, because this dataset drops that field.
-  - `scripts/build_ordnance.py:72-75`: `missiles[]` `recordName` to `name`.
+  - `scripts/build_fire.py:138`: `missiles[]` by `recordName` stem, for `name` and `damage`. These are used when `game-fire.hitExplosion` is absent (`:151-152`).
+  - `scripts/build_fire.py:246-273` (`guns`): `shipWeapons[]` with `type == "WeaponGun"` and `size >= 1`. It reads `ammo.damage`, `ammo.damagePerShot`, `modes[0].alpha`, `alpha`, `name`, `recordName`, `manufacturer`, `fireRate` and `ammo.penetration`.
+  - `scripts/build_data.py:208-236, 291`: `shipWeapons[]` by `recordName`. It reads `ammo.recordName`, `ammo.speed`, `ammo.lifetime`, `ammo.range`, `modes[].spread`, `spread`, `name`, `size`, `fireRate`, `alpha`, `dps` and `ammoCapacity`. It opens the raw ammo record for `inheritVelocity`, because this dataset drops that field.
+  - `scripts/build_ordnance.py:80-86` (`name_strings`): `missiles[]` `recordName` to `name`.
 - **starorg-codex** (`~/git/starorg-codex`, branch `dev`):
-  - `crates/starorg-mcp/src/prebuilt.rs:185` needs `shipWeapons`, `fpsWeapons`, `missiles` and `summary` with schema 1.
+  - `crates/starorg-mcp/src/prebuilt.rs:235` needs `shipWeapons`, `fpsWeapons`, `missiles` and `summary` with schema 1.
   - `crates/starorg-mcp/src/tools.rs:826-863` routes `WeaponPersonal`, `WeaponGun`, `Missile`, `MissileLauncher`, `WeaponMining` and `Bomb` items here. It matches rows by `id`, or by the `recordName` tail.
   - `crates/starorg-gamedata/src/query/mining.rs:59-110` reads `shipWeapons[]` `name`, `recordName`, `type`, `size` and `modes[].kind/dps`. It takes the first `beam` mode's `dps` of S1/S2 `WeaponMining` rows as laser power.
 - **SCMCP, snares, Bindscape, sc-telemetry:** no reference to this file.
@@ -186,8 +186,8 @@ These come from records the game already ships. Nothing here adds to CIG's data.
   - `entities/scitem/ships/weapons/missiles/bomb_*.json` carry `SCItemBombParams`, not `SCItemMissileParams`, so `parse_missile` returns `None`. They are also not ship weapons, so all 3 bombs (`bomb_s03_fski_thunderball`, `bomb_s05_fski`, `bomb_s10_fski_colossus`) are dropped.
   - They carry `armTime`, `igniteTime`, `maxLifetime`, `explosionSafetyDistance`, and `explosionParams.{minRadius, maxRadius, damage}`. For example, `bomb_s05_fski` has `minRadius` 100, `maxRadius` 100 and `DamagePhysical` 22346 + `DamageEnergy` 24356.
   - The two `mine_test*` records are also skipped.
-  - See the planned `game-ordnance` in [consumer-datasets](../plans/specs/consumer-datasets.md) section 3.
-- **EMP devices:** `entities/scitem/ships/weapons/emp/*.json` (7 records) carry `SCItemEMPParams`. For example, `aegs_emp_device_s4` has `chargeTime` 20, `distortionDamage` 2750, `empRadius` 750, `minEmpRadius` 250, `unleashTime` 1.5 and `cooldownTime` 22. None of the three domain branches reads them.
+  - [game-ordnance](game-ordnance.md) now publishes all three as `bombs[]` and the two mines as `mines[]`, with these fuse and explosion fields ([consumer-datasets](../plans/specs/consumer-datasets.md) section 3).
+- **EMP devices:** `entities/scitem/ships/weapons/emp/*.json` (7 records) carry `SCItemEMPParams`. For example, `aegs_emp_device_s4` has `chargeTime` 20, `distortionDamage` 2750, `empRadius` 750, `minEmpRadius` 250, `unleashTime` 1.5 and `cooldownTime` 22. None of the three domain branches here reads them; [game-ship-components](game-ship-components.md) `emp[]` publishes these numbers.
 - **More missile fields:** `SCItemMissileParams` has more than this dataset reads.
   - `targetingParams`: `trackingSignalMin`, `lockSignalAmplifier`, `minRatioForLock`, `lockIncreaseRate`, `lockResolutionRadius`, `signalResilienceMin/Max` and `maxTimesCanMiss`. `misl_s05_ir_taln_valkyrie` has 22, 2.5, 1, 0.6, 700, 1/1.7 and −1.
   - Root: `armTime`, `igniteTime` and `explosionSafetyDistance`.
@@ -200,7 +200,7 @@ These come from records the game already ships. Nothing here adds to CIG's data.
   - FPS (the 492 ranged records): `Rifle` 144, `Pistol` 72, `SMG` 59, `Shotgun` 45, `Sniper` 43, `LMG` 13, `Shouldered` 11, `Special` 8, `@item_TypeGadget` 37, `@LOC_PLACEHOLDER` 26, and no `SCItemPurchasableParams` on 34.
   - This gives a weapon class without parsing names. It is a key, so it resolves through the string table and adds no prose.
 - **Restock and repool:** `SAmmoContainerComponentParams.maxRestockCount` is 3 on all 217 ship weapon records that have an ammo container (198 `WeaponGun`, 12 `TractorBeam`, 6 `SalvageHead`, 1 `TowingBeam`). The 24 mining lasers have no container. `SCItemWeaponComponentParams.ammoRepoolParams` holds `{bulletsPerSecond: 30, unstowMagDuration: 3, fullMagMergeDuration: 0.01}` on `klwe_laserrepeater_s3`.
-- **Ammo `inheritVelocity`:** on the root of the `AmmoParams` record. MCsim reads it raw (`build_data.py:207`). It belongs on `ammo`.
+- **Ammo `inheritVelocity`:** on the root of the `AmmoParams` record. MCsim reads it raw (`build_data.py:209`). It belongs on `ammo`.
 - **FPS attachment ports:** `SItemPortContainerComponentParams.Ports[]` holds `Name`, `MinSize` and `MaxSize`. For `behr_rifle_ballistic_01` they are `magazine_attach` 1..1, `optics_attach` 1..2, `barrel_attach` 2..2 and `underbarrel_attach` 1..2.
 - **FPS fire-action fields:** `spinUpTime`, `spinDownTime`, `wearPerShot`, `recoil` and `localisedName` are present on FPS fire actions.
 - **AI ranges:** `weaponAIData.idealCombatRange` and `maxFiringRange` are 30 and 50 on the P4-AR. The meaning for players is not established.
@@ -218,7 +218,7 @@ These come from records the game already ships. Nothing here adds to CIG's data.
 **Parse gaps (with evidence)**
 
 - **Impact damage replaced by explosion damage:**
-  - The ammo damage comes from the first non-zero `DamageInfo` found under `projectileParams` (`find_damage`, `ammo.rs:162`). In DataCore key order, `detonationParams` comes before `damage`, so for the 26 ammo records with a non-zero explosion the explosion damage is reported. On 25 of them a non-zero impact damage is dropped (0.0001 or less on 11 of those); the 26th has no impact damage. This feeds `alpha`, `dps` and `damageType` here.
+  - The ammo damage comes from the first non-zero `DamageInfo` found under `projectileParams` (`find_damage`, `ammo.rs:251`). In DataCore key order, `detonationParams` comes before `damage`, so for the 26 ammo records with a non-zero explosion the explosion damage is reported. On 25 of them a non-zero impact damage is dropped (0.0001 or less on 11 of those); the 26th has no impact damage. This feeds `alpha`, `dps` and `damageType` here.
   - For example, `ksar_pistol_energy_01_ammo_plasma` has impact 41 but `damageTotal` 1, and `HRST_Nova_BallisticCannon_S5_AMMO` has impact 18500 but `damageTotal` 13500.
   - The full list is in [game-ammo](game-ammo.md).
 - **FPS magazine referenced only by GUID path:** 7 FPS weapons name their magazine only by `entityClassReference`, with `entityClassName` empty. `default_magazine_name` reads only `entityClassName`, so these rows have no ammo, DPS or capacity. They are `apar_special_ballistic_02` (Animus launcher), `apar_special_ballistic_02_mat01`, and the 5 Cambio SRT records (`grin_salvage_repair_01`, `_01_store01`, `_01_store01_prop`, `_01_lumi01` and `grin_salvage_repair_IASI`). Their `entityClassReference` points at `magazines/apar_special_ballistic_02_mag.json` and `magazines/grin_tool_01_mag.json`.

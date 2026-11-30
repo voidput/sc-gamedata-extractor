@@ -1,21 +1,21 @@
 ---
 title: game-armor (game-armor.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-armor (game-armor.json)
 
-Personal armour and clothing: what a character wears, and what it protects against. Each row has its slot, weight class, mass, temperature range, radiation, g-force resistance and storage. Armour rows also have the damage-resistance profile they point at, with per-type multipliers, impact-force resistance and EM signature. LIVE 4.10.201.48085 has 2,497 `armor` rows and 1,874 `clothing` rows. Published size: 2,115,970 bytes minified (`jq -c . | wc -c`), the largest of the item datasets. The `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`) is not in that figure; with it the same command prints 2,115,995.
+Personal armour and clothing: what a character wears, and what it protects against. Each row has its slot, weight class, mass, temperature range, radiation, g-force resistance and storage. Armour rows also have the damage-resistance profile they point at, with per-type multipliers, impact-force resistance and EM signature. LIVE 4.10.201.48085 has 2,497 `armor` rows and 1,874 `clothing` rows. Published size: 2,115,994 bytes (LIVE revision 8 `build.json`, `_schema` key included), the largest of the item datasets. The `_schema` key dates from tags 4.10.201.48085 / 5.0.202.35026 (commit `b9e3700d0`). PTU 5.0.202.46035 (revision 4): 2,741 `armor` and 1,960 `clothing` rows, 2,325,462 bytes.
 
 ## Source
 
-- **Records** (filters, `crates/sc-gamedata/src/domains/armor.rs:223`):
+- **Records** (filters, `crates/sc-gamedata/src/domains/armor.rs:226`):
   - `**/entities/scitem/characters/human/armor/**`, `.../starwear/**` and `.../clothing/**`: the worn items.
   - `**/damage/**`: `DamageResistanceMacro` records.
   - `**/inventorycontainers/**`: storage capacity.
-- **Prune** (`armor.rs:238`): worn-item records keep only `SAttachableComponentParams.AttachDef`, `SCItemClothingParams`, `SCItemSuitArmorParams`, `SCItemInventoryContainerComponentParams` and `SEntityPhysicsControllerParams.PhysType`. Whole, they would take 3.0 GB on LIVE. `SCItemClothingParams`, `SCItemSuitArmorParams` and `SCItemInventoryContainerComponentParams` are kept whole. Any other component on these records cannot be read without widening the prune.
-- **Split** (`Armor::parse`, `armor.rs:256`):
+- **Prune** (`armor.rs:241`): worn-item records keep only `SAttachableComponentParams.AttachDef`, `SCItemClothingParams`, `SCItemSuitArmorParams`, `SCItemInventoryContainerComponentParams` and `SEntityPhysicsControllerParams.PhysType`. Whole, they would take 3.0 GB on LIVE. `SCItemClothingParams`, `SCItemSuitArmorParams` and `SCItemInventoryContainerComponentParams` are kept whole. Any other component on these records cannot be read without widening the prune.
+- **Split** (`Armor::parse`, `armor.rs:259`):
   - A record under `/entities/scitem/characters/` whose `AttachDef.Type` starts with `Char_Armor_` goes to `armor`.
   - One that starts with `Char_Clothing_` goes to `clothing`.
   - Templates are dropped (`item_identity`, `crates/sc-gamedata/src/helpers_items.rs:117`).
@@ -84,7 +84,7 @@ Nothing. The file is not in `PROSE_FIELDS` and has no `_redacted` key. One row c
 ## Consumers
 
 - **starorg-codex** (`dev`):
-  - `crates/starorg-mcp/src/prebuilt.rs:155` needs `armor`, `clothing`, `bySlot` and `summary`, schema 1, verified on `4.10.200.58746`.
+  - `crates/starorg-mcp/src/prebuilt.rs:205` needs `armor`, `clothing`, `bySlot` and `summary`, schema 1, verified on `4.10.200.58746`.
   - `crates/starorg-mcp/src/tools.rs:830` routes `Char_Armor*` and `Char_Clothing*` items here, and matches rows by `id` or the `recordName` tail.
   - `crates/starorg-cli/tests/memory_limit.rs:98-117` extracts this domain under a 1.5 GB cap. The prune is what keeps it near 0.9 GB.
 - **MCsim, SCMCP, snares, Bindscape, sc-telemetry:** no reference.
@@ -95,7 +95,7 @@ Nothing. The file is not in `PROSE_FIELDS` and has no `_redacted` key. One row c
 
 ## Derivable data
 
-These come from records the game already ships. Nothing here adds to CIG's data. `SCItemSuitArmorParams` is kept whole by the prune (`armor.rs:238`), so its fields (body parts, aim limits) are already in memory. Carry slots and EVA thrust sit on other components and need the prune widened for those components. Counts below are over the local `extracted-data` character records (5,044 files, 4,512 of them `Char_Armor_*` or `Char_Clothing_*`).
+These come from records the game already ships. Nothing here adds to CIG's data. `SCItemSuitArmorParams` is kept whole by the prune (`armor.rs:241`), so its fields (body parts, aim limits) are already in memory. Carry slots and EVA thrust sit on other components and need the prune widened for those components. Counts below are over the local `extracted-data` character records (5,044 files, 4,512 of them `Char_Armor_*` or `Char_Clothing_*`).
 
 **Fields the source records carry but the dataset does not read**
 

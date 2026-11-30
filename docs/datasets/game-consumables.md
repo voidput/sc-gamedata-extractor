@@ -1,16 +1,16 @@
 ---
 title: game-consumables (game-consumables.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-consumables (game-consumables.json)
 
-Medpens, pills, food and drink, and what taking one does. Each item's contents (subtype references with a ratio) are joined to the ConsumableTypeDatabase, where effects are quoted per micro-SCU. The totals are then worked out for the item's volume: health restored, stat changes (Hunger, Thirst, BloodDrugLevel and so on), buffs, gases and resources. LIVE 4.10.201.48085 has 231 consumables and 83 subtypes. Published size: 118,075 bytes minified (`jq -c . | wc -c`). The `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`) is not in that figure; with it the same command prints 118,106.
+Medpens, pills, food and drink, and what taking one does. Each item's contents (subtype references with a ratio) are joined to the ConsumableTypeDatabase, where effects are quoted per micro-SCU. The totals are then worked out for the item's volume: health restored, stat changes (Hunger, Thirst, BloodDrugLevel and so on), buffs, gases and resources. LIVE 4.10.201.48085 has 231 consumables and 83 subtypes. Published size: 118,105 bytes (LIVE revision 8 `build.json`, `_schema` key included; the key dates from tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`). PTU 5.0.202.46035 (revision 4) has the same counts, 118,104 bytes.
 
 ## Source
 
-- **Records** (filters, `crates/sc-gamedata/src/domains/consumables.rs:321`):
+- **Records** (filters, `crates/sc-gamedata/src/domains/consumables.rs:324`):
   - `**/entities/scitem/consumables/**`: medical items.
   - `**/entities/scitem/carryables/1h/**`: food and drink.
   - `**/consumabletypesdatabase/**`: the single `ConsumableTypeDatabase` record (`consumabletypes.json`).
@@ -97,7 +97,7 @@ Nothing. The file is not in `PROSE_FIELDS` and has no `_redacted` key. `effectDe
 ## Consumers
 
 - **starorg-codex** (`dev`):
-  - `crates/starorg-mcp/src/prebuilt.rs:159` needs `consumables`, `subtypes` and `summary`, schema 1, verified on `4.10.200.58746`.
+  - `crates/starorg-mcp/src/prebuilt.rs:209` needs `consumables`, `subtypes` and `summary`, schema 1, verified on `4.10.200.58746`.
   - `crates/starorg-mcp/src/tools.rs:861` routes `FPS_Consumable`, `Food`, `Drink` and `Bottle` items here, and matches by `id` or the `recordName` tail.
 - **MCsim, SCMCP, snares, Bindscape, sc-telemetry:** no reference.
 - **Contracts:**

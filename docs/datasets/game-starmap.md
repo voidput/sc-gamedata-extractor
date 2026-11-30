@@ -1,29 +1,30 @@
 ---
 title: game-starmap (game-starmap.json)
 tags: [docs, datasets]
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # game-starmap (game-starmap.json)
 
-Every `StarMapObject` record (star systems, stars, planets, moons, stations, outposts, points of interest, asteroids), with its parent chain, type, jurisdiction, amenities, quantum-travel geometry and, where the solar-system object containers place it, a position in metres. On LIVE 4.10.201.48085 it holds 2132 locations (958 visible, 1174 flagged `hiddenInStarmap`). The extract is 1,369,766 bytes minified; with `description` stripped as publish does, about 1,158,534 bytes.
+Every `StarMapObject` record (star systems, stars, planets, moons, stations, outposts, points of interest, asteroids), with its parent chain, type, jurisdiction, amenities, quantum-travel geometry and, where the solar-system object containers place it, a position in metres. On LIVE 4.10.201.48085 it holds 2132 locations (958 visible, 1174 flagged `hiddenInStarmap`). The extract is 1,372,107 bytes minified (`jq -c . | wc -c`); with `description` stripped as publish does, 1,160,902 bytes (`build.json` LIVE r8).
 
 ## Source
 
-- DataCore records, selected by the filters in `crates/sc-gamedata/src/domains/starmap.rs:451`:
+- DataCore records, selected by the filters in `crates/sc-gamedata/src/domains/starmap.rs:547`:
   - `StarMapObject` under `**/starmap/**` and `**/starmapobject/**` (one per location).
-  - `StarMapObjectTypes.types[]` (`_RecordId_` → `name`) for `type` (`build_type_names`, starmap.rs:205).
-  - `StarMapAmenityTypes.amenityTypes[]` for `amenities` (starmap.rs:210).
+  - `StarMapObjectTypes.types[]` (`_RecordId_` → `name`) for `type` (`build_type_names`, starmap.rs:268).
+  - `StarMapAmenityTypes.amenityTypes[]` for `amenities` (`build_amenity_names`, starmap.rs:273).
+  - `QuantumDriveGlobalParams` under `**/globalquantumdriveparams/**` for `minimumQuantumStartEstimate` (`quantum_start_estimates`, starmap.rs:358).
   - `Jurisdiction` records under `**/lawsystem/jurisdictions/**`, so `jurisdiction` names match [game-law](game-law.md).
   - `SSolarSystem` records under `**/ssolarsystem/**` (Stanton, Pyro, Nyx) for `systems[]` (`parse_solar_systems`, starmap.rs).
-  - `EntityClassDefinition.MonitoredZone` and `MonitorZoneJammer` for zone reach (`entity_radius`, starmap.rs:129). The module comment (starmap.rs:15) says the `**/entities/monitoredzone` filter never selects anything, so `monitoredRadius` is always the 50,000 km default (`DEFAULT_MONITORED_KM`, starmap.rs:124).
-- Archive files: `**/ObjectContainers/PU/system/*/*system.socpak` and the containers they reference (`Domain::files`, starmap.rs:464), read by `crates/sc-gamedata/src/domains/socpak.rs` (`Containers::extract` :661, `load_placements` :808, `load_zones` :853, `load_spins` :875). DataCore places nothing in space; positions, rotation and zone radii come only from these containers, joined to the record by id.
-- Code: `parse_location` (starmap.rs:222), `build_locations` (starmap.rs:294), `Domain::parse` (starmap.rs:473).
+  - `EntityClassDefinition.MonitoredZone` and `MonitorZoneJammer` for zone reach (`entity_radius`, starmap.rs:192). The module comment (starmap.rs:15) says the `**/entities/monitoredzone` filter never selects anything, so `monitoredRadius` is always the 50,000 km default (`DEFAULT_MONITORED_KM`, starmap.rs:187).
+- Archive files: `**/ObjectContainers/PU/system/*/*system.socpak` and the containers they reference (`Domain::files`, starmap.rs:562), read by `crates/sc-gamedata/src/domains/socpak.rs` (`Containers::extract` :667, `load_placements` :814, `load_zones` :859, `load_spins` :881). DataCore places nothing in space; positions, rotation and zone radii come only from these containers, joined to the record by id.
+- Code: `parse_location` (starmap.rs:285), `build_locations` (starmap.rs:387), `Domain::parse` (starmap.rs:571).
 - Derives from no other dataset. `build_locations` is shared with [game-mining-spawns](game-mining-spawns.md), which calls it without containers.
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `locations[]`, `systems[]` (left out when no `SSolarSystem` record is extracted), `byType{}`, `summary{}`. `_schema: "game-starmap@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `_assumptions[1]` (the `minimumQuantumStartEstimate` note, `QUANTUM_START_ASSUMPTIONS`), `locations[]`, `systems[]` (left out when no `SSolarSystem` record is extracted), `byType{}`, `summary{}`. `_schema: "game-starmap@1"` since tags 4.10.201.48085 / 5.0.202.35026.
 
 `summary` (LIVE): `locations` 2132, `visible` 958, `hidden` 1174, `positioned` 459, `turning` 548, `rotating` 27, `armistice` 26, `monitored` 101, `jammed` 1, `typeNamesResolved` 21.
 
@@ -64,6 +65,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `locations[]`, `systems[]` (l
 | `jammerRadius` | number? | Comms-jammer reach | m; 1 | container jammer, else `MonitorZoneJammer` entity, else 40 km default |
 | `path` | string[]? | Names from the root down to the parent | 2038 | walk of `parent` |
 | `system` | string? | First entry of `path` | Stanton 960, Pyro 584, Nyx 494, none 94 | walk of `parent` |
+| `minimumQuantumStartEstimate` | number? | **Estimate.** Planets and moons: `size` + `minimumAltitudeForQuantum`, metres from the centre at which a quantum jump may start; terrain and atmosphere not counted (`_assumptions`) | m; 33 (14 Planet, 19 Moon), e.g. Aberdeen 276,000 | `size` + `QuantumDriveGlobalParams.minimumAltitudeForQuantum` (starmap.rs:358) |
 | `skipCollisionCheckIfInArrivalRadius` | true? | Present only when the record's flag is true. Inference: the route collision test is skipped when the ship is already inside the object's arrival radius | absent on LIVE (the field does not exist there); PTU 5.0.202.46035: 24, all under `starmap/pu/mission_item/` (quantum, distress, patrol, refuel, bounty and rendezvous beacons) | `skipCollisionCheckIfInArrivalRadius` |
 | `overrideShowInRouteOnly` | string? | The record's enum value, present only when it is not `NoOverride`. Meaning beyond the name not established | absent on LIVE (all 2132 are `NoOverride`); PTU: `True` on 293, 200 of them under `starmap/pu/system/pyro/pyro1/lagrange/pyro1_l3/` plus `pyro1_l3` itself | `overrideShowInRouteOnly` |
 
@@ -96,9 +98,9 @@ Example (trimmed, real):
 
 ## Derived, estimated and curated values
 
-- `monitoredRadius` is a constant default (50,000 km), not read per zone: the entity record is never in scope (starmap.rs:15). `jammerRadius` falls back to a 40 km default (`DEFAULT_JAMMER_KM`, starmap.rs:126) when neither the container nor the entity gives one.
-- `local`/`turnsWith` versus `position` is a rule of the domain, not a record field: a place is "turning" when its distance from the parent container is under the parent's `gridRadius`, and it loses `position` when that distance is under the parent's `obstructionRadius` (starmap.rs:346-371).
-- `path` and `system` come from walking `parent` with a cycle guard (starmap.rs:400).
+- `monitoredRadius` is a constant default (50,000 km), not read per zone: the entity record is never in scope (starmap.rs:15). `jammerRadius` falls back to a 40 km default (`DEFAULT_JAMMER_KM`, starmap.rs:189) when neither the container nor the entity gives one.
+- `local`/`turnsWith` versus `position` is a rule of the domain, not a record field: a place is "turning" when its distance from the parent container is under the parent's `gridRadius`, and it loses `position` when that distance is under the parent's `obstructionRadius` (starmap.rs:424-470).
+- `path` and `system` come from walking `parent` with a cycle guard (starmap.rs:493).
 - `byType` counts visible locations only.
 - No curated sources. The one estimate is `minimumQuantumStartEstimate`, explained in `_assumptions`. `systems[]` and the two route flags are copied as is.
 
@@ -108,9 +110,9 @@ Example (trimmed, real):
 
 ## Consumers
 
-- **snares** `scripts/build-data.mjs`: reads `locations[]` (`:33`), refuses a file with no `position` (`:52`), and uses `type`/`name` (`kindOf`, `:40`), `system`, `parent`, `position`, `quantum.arrivalRadius`/`obstructionRadius`/`adoptionRadius` (`:77`), `size` as a planet/moon radius (`:80`), `hiddenInStarmap` (`:82`), `amenities` (`Refinery`, `Hospital`, `Hangar XL`, `Commodity Trading - Loading Dock`, `:84-88`), `armisticeRadius`, `monitoredRadius`, `jammerRadius`, `local`/`turnsWith` (`:60`), `rotationHours`, `gridRadius` (`:94`), and `_build`/`_extracted` (`:209`, `:230`).
+- **snares** `scripts/build-data.mjs`: reads `locations[]` (`:33`), refuses a file with no `position` (`:52`), and uses `type`/`name` (`kindOf`, `:40`), `system`, `parent`, `position`, `quantum.arrivalRadius`/`obstructionRadius`/`adoptionRadius` (`:77`), `size` as a planet/moon radius (`:80`), `hiddenInStarmap` (`:82`), `amenities` (`Refinery`, `Hospital`, `Hangar XL`, `Commodity Trading - Loading Dock`, `:84-88`), `armisticeRadius`, `monitoredRadius`, `jammerRadius`, `local`/`turnsWith` (`:61`), `rotationHours`, `gridRadius` (`:95`), and `_build`/`_extracted` (`:209`, `:230`).
 - **SCMCP** `src/versions.ts:42`: diffs `locations` between builds, keyed by `recordName` (`keyOf`, `:340`).
-- **starorg-codex** (branch `dev`) `crates/starorg-mcp/src/prebuilt.rs:184`: needs `locations`, `byType`, `summary`; accepts `description` stripped; takes dumps only from 2026-11-26 on (positions for plain containers at system level, sc-gamedata `350e7053b`).
+- **starorg-codex** (branch `dev`) `crates/starorg-mcp/src/prebuilt.rs:234`: needs `locations`, `byType`, `summary`; accepts `description` stripped; takes dumps only from 2026-11-26 on (positions for plain containers at system level, sc-gamedata `350e7053b`).
 - Contracts that must not break ([consumer-datasets](../plans/specs/consumer-datasets.md)): keep `_build` (snares reads `starmap._build`); `_build` equals the tag and, once added, `_schema` starts with `game-starmap` (sc-telemetry hub reader rules).
 
 ## Derivable data
@@ -134,7 +136,7 @@ Values computable by combining datasets:
 
 Parse gaps:
 
-- 94 locations have no `parent`, so no `path`/`system` (36 Outpost, 32 Manmade, 4 SolarSystem, 3 Star, and templates such as `StarMapObject.ASD_TEMPLATE`).
+- 94 locations have no `parent`, so no `path`/`system` (36 Outpost, 32 Manmade, 5 PointOfInterest, 5 Asteroid, 4 SolarSystem, 3 Anomaly, 3 Star, and templates such as `StarMapObject.ASD_TEMPLATE`).
 - Of the 958 visible locations, 271 have neither `position` nor `local` (88 Outpost, 68 PointOfInterest, 40 Manmade, 31 Asteroid…): no container placed them.
 - Nyx I, II and III have `size` 1,000,000, no `quantum`, no `rotationHours`; meaning not established (they may be unfinished records).
 - `rotationHours` carries float32 noise (`3.1099999`, `5.0300002`); positions are rounded to the millimetre but rotation is not.

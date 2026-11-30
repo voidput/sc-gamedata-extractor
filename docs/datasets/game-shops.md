@@ -1,7 +1,7 @@
 ---
 title: game-shops (game-shops.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-shops (game-shops.json)
@@ -12,7 +12,7 @@ The global rules that every shop and commodity kiosk applies. Prices are set per
 - the auto-loading fee per box size;
 - licence-tier price modifiers and the tutorial buy limit.
 
-On LIVE 4.10.201.48085 it has 46 item-type modifiers, 6 supply and 6 demand levels, 10 box prices and 2 licensed-item modifiers. Published size: 3,950 bytes minified (`jq -c . | wc -c`). Publish strips nothing here, so the parse output and the published file are the same size. The `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`) is not in that figure; with it the same command prints 3,975.
+On LIVE 4.10.201.48085 it has 46 item-type modifiers, 6 supply and 6 demand levels, 10 box prices and 2 licensed-item modifiers. Size: 3,975 bytes minified (`jq -c . | wc -c`, `_schema` included; `_schema` since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`). Publish strips nothing here, so the parse output and the published file are the same size (`build.json` of LIVE r8: 3,974 bytes, without the trailing newline).
 
 ## Source
 
@@ -22,14 +22,14 @@ On LIVE 4.10.201.48085 it has 46 item-type modifiers, 6 supply and 6 demand leve
   - `globalshopbuyingdata.json`: `GlobalShopBuyingParams`.
   - `globalshopterminaldata.json`: `GlobalShopTerminalParams` (only `maxBuyingMultiplier` is read).
 - Rust: [`crates/sc-gamedata/src/domains/shops.rs`](../../crates/sc-gamedata/src/domains/shops.rs).
-  - `impl Domain` at line 170, filters at line 179, `parse` at 183.
+  - `impl Domain` at line 170, filters at line 182, `parse` at 186.
   - `parse_selling` at 109, `parse_commodity_rules` at 159, `levels` at 133.
   - `box_sizes` is re-exported from [`cargo.rs`](../../crates/sc-gamedata/src/domains/cargo.rs) line 47. `entity_name` at 27 is the file stem of a `file://` reference.
 - No other dataset is read.
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `selling{6}`, `commodities{5}`, `buying{3}`, `summary{itemTypeModifiers}`.
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `selling{6}`, `commodities{5}`, `buying{3}`, `summary{itemTypeModifiers}`.
 
 ### selling
 
@@ -81,7 +81,7 @@ Nothing. `game-shops.json` is not in `PROSE_FIELDS`, and the file holds no prose
 
 ## Consumers
 
-- **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:181` needs top-level `selling`, `commodities`, `buying` and `summary`, schema 1, with no typed check. No typed field reader was found. The app's shop and kiosk prices come from UEX, which [dump-enhancements](../plans/specs/dump-enhancements.md) keeps out of the dumps ("Keep in the app").
+- **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:231` needs top-level `selling`, `commodities`, `buying` and `summary`, schema 1, with no typed check. No typed field reader was found. The app's shop and kiosk prices come from UEX, which [dump-enhancements](../plans/specs/dump-enhancements.md) keeps out of the dumps ("Keep in the app").
 - **sc-gamedata itself:** `src/query/shops.rs` and `src/query/sells.rs` answer shop queries from UEX rows. They do not read this file (no `game-shops` reference in `src/query/`).
 - **SCMCP:** generic `src/localdata.ts` access only.
 - No reads in snares, MCsim, Bindscape or sc-telemetry.
@@ -96,7 +96,7 @@ Nothing. `game-shops.json` is not in `PROSE_FIELDS`, and the file holds no prose
   - `GlobalShopTerminalParams`: `displayedItemsPerPage` 50, `confirmationAutoCloseTime` 3.0, `inventoryQueryItemsType` (`Cargo`, `Misc`, `WeaponAttachment`, `Container`). Its `shopErrors` holds only localisation keys, so it stays out under the no-prose rule.
   - `LicensedItemModifier.DisableDuplicateBadgeCheck`: false on both.
 - **Joins with other datasets:**
-  - `selling.itemTypeModifiers` × `game-item-tags` `items[]{type, subType}` gives a sell-back percent per item. A modifier without `subType` matches any subtype. On LIVE that is 3,617 of 12,894 items. A shop-sell query (the starorg app, or SCMCP next to UEX prices) would use it. **Estimate:** whether `matchPercentage` is added to or replaces the base `matchPercentage`/`noMatchPercentage` is not stated.
+  - `selling.itemTypeModifiers` × `game-item-tags` `items[]{type, subType}` gives a sell-back percent per item. A modifier without `subType` matches any subtype. On LIVE that is 3,617 of the 12,894 tagged items (3,781 of 13,123 with the identity rows that carry `source`). A shop-sell query (the starorg app, or SCMCP next to UEX prices) would use it. **Estimate:** whether `matchPercentage` is added to or replaces the base `matchPercentage`/`noMatchPercentage` is not stated.
   - `buying.licensedItemModifiers[].item` → `game-item-tags` `items[].className`, case-insensitively (`carryable_1h_sq_darkwater_1_a` → `Carryable_1H_SQ_Darkwater_1_a`, "CDF F8C Certification Pass (Gold)"). This gives display names and keys.
   - `commodities.autoLoadingBoxPrices` with [game-cargo](game-cargo.md) `loading.autoLoadingBoxLoadingTime` gives aUEC and seconds per box size side by side, e.g. a 32 SCU box costs 680 and loads in 18. **Estimate:** a total for a given hold (base price + per-box prices × box count) assumes a fee formula the records don't state.
   - `commodities.supplyLevels`/`demandLevels` with live kiosk inventory (UEX) would map a stock percentage to the game's label. The UEX side stays in the app.

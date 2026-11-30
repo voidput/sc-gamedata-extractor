@@ -1,21 +1,21 @@
 ---
 title: game-blueprints (game-blueprints.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-blueprints (game-blueprints.json)
 
-Crafting blueprints: per `CraftingBlueprintRecord`, what it produces, its recipe tiers (craft time and a cost tree of refined resources in SCU, physical items by count, and "choose n of these" selections), the product's display name, and the missions whose blueprint-reward pools can award it. Also the reward pools themselves, how often each resource appears across recipes, and counts per category. On LIVE 4.10.201.48085: 1,634 blueprints (703 awarded by at least one mission), 176 reward pools, 26 resources, 14 categories; 3,269,569 bytes minified. PTU 5.0.202.35026: 1,639 blueprints, 181 pools, 28 resources, 3,340,036 bytes.
+Crafting blueprints: per `CraftingBlueprintRecord`, what it produces, its recipe tiers (craft time and a cost tree of refined resources in SCU, physical items by count, and "choose n of these" selections), the product's display name, and the missions whose blueprint-reward pools can award it. Also the reward pools themselves, how often each resource appears across recipes, and counts per category. On LIVE 4.10.201.48085: 1,634 blueprints (703 awarded by at least one mission), 176 reward pools, 26 resources, 14 categories; 3,269,569 bytes minified. PTU 5.0.202.46035: 1,692 blueprints (751 awarded), 220 pools, 28 resources, 3,376,175 bytes.
 
 ## Source
 
-- Filters at `crates/sc-gamedata/src/domains/blueprints.rs:397`: `**/crafting/**`, `**/contracts/contractgenerator/**`, `**/contracts/contractscenarios/**`, and for product names `**/entities/scitem/ships/**`, `weapons/**`, `characters/human/**`, `carryables/**`.
+- Filters at `crates/sc-gamedata/src/domains/blueprints.rs:400`: `**/crafting/**`, `**/contracts/contractgenerator/**`, `**/contracts/contractscenarios/**`, and for product names `**/entities/scitem/ships/**`, `weapons/**`, `characters/human/**`, `carryables/**`.
 - Blueprints (`parse_blueprint`, blueprints.rs:288): `blueprint.category`, `blueprint.blueprintName`, `blueprint.processSpecificData.entityClass` (the product), and per `tiers[].recipe.costs`: `craftTime` (`TimeValue_Partitioned`, `time_seconds` blueprints.rs:206) and `mandatoryCost` (`parse_cost`, blueprints.rs:161: `CraftingCost_Resource` `resource` / `quantity.standardCargoUnits` / `minQuality`, `CraftingCost_Item` `entityClass` / `quantity` / `minQuality`, `CraftingCost_Select` `count` / `nameInfo` / `options`). Records with no tiers (the dismantle record) are skipped.
 - Display name: the product's `AttachDef` name (`item_display_name`, `crates/sc-gamedata/src/helpers_gameplay.rs:65`), because `blueprintName` is a placeholder on nearly every record.
 - Reward pools (`parse_pools`, blueprints.rs:344): `BlueprintPoolRecord.blueprintRewards[]` (`blueprintRecord`, `weight`), 176 records under `crafting/blueprintrewards/`.
 - Mission links (`collect_blueprint_rewards`, blueprints.rs:278): every `BlueprintRewards` (`blueprintPool`, `chance`) under a record path containing `/contracts/`; the contract is the nearest enclosing object with a `debugName`, the generator the one above it, the mission title the contract's `paramOverrides.stringParamOverrides` `Title` (`title_of`, blueprints.rs:215).
-- Domain at blueprints.rs:388, `parse` at blueprints.rs:429. Needs the localization table. Derives from no other dataset; read by `game-item-obtain`.
+- Domain at blueprints.rs:388, `parse` at blueprints.rs:432. Needs the localization table. Derives from no other dataset; read by `game-item-obtain`, by the `game-item-tags` identity rows (`add_identity_rows`, `crates/sc-gamedata/src/domains/item_tags.rs:291`) and by the `game-commodities` resource chain (`usedByBlueprints`).
 
 ## Shape
 
@@ -96,9 +96,9 @@ Nothing. Not in `PROSE_FIELDS`; mission titles are names. No string-table keys a
 
 ## Consumers
 
-- **SCMCP:** `src/versions.ts:38` (collection `blueprints`); `src/itemfinder.ts:68`, `:149`; `vendor/sc-gamedata/obtain.ts:46`-`:51` (`BlueprintLike`: `name`, `displayName`, `produces`, `rewardedBy[].mission/contract/pool/chance`), `:547`, `:621`-`:622`.
-- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:156` needs `blueprints`, `rewardPools`, `resourceUse`, `summary`, and `blueprints` must read as `query::obtain::BlueprintLike`; verified on 4.10.200.58746. `crates/starorg-core/src/model/missions.rs:136` (`Blueprint`: `recordName`, `id`, `category`, `produces`, `tiers[].craftTimeSeconds`) and `:174` (`BlueprintPool`: `name`, `blueprints[{blueprint, weight}]`) are the shapes it deserialises. [dump-enhancements](../plans/specs/dump-enhancements.md) plans to replace the app's own blueprint/contract/pool join with `rewardedBy` and `rewardPools`.
-- **In this crate:** `game-item-obtain` (`item_obtain.rs:501`; `recordName`, `produces`, `rewardedBy` count).
+- **SCMCP:** `src/versions.ts:38` (collection `blueprints`); `src/itemfinder.ts:68`, `:149`; `src/vendor/sc-gamedata/obtain.ts:46`-`:51` (`BlueprintLike`: `name`, `displayName`, `produces`, `rewardedBy[].mission/contract/pool/chance`), `:547`, `:621`-`:622`.
+- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:206` needs `blueprints`, `rewardPools`, `resourceUse`, `summary`, and `blueprints` must read as `query::obtain::BlueprintLike`; verified on 4.10.200.58746. `crates/starorg-core/src/model/missions.rs:222` (`Blueprint`: `recordName`, `id`, `category`, `produces`, `tiers[].craftTimeSeconds`) and `:260` (`BlueprintPool`: `name`, `blueprints[{blueprint, weight}]`) are the shapes it deserialises. [dump-enhancements](../plans/specs/dump-enhancements.md) plans to replace the app's own blueprint/contract/pool join with `rewardedBy` and `rewardPools`.
+- **In this crate:** `game-item-obtain` (`item_obtain.rs:595`; `recordName`, `produces`, `rewardedBy` count), `game-item-tags` identity rows (`item_tags.rs:291`; `produces`), and the `game-commodities` resource chain (`resource_chain.rs`; the cost tree and `id`).
 - Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md). [dump-reuse](../plans/specs/dump-reuse.md) E.5 lists blueprints as compatible as-is.
 
 ## Derivable data
@@ -114,7 +114,7 @@ Fields the records carry that this dataset does not read (raw values from `sc-ga
 Values computable by joining:
 
 - **Resource totals per blueprint:** the SCU of every mandatory resource (choices taken at their `count`), for cost comparisons. Taking the cheapest option of each choice is a reader's choice, so totals over choices are estimates.
-- **Resource → where to get it:** `resource` names join `game-commodities` (which already carries the quality distributions and quantization bands, `crates/sc-gamedata/src/domains/commodities.rs:413`), `game-refining` and `game-mining-spawns`, so a blueprint can show the chance a mined batch meets `minQuality` (an estimate: it assumes the stated normal distribution).
+- **Resource → where to get it:** `resource` names join `game-commodities` (which already carries the quality distributions and quantization bands, `parse_quality` at `crates/sc-gamedata/src/domains/commodities.rs:401`, and now a per-resource `usedByBlueprints`), `game-refining` and `game-mining-spawns`, so a blueprint can show the chance a mined batch meets `minQuality` (an estimate: it assumes the stated normal distribution).
 - **Dismantle return** = recipe resources × `efficiency` 0.5, without the blacklisted resources. The records state the factor; whether it applies to every resource node equally is not stated, so it is an estimate.
 - **Mission → blueprints** reverse index (330 missions), and per blueprint the chance per completion = `chance` × `weight` / `poolWeight` (if one pool draw per completion is assumed, which the records do not state).
 
@@ -122,4 +122,4 @@ Parse gaps:
 
 - 22 `rewardedBy` rows have `generator: ""` (for example `RCD_Exclusive`, "QV Breaker Station Mining Rights (Exclusive)"): the object above the contract has an empty `debugName`.
 - 4 blueprints have no `displayName`: `BP_CRAFT_COOL_S04_CNOU_Pioneer` (no product reference at all) and three whose product has no real name (`cool_aegs_s04_javelin_scitem`, `radr_gnrp_s03_idris_temp`, `radr_rsi_s04_polaris`).
-- 214 of 1,633 product classes have no `game-item-tags` row (ship weapons such as `amrs_lasercannon_s1`..`s6`, shields, radars), so `game-item-obtain` cannot list them.
+- 214 of 1,633 product classes have no tagged `game-item-tags` row (ship weapons such as `amrs_lasercannon_s1`..`s6`, shields, radars). Since `add_identity_rows` (`item_tags.rs:291`) they get identity rows with `source: "blueprint"` (214 on LIVE), so every product class now has a `game-item-tags` row.

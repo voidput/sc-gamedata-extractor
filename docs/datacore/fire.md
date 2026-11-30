@@ -1,7 +1,7 @@
 ---
 title: Fire in the game records
 tags: [docs, datacore]
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 # Fire in the game records
@@ -60,13 +60,13 @@ One per-ammo override exists: `BulletProjectileParams.ignitionChanceOverride`. I
 | Field | Value | Meaning | In game-fire? |
 |---|---|---|---|
 | `fireMassThreshold` | 0.75 | Meaning not established. Inference from the name: a share of burnable mass at which a burning cell changes behaviour. | yes |
-| `radiativeFactor` | 0.3 | Inference: share of heat output passed on by radiation. | **no** |
-| `minimumHeatIntensityOutput` | 5.0 | Inference: floor on the heat a burning cell gives off. | **no** |
+| `radiativeFactor` | 0.3 | Inference: share of heat output passed on by radiation. | yes |
+| `minimumHeatIntensityOutput` | 5.0 | Inference: floor on the heat a burning cell gives off. | yes |
 | `maximumRadiationRadius` | 4.0 | Radiant heat reaches at most this far. | yes |
 | `maximumConvectionDistance` | 10.0 | Convected heat reaches at most this far. | yes |
 | `standardConvectionTemperature` | 900.0 | Reference temperature for convection; 900 K if kelvin. | yes |
-| `surfaceAreaBurnRateCurveVoxels` | 1.0 | Burn-rate curve exponent or scale for voxels (room surfaces). Meaning not established. | **no** |
-| `surfaceAreaBurnRateCurveEntities` | 1.0 | Same for burning entities. | **no** |
+| `surfaceAreaBurnRateCurveVoxels` | 1.0 | Burn-rate curve exponent or scale for voxels (room surfaces). Meaning not established. | yes |
+| `surfaceAreaBurnRateCurveEntities` | 1.0 | Same for burning entities. | yes |
 | `oxygenPressureRange` | 0.1 – 0.15 | Oxygen window. See below. | yes |
 
 The names "voxels" and "entities" (here and in `defaultEffects`: `voxelFireEffect`, `entityFireEffect`) state that fire has two carriers: voxels of a room's surfaces, and entities standing in the room.
@@ -77,11 +77,11 @@ The names "voxels" and "entities" (here and in `defaultEffects`: `voxelFireEffec
 
 | Field | Value | Meaning | In game-fire? |
 |---|---|---|---|
-| `defaultSmokeComposition` | `gascompositiontemplates/defaultsmoke.json` | Gases a fire adds: carbon dioxide 600, carbon monoxide 100, methane 25, hydrogen cyanide 3 parts (of 728). | **no** |
-| `dynamicPart` | 100.0 | Meaning not established. | **no** |
-| `particulateMatter` | `gasparams/fineparticulatematter.json` | The soot gas: `fogDensity` 50.0, the only gas of the 16 with fog. | **no** |
+| `defaultSmokeComposition` | `gascompositiontemplates/defaultsmoke.json` | Gases a fire adds: carbon dioxide 600, carbon monoxide 100, methane 25, hydrogen cyanide 3 parts (of 728). | yes, `rules.smoke.gases` |
+| `dynamicPart` | 100.0 | Meaning not established. | yes, `rules.smoke.dynamicPart` |
+| `particulateMatter` | `gasparams/fineparticulatematter.json` | The soot gas: `fogDensity` 50.0, the only gas of the 16 with fog. | yes, `rules.smoke.particulate` |
 | `waterVapor` | `gasparams/hydrogendioxide.json` | Water vapour gas record. | **no** |
-| `defaultEffects.maximumSmokeEmission` | 100.0 | Cap on smoke emission. | **no** |
+| `defaultEffects.maximumSmokeEmission` | 100.0 | Cap on smoke emission. | yes, `rules.maximumSmokeEmission` |
 
 By the records these gases do nothing to a person directly: `ActorToxicGasParams.toxicGases` is empty on every actor status record, and no actor record names hydrogen cyanide or methane. Smoke hurts by displacing oxygen, and the soot only fogs the room. Details and the player's pressure, oxygen and temperature thresholds are in [rooms-atmosphere](rooms-atmosphere.md).
 
@@ -92,8 +92,8 @@ By the records these gases do nothing to a person directly: `ActorToxicGasParams
 | `minimumDamageTemperature` | 300.0 | No damage below this temperature. | yes |
 | `baseDamage` | 12.0 | Base damage; per second if the fire steps at 1 Hz (inference). | yes |
 | `referenceHealth` | 100.0 | Health the base damage is quoted against. | yes |
-| `curveAngle` | 7.3 | Shape of the damage-by-temperature curve. The curve's form is not in the records. | **no** |
-| `curveOffset` | 0.7 | Same. | **no** |
+| `curveAngle` | 7.3 | Shape of the damage-by-temperature curve. The curve's form is not in the records. | yes |
+| `curveOffset` | 0.7 | Same. | yes |
 
 ### `extinguishing`
 
@@ -101,14 +101,14 @@ By the records these gases do nothing to a person directly: `ActorToxicGasParams
 |---|---|---|---|
 | `oxygenReduction` | 0.21 | Oxygen removed where the agent lands. | yes |
 | `heatTransferMultiplier` | 3000.0 | Cooling strength of the agent. | yes |
-| `radiationAbsorption` | 500.0 | Inference: the agent also blocks radiant heat. | **no** |
+| `radiationAbsorption` | 500.0 | Inference: the agent also blocks radiant heat. | yes |
 
 ### `roomConnector`: fire passing through a door or vent
 
 | Field | Value | Meaning | In game-fire? |
 |---|---|---|---|
 | `igniteThreshold` | 200.0 | Level at which fire crosses an open connector and lights the next room. The unit is not stated. | yes, `roomConnectorIgniteThreshold` |
-| `maxVolumeRadius` | 1.0 | Radius of the volume lit on the far side. | **no** |
+| `maxVolumeRadius` | 1.0 | Radius of the volume lit on the far side. | yes, `roomConnectorMaxVolumeRadius` |
 | `vectorFieldThreshold` | 1500.0 | From here down the fields drive the visible draught of flame through the opening. | **no** |
 | `vectorFieldMaxHeatReleaseRateDiff` | 2000.0 | Names the quantity being compared across the opening: heat release rate. | **no** |
 

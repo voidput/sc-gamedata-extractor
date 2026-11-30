@@ -1,20 +1,20 @@
 ---
 title: game-ammo (game-ammo.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-ammo (game-ammo.json)
 
-Every `AmmoParams` record: the projectile a weapon fires, which is where weapon damage lives. A weapon record has a fire rate and heat but no damage figure. Each row gives speed, lifetime, range, the damage split by type, penetration, falloff and pierce data. Join it to [game-weapons](game-weapons.md) for DPS; that file embeds the same parse per weapon. LIVE 4.10.201.48085 has 249 ammo records (235 with damage, maximum damage 200000). Published size: 91,454 bytes minified (`jq -c . | wc -c`). The `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`) is not in that figure; with it the same command prints 91,478.
+Every `AmmoParams` record: the projectile a weapon fires, which is where weapon damage lives. A weapon record has a fire rate and heat but no damage figure. Each row gives speed, lifetime, range, the damage split by type, penetration, falloff and pierce data. Join it to [game-weapons](game-weapons.md) for DPS; that file embeds the same parse per weapon. LIVE 4.10.201.48085 has 249 ammo records (235 with damage, maximum damage 200000). Published size: 137,636 bytes minified (LIVE r8 `build.json`), including the `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`). PTU 5.0.202.46035: 256 records (242 with damage, maximum 5,000,125).
 
 ## Source
 
-- **Records:** filter `**/ammoparams/**` (`crates/sc-gamedata/src/domains/ammo.rs:273`). Every record whose type is `AmmoParams` is read. The local extract holds 70 files under `ammoparams/fps/` and 179 under `ammoparams/vehicle/`.
-- **Parse:** `parse_ammo` (`ammo.rs:220`):
-  - **damage:** `find_damage` (`ammo.rs:162`). This is the first non-zero `DamageInfo` found anywhere under `projectileParams`, and if there is none, anywhere in the record. "First" means DataCore key order (`serde_json` `preserve_order`, `crates/sc-gamedata/Cargo.toml:24`).
+- **Records:** filter `**/ammoparams/**` (`crates/sc-gamedata/src/domains/ammo.rs:365`). Every record whose type is `AmmoParams` is read. The local extract holds 70 files under `ammoparams/fps/` and 179 under `ammoparams/vehicle/`.
+- **Parse:** `parse_ammo` (`ammo.rs:308`):
+  - **damage:** `find_damage` (`ammo.rs:251`). This is the first non-zero `DamageInfo` found anywhere under `projectileParams`, and if there is none, anywhere in the record. "First" means DataCore key order (`serde_json` `preserve_order`, `crates/sc-gamedata/Cargo.toml:24`).
   - **penetration:** `projectileParams.penetrationParams`.
-  - **falloff:** `projectileParams.damageDropParams` (`parse_falloff`, `ammo.rs:178`).
+  - **falloff:** `projectileParams.damageDropParams` (`parse_falloff`, `ammo.rs:267`).
   - **pierce:** `projectileParams.pierceabilityParams`.
   - **explosion** (since the DataCore pass): `projectileParams.detonationParams` and its `explosionParams` (`parse_explosion`).
   - **beamFalloff** (since the DataCore pass): `fullDamageRange` / `zeroDamageRange` of a `TachyonProjectileParams` (`parse_beam_falloff`).
@@ -22,7 +22,7 @@ Every `AmmoParams` record: the projectile a weapon fires, which is where weapon 
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `ammo[]` and `summary`. `_schema: "game-ammo@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `ammo[]` and `summary`. `_schema` is `"game-ammo@1"` (since tags 4.10.201.48085 / 5.0.202.35026).
 
 `summary`: `{ammo: 249, withDamage: 235, maxDamage: 200000}`.
 - `withDamage` counts rows with `damageTotal > 0`.
@@ -82,9 +82,9 @@ Nothing. The file is not in `PROSE_FIELDS`, has no `_redacted` key, and has no t
 
 - **SCMCP** `src/versions.ts:35`: `ammo: { file: "game-ammo.json", collection: "ammo" }`. Rows are keyed by `recordName`, the first of `className`, `ClassName`, `recordName`, `reference`, `id` and `name` that a row has (`keyOf`, `src/versions.ts:340-343`).
 - **starorg-codex** (`dev`):
-  - `crates/starorg-mcp/src/prebuilt.rs:154` needs `ammo` and `summary`, schema 1, verified on `4.10.200.58746`.
+  - `crates/starorg-mcp/src/prebuilt.rs:204` needs `ammo` and `summary`, schema 1, verified on `4.10.200.58746`.
   - `crates/starorg-core/src/model/items.rs:3` names this file as a source of its field names.
-- **MCsim:** does not read this file. `build_data.py:205-212` opens the raw ammo record instead, for `inheritVelocity`.
+- **MCsim:** does not read this file. `build_data.py:208-215` (`ammo_record`) opens the raw ammo record instead, for `inheritVelocity`.
 - **snares, Bindscape, sc-telemetry:** no reference.
 - **Contracts:**
   - `_build` equals the tag, and the `_schema` stem is `game-ammo` ([consumer-datasets](../plans/specs/consumer-datasets.md)).
@@ -96,9 +96,9 @@ These come from records the game already ships. Nothing here adds to CIG's data.
 
 **Fields the source records carry but the dataset does not read**
 
-- **`inheritVelocity`:** on the root. It is 1.0 on 248 records and 0.0 on 1. MCsim reads it raw today (`persim/scripts/build_data.py:207`). Adding it removes that consumer's raw-record dependency.
-- **Explosion block** (published as `explosion` since the DataCore pass)**:** `projectileParams.detonationParams` holds `armTime`, `safeDistance`, `explodeOnImpact`, `explodeOnExpire`, and `explosionParams.{minRadius, maxRadius, damage}`. For example, `behr_glauncher_ballistic_ammo_01_40mm` has `minRadius` 0, `maxRadius` 5, `explodeOnImpact` true and explosion `DamagePhysical` 75. This should be published as its own `explosion` object, next to the impact `damage`.
-- **Countermeasure signatures:** for flares and chaff, `projectileParams.typeParams` (`CounterMeasureFlareParams` / `CounterMeasureChaffParams`) holds `Start` and `End` values for `Infrared`, `Electromagnetic` and `CrossSection`. `ammoparams.behr_flare.json` has `StartInfrared` / `EndInfrared` 20000 / 20000, `StartElectromagnetic` / `EndElectromagnetic` 20000 / 20000 and `StartCrossSection` / `EndCrossSection` 6500 / 6500 (plus `StartDecibel` / `EndDecibel` 0 / 0). Three flare and three chaff records carry the block. These rows are in this dataset today, but with no figures. See the planned `game-ordnance` in [consumer-datasets](../plans/specs/consumer-datasets.md) section 3.
+- **`inheritVelocity`:** on the root. It is 1.0 on 248 records and 0.0 on 1. MCsim reads it raw today (`persim/scripts/build_data.py:209`). Adding it removes that consumer's raw-record dependency.
+- **Explosion block** (published as `explosion` since the DataCore pass)**:** `projectileParams.detonationParams` holds `armTime`, `safeDistance`, `explodeOnImpact`, `explodeOnExpire`, and `explosionParams.{minRadius, maxRadius, damage}`. For example, `behr_glauncher_ballistic_ammo_01_40mm` has `minRadius` 0, `maxRadius` 5, `explodeOnImpact` true and explosion `DamagePhysical` 75. Published as its own `explosion` object, next to the impact `damage` (see the field table).
+- **Countermeasure signatures:** for flares and chaff, `projectileParams.typeParams` (`CounterMeasureFlareParams` / `CounterMeasureChaffParams`) holds `Start` and `End` values for `Infrared`, `Electromagnetic` and `CrossSection`. `ammoparams.behr_flare.json` has `StartInfrared` / `EndInfrared` 20000 / 20000, `StartElectromagnetic` / `EndElectromagnetic` 20000 / 20000 and `StartCrossSection` / `EndCrossSection` 6500 / 6500 (plus `StartDecibel` / `EndDecibel` 0 / 0). Three flare and three chaff records carry the block. These rows are in this dataset with no figures; [game-ordnance](game-ordnance.md) `countermeasureAmmo[]` publishes the `Start*` / `End*` values ([consumer-datasets](../plans/specs/consumer-datasets.md) section 3).
 - **Other projectile fields:**
   - `projectileParams.impactRadius`: 7.0 on one record and 0 elsewhere.
   - `electronParams`: `residualChargeMultiplier`, `maximumJumps` and `jumpRange`, on 6 records (the five `*_ammo_electron` records and `ksar_pistol_energy_01_ammo_plasma`). It is null on the rest.

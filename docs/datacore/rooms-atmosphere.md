@@ -1,7 +1,7 @@
 ---
 title: Rooms and atmosphere
 tags: [docs, datacore]
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 # Rooms and atmosphere
@@ -59,9 +59,9 @@ The records never name a unit. What they support:
 
 | Field | Type | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `chemicalSymbol` | loc key | 16 distinct `@ui_chemsymbol_*` | Display symbol | No |
-| `fogDensity` | float | 0.0 on 14; 50.0 `fineparticulatematter`; 20.0 `hydrogendioxide` | How much this gas fogs a room (inference from name; scale not established) | No |
-| `fogColor` | RGB | black on 14; dark grey-brown for particulates; grey-green for `hydrogendioxide` | Fog tint | No |
+| `chemicalSymbol` | loc key | 16 distinct `@ui_chemsymbol_*` | Display symbol | game-atmosphere `gases.*.chemicalSymbolKey`, `chemicalSymbol` |
+| `fogDensity` | float | 0.0 on 14; 50.0 `fineparticulatematter`; 20.0 `hydrogendioxide` | How much this gas fogs a room (inference from name; scale not established) | game-atmosphere `gases.*.fogDensity` |
+| `fogColor` | RGB | black on 14; dark grey-brown for particulates; grey-green for `hydrogendioxide` | Fog tint | game-atmosphere `gases.*.fogColor` |
 | `debugColor` | RGB | | Debug only | No |
 
 The 16 gases: ammonia, argon, carbondioxide, carbonmonoxide, fineparticulatematter, helium, hydrogen, hydrogencyanide, hydrogendioxide, methane, nitrogen, oxygen, sarin, sodiumchloride, sulphurdioxide, sulphurmonoxide. A gas record has no toxicity, flammability, density or molar-mass field. What a gas does to a fire or an actor is defined on the consuming side, by reference to the gas record.
@@ -84,10 +84,10 @@ The 16 gases: ammonia, argon, carbondioxide, carbonmonoxide, fineparticulatematt
 
 | Field | Type | LIVE values/range | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `pressure` | float | 0.0..3.0 (PTU 0.0..7.0) | Room pressure, atmospheres (inference) | No |
-| `temperature` | float | 3.0..523.0 | Room temperature, kelvin (inference) | No |
-| `humidity` | float | 0.0..1.0 | Relative humidity fraction | No |
-| `pressureMod`, `temperatureMod`, `humidityMod` | enum | `Override` on all 67 templates | How the value combines with the enclosing room. Entity-inline `AtmosphereState` also uses `Inherit` (3 of 5, the `roommodifier_*` classes) | No |
+| `pressure` | float | 0.0..3.0 (PTU 0.0..7.0) | Room pressure, atmospheres (inference) | game-atmosphere `states.*.pressure` |
+| `temperature` | float | 3.0..523.0 | Room temperature, kelvin (inference) | game-atmosphere `states.*.temperature` |
+| `humidity` | float | 0.0..1.0 | Relative humidity fraction | game-atmosphere `states.*.humidity` |
+| `pressureMod`, `temperatureMod`, `humidityMod` | enum | `Override` on all 67 templates | How the value combines with the enclosing room. Entity-inline `AtmosphereState` also uses `Inherit` (3 of 5, the `roommodifier_*` classes) | game-atmosphere `states.*` |
 
 Named templates worth knowing: `default` 1.0 / 294.15 / 0.5; `vacuum` 0.0 / 3.0 / 0.0; `helmet` 0.25 / 288.15 / 0.5; `gasclouddefault_atmospherestate` 0.0 / 30.0 / 0.5. There are 27 gas-cloud presets on a 3×3×3 grid (pressure 0.001 / 0.01 / 0.1, temperature 173.15 / 273.15 / 373.15, humidity 0.1 / 0.5 / 1.0), 28 planet and moon templates under `system/stanton` and `system/pyro` (hottest `stanton1b` 523.0 K at 1.45; coldest `pyro6` 140.0 K), and two `stanton1b` interior templates (prison cell block 1.0 / 303.0 / 0.5). The same holds for these as for the planet gas mixes: no DataCore record references any template under `atmospherestatetemplates/system/`, the `gascloud_p_*` presets or `radiationstatetemplates/pu/`, so which place uses which template cannot be read from DataCore.
 
@@ -101,8 +101,8 @@ Named templates worth knowing: `default` 1.0 / 294.15 / 0.5; `vacuum` 0.0 / 3.0 
 
 | Field | Type | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `roomType` | enum | Helmet 682, Area 32, AsteroidField 7, GasCloud 3, NavPoint 1, Planet 1 (PTU: Helmet 762) | Kind of room | No |
-| `isPhysical` | bool | true 721, false 5 | false on signature-only and location volumes (`rastarlocationentity`, `room_securitynetworkexterior`, 3 asteroid clusters) | No |
+| `roomType` | enum | Helmet 682, Area 32, AsteroidField 7, GasCloud 3, NavPoint 1, Planet 1 (PTU: Helmet 762) | Kind of room | game-atmosphere `roomClasses[]`, `helmetRooms[]` |
+| `isPhysical` | bool | true 721, false 5 | false on signature-only and location volumes (`rastarlocationentity`, `room_securitynetworkexterior`, 3 asteroid clusters) | game-atmosphere `roomClasses[]`, `helmetRooms[]` |
 | `roomExtensions` | list | empty on all 726 | Unused in entity classes | No |
 | `minimumVolumeStrength` | float | 0.0 on all 726 | Constant | No |
 | `roomName`, `interiorMapSection` | loc, ref | `@LOC_EMPTY`, null on all 726 | Set per instance in object containers (inference) | No |
@@ -111,11 +111,11 @@ Named templates worth knowing: `default` 1.0 / 294.15 / 0.5; `vacuum` 0.0 / 3.0 
 
 | Field | Type | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `atmosphereType` | enum | Static 707, Dynamic 3 | Dynamic rooms simulate gas and heat; static rooms hold their template (inference from the names and from which classes are Dynamic) | No |
-| `state` | struct | `AtmosphereStateRef` 703 (points at a template), inline `AtmosphereState` 5, `AtmosphereStateMultiRef` 2 (separate pressure, temperature, humidity templates; gas clouds) | Initial or fixed state | No |
-| `atmosphericComposition` | struct | inline `SAtmosphericCompositionParams` 693, `SAtmosphericCompositionTemplateRef` 14, `SAtmosphericCompositionInherit` 3 | Gas mix | No |
+| `atmosphereType` | enum | Static 707, Dynamic 3 | Dynamic rooms simulate gas and heat; static rooms hold their template (inference from the names and from which classes are Dynamic) | game-atmosphere `roomClasses[]` |
+| `state` | struct | `AtmosphereStateRef` 703 (points at a template), inline `AtmosphereState` 5, `AtmosphereStateMultiRef` 2 (separate pressure, temperature, humidity templates; gas clouds) | Initial or fixed state | game-atmosphere `roomClasses[]` `state` / `stateProperties` / `stateInline` |
+| `atmosphericComposition` | struct | inline `SAtmosphericCompositionParams` 693, `SAtmosphericCompositionTemplateRef` 14, `SAtmosphericCompositionInherit` 3 | Gas mix | game-atmosphere `roomClasses[]` `composition` / `compositionInline` / `compositionInherit` |
 | `behavior` | ref | `atmospherebehaviors/*` 704, null 6 | Presentation | No |
-| `lifeSupport` | struct | `AtmosphereLifeSupportParams` on 3, null on 707 | Present only on the three Dynamic room classes | No |
+| `lifeSupport` | struct | `AtmosphereLifeSupportParams` on 3, null on 707 | Present only on the three Dynamic room classes | game-atmosphere `roomClasses[].lifeSupport` |
 
 The three Dynamic classes are `entities/roomsystem/room_rn.json`, `room_rn_cockpit.json` and `room_rn_withseparatevent.json`. All three start at the `default` state with the earth mix. Every other `Area` room (`room`, `roomgravity`, `carriageroom`, `room_interactable`, the two `room_em_*`, 13 airlocks) is Static.
 
@@ -123,10 +123,10 @@ The three Dynamic classes are `entities/roomsystem/room_rn.json`, `room_rn_cockp
 
 | Field | Type | Values | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `maintainingResourceState`, `storingResourceState`, `purgingResourceState` | string | `Maintaining`, `Storing`, `Purging` on all 3 | Names of the room's `ItemResourceState`s that select the three life-support modes | No |
-| `isCockpitAtmosphere` | bool | true on `room_rn_cockpit` only | Marks a cockpit room | No |
-| `disableRequiresResources` | bool | true on `room_rn_cockpit` only | The cockpit keeps its atmosphere without drawing the resource (inference from the name) | No |
-| `overrideThermalEnergyCorrectionRatePerCubicMetre` | float | 100000.0 on `room_rn_cockpit`, 0.0 on the other two | Replaces the global 3000.0; 0.0 means no override (inference) | No |
+| `maintainingResourceState`, `storingResourceState`, `purgingResourceState` | string | `Maintaining`, `Storing`, `Purging` on all 3 | Names of the room's `ItemResourceState`s that select the three life-support modes | game-atmosphere `roomClasses[].lifeSupport` |
+| `isCockpitAtmosphere` | bool | true on `room_rn_cockpit` only | Marks a cockpit room | game-atmosphere `roomClasses[].lifeSupport` |
+| `disableRequiresResources` | bool | true on `room_rn_cockpit` only | The cockpit keeps its atmosphere without drawing the resource (inference from the name) | game-atmosphere `roomClasses[].lifeSupport` |
+| `overrideThermalEnergyCorrectionRatePerCubicMetre` | float | 100000.0 on `room_rn_cockpit`, 0.0 on the other two | Replaces the global 3000.0; 0.0 means no override (inference) | game-atmosphere `roomClasses[].lifeSupport` |
 
 Each room class also carries `EntityComponentRadiationVolumeParams` (state `radiationstatetemplates/default`, all zero), `EntityComponentFireArea {repairRate 0.0, combustibility 1.0}` (8 records, both fields constant) and a navigation cost extension for fire.
 
@@ -150,12 +150,12 @@ Example, trimmed from `entities/roomsystem/room_rn_cockpit.json`:
 
 | Field | Type | LIVE values/range | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `defaultAreaBounds` | Vec3 | 137 distinct; (2.25, 1.0, 2.5) on 415; y is 1.0 on 494 and the thinnest axis on 556 of 694; product of the two largest axes from 1 to 57,600 | Box of the opening in metres. The thinnest axis reads as the depth through the wall, so the product of the other two is the aperture area (inference from the value pattern). y is not that axis on 138 classes (hangar doors such as `Hangar_door_top_xl_a` (300, 192, 2), lifts such as `DRAK_Caterpillar_SideElevator` (0.25, 9, 6)), so x·z is not a safe reading | No |
+| `defaultAreaBounds` | Vec3 | 137 distinct; (2.25, 1.0, 2.5) on 415; y is 1.0 on 494 and the thinnest axis on 556 of 694; product of the two largest axes from 1 to 57,600 | Box of the opening in metres. The thinnest axis reads as the depth through the wall, so the product of the other two is the aperture area (inference from the value pattern). y is not that axis on 138 classes (hangar doors such as `Hangar_door_top_xl_a` (300, 192, 2), lifts such as `DRAK_Caterpillar_SideElevator` (0.25, 9, 6)), so x·z is not a safe reading | game-atmosphere `connectors[]` |
 | `boundsOffset` | Vec3 | non-zero on 609 | Offset of that box from the entity origin | No |
-| `orientationMode` | enum | AutoDetectWidest 692, RightLeft 2 (two Prowler utility cargo doors) | How the connector axis is chosen | No |
-| `enableConnectorBridging` | bool | true 692, false 2 (`station_dockingdoor_a`, `_b`) | Meaning not established | No |
-| `apertureAnimateTime` | float | 0.85 on 689; 4.0 on 3 (Zeus ramp, Constellation Mk5 and Perseus cargo lifts); 3.8 Pisces C8R; 1.2 Zeus ladder gate | Seconds for the aperture to go from closed to open, so the open area ramps over this time (inference from the name) | No |
-| `audioSoundProofing` | float | −20.0 on all 694 | Constant | No |
+| `orientationMode` | enum | AutoDetectWidest 692, RightLeft 2 (two Prowler utility cargo doors) | How the connector axis is chosen | game-atmosphere `connectors[]` |
+| `enableConnectorBridging` | bool | true 692, false 2 (`station_dockingdoor_a`, `_b`) | Meaning not established | game-atmosphere `connectors[]` |
+| `apertureAnimateTime` | float | 0.85 on 689; 4.0 on 3 (Zeus ramp, Constellation Mk5 and Perseus cargo lifts); 3.8 Pisces C8R; 1.2 Zeus ladder gate | Seconds for the aperture to go from closed to open, so the open area ramps over this time (inference from the name) | game-atmosphere `connectors[]` |
+| `audioSoundProofing` | float | −20.0 on all 694 | Constant | game-atmosphere `connectorRules.audioSoundProofing` |
 | `rotation` | Ang3 | absent | PTU only: present on all 697, zero on 696, (135, 0, 0) on 1 | No |
 
 The connector does not name the two rooms it joins; that is resolved from placement. The same door items carry `SCItemDoorParams` (1,144 LIVE), whose breach fields matter for venting: `BreachedDoorOpenAmount` (0.15 on 676, 1.0 on 378), `BreachingDoorAnimationSpeed`, `BreachedDoorAnimationSpeed`. Inference: a breached door is a connector held partly open, so its effective aperture is `BreachedDoorOpenAmount` of the full area. The fire rule `FireHazardGlobalParams.roomConnector.igniteThreshold` 200.0 (already in `game-fire` as `roomConnectorIgniteThreshold`) is the only fire field on connectors.
@@ -164,7 +164,7 @@ The connector does not name the two rooms it joins; that is resolved from placem
 
 ## Global gas and heat rates
 
-`roomsystem/globalgasparams.globalgasparams.json`, one record, identical on PTU. None of it is in a dataset. Every "meaning" below is inference from the field name unless marked.
+`roomsystem/globalgasparams.globalgasparams.json`, one record, identical on PTU. game-atmosphere publishes it as `gasRules`. Every "meaning" below is inference from the field name unless marked.
 
 | Field | Value | Meaning |
 |---|---|---|
@@ -362,7 +362,7 @@ Consequences for a fire model, on the inferred linear oxygen mapping: a fire sto
 
 ## Dataset gaps
 
-No published dataset reads `roomsystem` outside `roomsystem/firehazard`. `game-armor` has the clothing resistances and `game-ship-components` has `lifeSupportOutput`. Proposed, most useful first:
+`game-atmosphere` now reads `roomsystem` (gas rules, gases, compositions, states) with the room, connector and actor status records; `game-fire` reads `roomsystem/firehazard` and the default air, and `game-bodies` the planet air. `game-armor` has the clothing resistances and `game-ship-components` has `lifeSupportOutput`. Proposed, most useful first:
 
 1. **`game-atmosphere.gasRules`** (copy). `GlobalGasParams.*` (all 12 scalars and `apparentTemperatureParams`) → `gasRules {transferRatePerAtmSqm, minimumTransferRate, mixRatePerSqm, mixPressureThreshold, addRatePerM3, removeRatePerM3Matching, removeRatePerM3Foreign, costPerKg, thermalRatePerM3, costPerJoule, humidityRate, costPerHumidity, apparentTemperature{}}`. MCsim fire page: how fast a room vents, equalises and recovers. **Built:** `game-atmosphere.gasRules`, with these key names; `apparentTemperature` keeps the record's field names.
 2. **`game-atmosphere.actorThresholds`** (copy). `actorstatuscomponent/playerstatuspu.json` stats `Pressure`, `GasSaturationO2`, `BodyTemperature`, `BodyRadiation` with status bands and damage ramps, plus `oxygenGasParams` and `breathableGasesParams` from the stamina record → `actorThresholds {pressure{}, oxygen{}, bodyTemperature{}, radiation{}, breathing[]}` with a `profiles` map naming which stats each status record has (player PU, NPC, EA). MCsim: what smoke, vacuum and heat do to crew; the NPC profile shows crew AI ignores temperature. **Built:** `game-atmosphere.actorThresholds` as `{record, stats[], breathing[], hudWarnings{}, profiles[]}`: `stats[]` holds `Pressure`, `GasSaturationO2`, `BodyTemperature`, `SuitTemperature`, `BodyRadiation`, `SuitRadiation` with `statuses[].effects[]` and `linkedStats[]`, the value fields named as in the record; `profiles[]` gives `stats`, `lacks` and `differs` for all 25 LIVE (34 PTU) status records.
@@ -370,7 +370,7 @@ No published dataset reads `roomsystem` outside `roomsystem/firehazard`. `game-a
 4. **`game-atmosphere.states`** (copy). Every `AtmosphereStateTemplate` → `{pressure, temperatureK, humidity}`, with `default`, `vacuum`, `helmet` called out. MCsim: initial conditions and the vacuum sink. **Built:** `game-atmosphere.states` (`pressure`, `temperature` as the record gives it, `humidity`, the three `*Mod` fields, `group`) plus `game-atmosphere.stateProperties` for the 8 single-property templates.
 5. **`game-rooms.roomClasses`** (copy). The room entity classes → `{className, roomType, atmosphereType, stateTemplate, composition, lifeSupport{isCockpit, requiresResources, thermalRateOverride}, resourceStates[]}`. MCsim: cockpit rooms behave differently from other rooms. **Built:** in `game-atmosphere`, not a separate `game-rooms`: `roomClasses[]` (`className`, `roomType`, `isPhysical`, `atmosphereType`, `state` / `stateProperties` / `stateInline`, `composition` / `compositionInherit` / `compositionInline`, `lifeSupport` with the record's field names) and `helmetRooms[]` (helmets collapsed into sets). `resourceStates[]` is not built.
 6. **`game-rooms.connectors`** (copy). Per door or airlock item: `defaultAreaBounds`, derived `apertureAreaSqm` (product of the two largest bounds axes, estimate), `apertureAnimateTime`, `BreachedDoorOpenAmount`, airlock `CycleTime`. Joined by class name to the door instances `socpak.rs` already reads for `build_fire_layout.py` (join). MCsim: per-door venting and spread rate. **Partly built:** `game-atmosphere.connectors[]` lists the 139 distinct connector sets (`defaultAreaBounds`, `apertureAreaSqmEstimate`, `apertureAnimateTime`, `orientationMode`, `enableConnectorBridging`, `count`, `classes`) and `connectorRules.audioSoundProofing`; `BreachedDoorOpenAmount`, airlock `CycleTime` and the `socpak` join are not built.
-7. **`game-ship-components.lifeSupport`** additions (copy). `minimumConsumptionFraction` and power segments next to the existing `lifeSupportOutput`; combined with `gasRules.costPerKg` this gives kilograms of air per second per generator (estimate).
+7. **`game-ship-components.lifeSupport`** additions (copy). `minimumConsumptionFraction` and power segments next to the existing `lifeSupportOutput`; combined with `gasRules.costPerKg` this gives kilograms of air per second per generator (estimate). **Partly built:** `game-ship-components` `lifeSupport[].power`, `powerMin` (the `minimumConsumptionFraction`) and `powerBands`, from the item-resource-network change; the kilograms-per-second estimate is not built.
 8. **`game-armor`** additions (copy). `SCItemGasTankParams {tankComposition, recipientIdealPressure, recipientTransferRate, selfRefillRate}`, the scrubber entries, and helmet `atmosphereCapacity`, `punctureMaxArea`, `punctureMaxNumber` → `oxygenTankKg`, `oxygenFeedKgPerSec`, `helmetPressure`. Serves any suit-endurance readout; the PTU move of tanks onto helmets changes the totals.
 9. **`game-fire`** addition (copy). `SHealthComponentParams.DeathGasComposition` per item → `deathGas {gas, mass}`. MCsim: destroyed fuel tanks add 25.0 of particulates to a room. **Built**: `game-fire` `items[].deathGas[]`. No listed ship item has an entry on LIVE or PTU: the destroyed fuel tanks named here are environment and gameplay-interactable records outside `entities/scitem/ships/`.
 10. **`game-atmosphere.radiation`** (copy). The one hazardous room template, the 14 emitters and `HazardComponentParams` rows. Low priority for MCsim; useful for an FPS hazard reference. Not built: the emitters and hazards sit on entities outside the room-system folders.

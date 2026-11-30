@@ -1,18 +1,18 @@
 ---
 title: game-attributes (game-attributes.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-attributes (game-attributes.json)
 
-The game's default option values (graphics, audio, camera, flight, HUD, input), one row per `<Attr>` in the defaults `attributes.xml` that the in-game Options screen reads and writes, with the console variable each drives, its platforms and UI flags, and a label where the string table has a matching `pause_` key. On LIVE 4.10.201.48085 it holds 345 rows for 334 option names, file version 35. The file is 76,671 bytes minified.
+The game's default option values (graphics, audio, camera, flight, HUD, input), one row per `<Attr>` in the defaults `attributes.xml` that the in-game Options screen reads and writes, with the console variable each drives, its platforms and UI flags, and a label where the string table has a matching `pause_` key. On LIVE 4.10.201.48085 it holds 345 rows for 334 option names, file version 35. The published file is 76,700 bytes (revision 8 `build.json`). PTU 5.0.202.46035 (revision 4): 320 rows for 309 names, version 35, 71,869 bytes.
 
 ## Source
 
-- Not a DataCore record. The archive file `Data/Libs/Config/Profiles/default/attributes.xml` (binary CryXmlB), declared under `Domain::files` (`crates/sc-gamedata/src/domains/attributes.rs:191`, glob `**/Libs/Config/Profiles/default/attributes.xml`). It is read like `game-keybinds` (`read_profile_file` from `domains/keybinds.rs`).
+- Not a DataCore record. The archive file `Data/Libs/Config/Profiles/default/attributes.xml` (binary CryXmlB), declared under `Domain::files` (`crates/sc-gamedata/src/domains/attributes.rs:194`, glob `**/Libs/Config/Profiles/default/attributes.xml`). It is read like `game-keybinds` (`read_profile_file` from `domains/keybinds.rs`).
 - String table, only to look up `pause_Options<Name>` then `pause_<Name>` (case-insensitive, `,P` tolerated) (`attribute_label`, attributes.rs:98; `index_table`, attributes.rs:79).
-- Code: `parse_attributes` (attributes.rs:111), `Domain::parse` (attributes.rs:199).
+- Code: `parse_attributes` (attributes.rs:111), `Domain::parse` (attributes.rs:202).
 - Derives from no other dataset.
 
 ## Shape
@@ -52,11 +52,11 @@ Example (real, the three `Height` rows):
 
 ## Redaction
 
-Nothing. `label`, `labelKey`, `platform`, `confirmation` and `version` stay unredacted (attributes.rs:29). The published string table drops every `pause_…` label key (0 of 78 match the name-key rule), so `label` here is the only published label text.
+Nothing. `label`, `labelKey`, `platform`, `confirmation` and `version` stay unredacted (attributes.rs:30). The published string table drops every `pause_…` label key (0 of 78 match the name-key rule), so `label` here is the only published label text.
 
 ## Consumers
 
-- **Bindscape** (`scsticks/scripts/import_sc_attributes.js`): keeps PC rows (`platform` null or containing `pc`, `:27`), merges rows by `name` collecting `cvar`s (`:30-36`), and writes `name`, `cvar`, `default`, `label`, `labelKey`, `confirmation` (`:40-46`) and `version` (`:53`).
+- **Bindscape** (`scsticks/scripts/import_sc_attributes.js`): keeps PC rows (`platform` null or containing `pc`, `:36`), merges rows by `name` collecting `cvar`s (`:38-46`), and writes `name`, `cvar`, `default`, `label`, `labelKey`, `confirmation` (`:48-55`) and `version` (`:62`).
 - No other tool reads it.
 - Contracts ([consumer-datasets](../plans/specs/consumer-datasets.md)): never redact `label`, `labelKey`, `platform`, `confirmation`, `version`; `_build` equals the tag; `_schema` stem `game-attributes`.
 

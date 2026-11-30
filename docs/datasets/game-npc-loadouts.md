@@ -1,21 +1,21 @@
 ---
 title: game-npc-loadouts (game-npc-loadouts.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-npc-loadouts (game-npc-loadouts.json)
 
-What each NPC type (actor) can spawn wearing and wielding, which is what its body can be looted for besides the pockets its loot table fills (`game-loot`). Per actor: faction, body loot table, whether the body is lootable, the loadout's wear range, and every gear item with the chance it is there. The chances are **estimates**: the records give no weights, so every pick is assumed even (`_assumptions`). On LIVE 4.10.201.48085: 2,312 actors with a loadout, 2,162 with gear, 2,447 distinct items, 291 kits, 2,311 loadout files read (65 named but missing); 2,673,972 bytes minified. PTU 5.0.202.35026: 2,698 actors, 2,552 with gear, 2,773 items, 3,424,897 bytes.
+What each NPC type (actor) can spawn wearing and wielding, which is what its body can be looted for besides the pockets its loot table fills (`game-loot`). Per actor: faction, body loot table, whether the body is lootable, the loadout's wear range, and every gear item with the chance it is there. The chances are **estimates**: the records give no weights, so every pick is assumed even (`_assumptions`). On LIVE 4.10.201.48085: 2,312 actors with a loadout, 2,162 with gear, 2,447 distinct items, 291 kits, 2,311 loadout files read (65 named but missing); 2,673,263 bytes minified. PTU 5.0.202.46035: 2,698 actors, 2,552 with gear, 2,773 items, 3,431,167 bytes.
 
 ## Source
 
-- Filters at `crates/sc-gamedata/src/domains/npc_loadouts.rs:1236`: `**/actor/actors/**`, `**/loadoutkits/**`, `**/entities/scitem/**`, `**/tagdatabase/**`; archive files `Data/Scripts/Loadouts/**` (`files()`, CryXmlB or text XML, npc_loadouts.rs:1245).
+- Filters at `crates/sc-gamedata/src/domains/npc_loadouts.rs:1239`: `**/actor/actors/**`, `**/loadoutkits/**`, `**/entities/scitem/**`, `**/tagdatabase/**`; archive files `Data/Scripts/Loadouts/**` (`files()`, CryXmlB or text XML, npc_loadouts.rs:1248).
 - Actors are `EntityClassDefinition` records under `libs/foundry/records/actor/actors/` (`is_actor`, npc_loadouts.rs:1207) with `SEntityComponentDefaultLoadoutParams.loadout`. The module comment (npc_loadouts.rs:6-40) lists the loadout shapes followed: `SItemPortLoadoutXMLParams` (a loose loadout file), `SItemPortLoadoutManualParams`, `SItemPortLoadoutRandomGeneratedParams` (`LoadoutAssortments` → `SLoadoutAssortment` kits under `loadoutkits/`, gated by `Requirement` tag rules), `SItemPortLoadoutOutfitParams` (`BaseLoadout` plus `Outfits`) and `SItemPortLoadoutRecordParams`, plus `InventoryItems` on any of them; nesting is cut at depth 8.
 - Requirements are evaluated against the actor's own tags (record `tags` plus its geometry's model tags).
 - Per actor: `faction` = `StaticEntityClassData` `SOrganizationRelationships.primaryOrganization.organization` (`faction_of`, :1211); `lootTable` = `LootGenerationComponentParams.lootConfig.lootTableV3`, else `lootTable` (`loot_table_of`, :1220); `lootable` = the record has `SEntityLootableContainerParams`; `wear` = the loadout's `WearRange` (`minimum`, `maximum`; `wear_of`, :1199).
 - Items: class, `AttachDef.Type` / `SubType` (for the slot, `slot_of` :317), display name, and the `Item/Inventory/Unlootable` tag.
-- Domain at npc_loadouts.rs:1227, `parse` at :1292. Ported from starorg-codex `origin/dev` ([dump-reuse](../plans/specs/dump-reuse.md) C). Derives from no other dataset.
+- Domain at npc_loadouts.rs:1227, `parse` at :1295. Ported from starorg-codex `origin/dev` ([dump-reuse](../plans/specs/dump-reuse.md) C). Derives from no other dataset; read by `game-item-obtain` (`wornBy`) and by the `game-item-tags` identity rows.
 
 ## Shape
 
@@ -82,7 +82,8 @@ Nothing. Not in `PROSE_FIELDS`; there are no prose fields.
 
 ## Consumers
 
-- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:174` needs `actors`, `byLootTable`, `summary` and the file must read as `domains::npc_loadouts::NpcLoadouts`; not yet verified against a tag (`verified: &[]`). The Loot screen reads it in `crates/starorg-mcp/src/loot.rs`: `gear_rows` (:306) keeps actors with `lootable` (:315) and merges `wear` (:352); item chances and slots per class at :557. `app/src-tauri/src/contract/real/mod.rs:2625` loads it for the Loot screen.
+- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:224` needs `actors`, `byLootTable`, `summary` and the file must read as `domains::npc_loadouts::NpcLoadouts`; not yet verified against a tag (`verified: &[]`). The Loot screen reads it in `crates/starorg-mcp/src/loot.rs`: `gear_rows` (:306) keeps actors with `lootable` (:315) and merges `wear` (:352); item chances and slots per class at :557. `app/src-tauri/src/contract/real/mod.rs:2737` loads it for the Loot screen.
+- **In this crate:** `game-item-obtain` (`crates/sc-gamedata/src/item_obtain.rs:597`, `wornBy`) and the `game-item-tags` identity rows (`crates/sc-gamedata/src/domains/item_tags.rs:311`).
 - Not read by SCMCP, snares, MCsim, Bindscape or sc-telemetry.
 - Contracts that must not break:
   - [dump-reuse](../plans/specs/dump-reuse.md) E.4 and C: top-level `actors`, `byLootTable`, `summary`, and the `NpcActor` / `GearItem` / `Wear` field names as in the codex (`class`, `name`, `faction`, `lootTable`, `lootable`, `wear{min,max}`, `items[]{item, name, slot, chance, requires}`). `chance` stays `chance`.
@@ -102,7 +103,7 @@ Fields the records carry that this dataset does not read:
 Values computable by joining:
 
 - **Body loot, expanded:** `lootTable` → `game-loot` tables → `game-item-tags` items gives what an actor's pockets can hold, next to what it wears; the odds would be the obtain estimates.
-- **Item → actors** reverse index (which NPC types spawn wearing item X, with the best `chance`): a new source for `game-item-obtain`, which today has no NPC gear. 90 of the 2,447 gear classes have no `game-item-obtain` row at all.
+- **Item → actors** reverse index (which NPC types spawn wearing item X, with the best `chance`) is built as `game-item-obtain` `wornBy`; 40 of the 2,447 gear classes have no `game-item-obtain` row, because `game-item-tags` has none for them.
 - **Faction → gear:** per `faction`, the items its actors wear, for "who drops this armour" questions.
 
 Parse gaps:
@@ -110,5 +111,5 @@ Parse gaps:
 - 2,055 of 2,162 actors with gear have no `lootTable`; whether their bodies roll loot by another route is not established from these records.
 - 65 loadout files named by the records are not in the archive (creature loadouts such as `Qausi_graser/tauroch_*.xml`) and are left out ([dump-reuse](../plans/specs/dump-reuse.md) C).
 - Creature trophies held in ports (`Harvestable_Trophy_1H_KopionHorn`, Valakkar fangs, Quasigrazer eggs; 36 entries of type `Misc/Harvestable`) are left out as no personal gear ([dump-reuse](../plans/specs/dump-reuse.md) C, known gaps).
-- 55 gear classes have no `game-item-tags` row (`basl_undersuit_01_01_01`, `bautista_outfit_01`, ...), so their tags and loot flags are unknown to readers.
+- 40 gear classes have no `game-item-tags` row (`basl_undersuit_01_01_01`, `brunt_outfit_02`, ...), so their tags and loot flags are unknown to readers; 15 others (`bautista_outfit_01`, ...) have an identity row with empty `tags`.
 - `chance` is not rounded (29 values just under 1), as in the codex.

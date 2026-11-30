@@ -1,7 +1,7 @@
 ---
 title: "Item resource network: power, coolant, heat, fuel, life support, misfires and wear"
 tags: [docs, datacore]
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 # Item resource network: power, coolant, heat, fuel, life support, misfires and wear
@@ -34,18 +34,18 @@ Item counts by `AttachDef.Type` among records that carry `ItemResourceComponentP
 
 | Field | Type | LIVE value | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `networkResources[]` | 10 × `ItemResourceCompositionMap` | see next table | One entry per network resource, addressed by position | No |
+| `networkResources[]` | 10 × `ItemResourceCompositionMap` | see next table | One entry per network resource, addressed by position | game-fire `network.resources[]` |
 | `resourcePairs[]` | 7 × `ItemRoomResourcePair` | Ammonia, Argon, Helium, CarbonDioxide, Oxygen, Nitrogen, Methane | Maps a `ResourceType` gas to a `roomsystem/gasparams` record, so a gas held by an item can become room gas | No |
 | `itemResourceTypeData[]` | 4 × `ItemResourceTypeData` | All, Vent, Relay, Light | UI filter categories (`resourceTypeName` is a localisation key) | No |
-| `maxPowerToCoolantRatio` | float | 2.5 | Meaning not established. Inference from the name and from every coolant consumer carrying a zero amount with a dynamic override: an upper bound on power served per unit of coolant, or the reverse | No |
-| `thrusterCoolantMultiplier` | float | 1.0 | Scales thruster coolant demand (inference from the name); 1.0 is neutral | No |
-| `powerBaseConversionRate` | float | 1.0 | Meaning not established; 1.0 is neutral | No |
-| `powerParams.modifiers[]` | 5 × `ItemResourceNetworkPowerModifier` | `additiveModifier` 0, 1, 2, 3, 4 | Five steps of an additive modifier; which quantity they add to is not established | No |
-| `defaultPowerDistributionParams.powerDistPoolsFillMin` | bool | true | Default power distribution fills each pool's minimum first (inference from the name) | No |
-| `…powerDistCoolerMin` | float | 0.5 | Default share for coolers | No |
-| `…powerDistPoolsProportion` | float | 0.5 | Default share for the pools | No |
-| `…poolDefaultWeapons` / `poolDefaultEngines` / `poolDefaultShields` | float | 0.5 each | Default fill of the three pools | No |
-| `misfireRepairGracePeriod` | float | 1.5 | Seconds after a repair during which no misfire starts (inference from the name; unit not stated) | No |
+| `maxPowerToCoolantRatio` | float | 2.5 | Meaning not established. Inference from the name and from every coolant consumer carrying a zero amount with a dynamic override: an upper bound on power served per unit of coolant, or the reverse | game-fire `network.maxPowerToCoolantRatio` |
+| `thrusterCoolantMultiplier` | float | 1.0 | Scales thruster coolant demand (inference from the name); 1.0 is neutral | game-fire `network.thrusterCoolantMultiplier` |
+| `powerBaseConversionRate` | float | 1.0 | Meaning not established; 1.0 is neutral | game-fire `network.powerBaseConversionRate` |
+| `powerParams.modifiers[]` | 5 × `ItemResourceNetworkPowerModifier` | `additiveModifier` 0, 1, 2, 3, 4 | Five steps of an additive modifier; which quantity they add to is not established | game-fire `network.powerModifiers` |
+| `defaultPowerDistributionParams.powerDistPoolsFillMin` | bool | true | Default power distribution fills each pool's minimum first (inference from the name) | game-fire `network.defaultPowerDistribution` |
+| `…powerDistCoolerMin` | float | 0.5 | Default share for coolers | game-fire `network.defaultPowerDistribution` |
+| `…powerDistPoolsProportion` | float | 0.5 | Default share for the pools | game-fire `network.defaultPowerDistribution` |
+| `…poolDefaultWeapons` / `poolDefaultEngines` / `poolDefaultShields` | float | 0.5 each | Default fill of the three pools | game-fire `network.defaultPowerDistribution` |
+| `misfireRepairGracePeriod` | float | 1.5 | Seconds after a repair during which no misfire starts (inference from the name; unit not stated) | game-fire `network.misfireRepairGracePeriod` |
 | `uiParams` | `ItemResourceNetworkUIParams` | 194 per-type icon rows, `healthRanges` [0.8, 0.25, 1e-08, 0.0], `wearRanges` [0.0, 0.6, 0.8, 1.0] | Engineering-screen presentation. The two range lists are the only place the records put thresholds on health and wear ratios; they drive UI state, not stated to drive gameplay | No |
 
 ### Resource types and which are shared
@@ -76,9 +76,9 @@ Power is the only resource with `isShared` false. Coolant is the only resource t
 | `filterParams` | `RelayFilterParams`? | null ×4,484 | Which of the ten resources a relay passes | No |
 | `isConnectedToRoom` | bool | true ×2 (`Room_RN`, `Room_RN_Cockpit`, both `LifeSupportVent`) | Item exchanges with its room | No |
 | `wirelessConnection` | bool | false ×4,487 | Constant | No |
-| `states[]` | `ItemResourceState` | 0–4 per item | See below | `Online` state only (game-ship-components `power`, `em`, `ir`, outputs) |
+| `states[]` | `ItemResourceState` | 0–4 per item | See below | game-ship-components `states[]` (all states); `power`, `em`, `ir` and outputs from `Online` |
 | `controlParameters`, `controlBlocks` | list | empty ×4,487 | Unused | No |
-| `defaultPriority` | int | 50 ×3,748, 100 ×340, 52 ×220, 30 ×84, 10 ×62, others ≤16 | Priority when a resource is short. Fuel and quantum fuel tanks 100, coolers 30, quantum drives 10. Which end wins is not stated | No |
+| `defaultPriority` | int | 50 ×3,748, 100 ×340, 52 ×220, 30 ×84, 10 ×62, others ≤16 | Priority when a resource is short. Fuel and quantum fuel tanks 100, coolers 30, quantum drives 10. Which end wins is not stated | Yes (game-ship-components `powerPriority`) |
 | `functionalityModifiers`, `powerPlantOverride` | — | null ×4,487 | Unused | No |
 | `selfRepair.maxRepairCount` | int | 1 ×4,487 | Constant | Yes (`durability.selfRepair.count`) |
 | `selfRepair.timeToRepair` | float | 8.23–4,060 | Seconds for the self-repair | Yes (`durability.selfRepair.seconds`) |
@@ -156,7 +156,7 @@ Example, trimmed from `entities/scitem/ships/shieldgenerator/shld_godi_s01_allst
 |---|---|---|---|---|
 | `enable` | bool | true ×3,226 of 20,455 | The item has a simulated temperature | game-fire `temperature.enabled` |
 | `initialTemperature` | float | −1.0 ×20,455 | Constant; a sentinel | No |
-| `coolingEqualizationParams` | one of two structs | `CoolingEqualizationMultiplier {coolingEqualizationMultiplier 1.0}` ×20,046; `CoolingEqualizationRateAtTemperatureDifference {coolingEqualizationRate 3.75, temperatureDifference 400.0}` ×409 | How fast the item moves toward its surroundings. Both forms hold one value set across every record | game-fire `temperature.coolingEqualizationRate`, `.temperatureDifference` (rate form only) |
+| `coolingEqualizationParams` | one of two structs | `CoolingEqualizationMultiplier {coolingEqualizationMultiplier 1.0}` ×20,046; `CoolingEqualizationRateAtTemperatureDifference {coolingEqualizationRate 3.75, temperatureDifference 400.0}` ×409 | How fast the item moves toward its surroundings. Both forms hold one value set across every record | game-fire `temperature.coolingEqualizationRate`, `.temperatureDifference` (rate form only); `items[].cooling {form, multiplier}` (both forms) |
 | `signatureParams` | `EntityTemperatureSignature` | `enable` true ×328; `minimumTemperatureForIR` 250–333; `temperatureToIR` 0–13 | IR signature from temperature | No |
 | `misfireTemperatureRange` | `Range` | components: `[overheat − 3, overheat]`; thrusters `[370, 525]`; default `[370, 600]` | Temperature span over which the heat input to the misfire chain rises (inference; see the misfire section) | game-fire `misfireTemperature` |
 | `internalTemperatureGeneration` | float | 0.0 ×20,455 | Unused | No |
@@ -165,11 +165,11 @@ Example, trimmed from `entities/scitem/ships/shieldgenerator/shld_godi_s01_allst
 | `itemResourceParams.poweredAmbientCoolingMultiplier` | float | 1.0 ×20,455 | Constant | No |
 | `…minOperatingTemperature` | float | 0.0 ×20,455 | Constant | No |
 | `…minCoolingTemperature` | float | 300 ×20,146, 303 ×269, 308 ×39, 810 ×1 | Coolant does not cool the item below this (inference from the name) | game-fire `temperature.minCoolingTemperature` |
-| `…enableOverheat` | bool | true ×1,740 | The overheat state exists for this item | game-fire (gate for `overheat`) |
+| `…enableOverheat` | bool | true ×1,740 | The overheat state exists for this item | game-fire `items[].overheatEnabled` (and gate for `overheat`) |
 | `…overheatTemperature` | float | 0–900 | Overheat threshold, kelvin by magnitude | game-fire `overheat.at` |
 | `…overheatWarningTemperature` | float | 370 ×20,041; components 353–413 | Warning threshold | game-fire `overheat.warning` |
 | `…overheatRecoveryTemperature` | float | 0–580 | Temperature at which an overheated item recovers | game-fire `overheat.recovery` |
-| `…stateHeatGenerationValues[]` | `EntityTemperatureResourceHeatGeneration {state, resource, baselineTemperatureChange}` | 1,886 entries; `resource` Fuel ×1,486, Power ×400 | Heat generated while the item is in `state`, tied to `resource` | game-fire `temperature.heatGen` (max over states; the resource and the state are dropped) |
+| `…stateHeatGenerationValues[]` | `EntityTemperatureResourceHeatGeneration {state, resource, baselineTemperatureChange}` | 1,886 entries; `resource` Fuel ×1,486, Power ×400 | Heat generated while the item is in `state`, tied to `resource` | game-fire `temperature.heatGen` (max over states; the resource and the state are dropped) and `items[].heatGenByState[]` (both kept) |
 | `…degradationTemperatureMultipliers` | list | empty ×20,455 | Unused | No |
 
 ### Heat generation by state
@@ -243,9 +243,9 @@ Example, trimmed from `entities/scitem/ships/quantumdrive/qdrv_arcc_s01_burst_sc
 |---|---|---|---|---|
 | `itemLocId` | loc | `@item_TypeShield` ×73, `@item_TypeLifeSupportGenerator` ×1, placeholder ×364 | Item name in the warning | No |
 | `minWindowLength` / `maxWindowLength` | float | 15 / 120 ×365; 45 / 600 ×73 (shields) | Bounds of the time window in which one misfire roll happens (inference; seconds by magnitude) | Yes (`durability.misfireWindow`, game-fire `misfire.window`) |
-| `triggerConditions[]` | 0–2 of three structs | below | What makes the item eligible | game-fire reads the first entry's four numbers, only on items with a fire misfire |
-| `misfireLevels[]` | 0–4 × `SMisfireLevelParams` | below | Per severity level, the weighted effects to pick from | game-fire `misfire.fireByLevel` |
-| `misfires[]` | 0–5 effects | below | The effect objects the levels and conditions point at | game-fire detects `SFireMisfireEffect` only |
+| `triggerConditions[]` | 0–2 of three structs | below | What makes the item eligible | game-fire `misfireParams.conditions[]` (all entries, on 418 items); `misfire` reads the first entry's four numbers, only on items with a fire misfire |
+| `misfireLevels[]` | 0–4 × `SMisfireLevelParams` | below | Per severity level, the weighted effects to pick from | game-fire `misfire.fireByLevel`; `misfireParams.levelCount`, `levels` |
+| `misfires[]` | 0–5 effects | below | The effect objects the levels and conditions point at | game-fire `misfireParams.effects[]`; `misfire` detects `SFireMisfireEffect` only |
 
 Trigger condition structs:
 
@@ -313,8 +313,8 @@ Weapon misfires are a separate, smaller system. `WeaponMisfireDef` has five reco
 | `DamageConversionRate` | float | 0.01 ×1,807, 0.5 ×403, 2.0 ×1, 0.1 ×1 | Share of damage taken that becomes wear (inference from the name) | Yes |
 | `HeatMultipliers.NormalTemperatureMultiplier` | float | 1.0 ×2,212 | Constant | No |
 | `HeatMultipliers.OverheatTemperatureMultiplier` | float | 2.0 ×403, 1.0 ×1,809 | Wear rate multiplier while overheated | Yes (`durability.wear.overheatMultiplier`) |
-| `AtmosphereMultiplier` | float | 1.0 ×1,189, 1.5 ×1,023 | Wear rate multiplier in atmosphere | No |
-| `AccumulateOnlyWhenAttached` | bool | true ×604 | Wears only while fitted | No |
+| `AtmosphereMultiplier` | float | 1.0 ×1,189, 1.5 ×1,023 | Wear rate multiplier in atmosphere | Yes (`durability.wear.atmosphereMultiplier`) |
+| `AccumulateOnlyWhenAttached` | bool | true ×604 | Wears only while fitted | Yes (`durability.wear.onlyWhenAttached`) |
 | `InitialAccumulationRatio` | float | 0 ×2,204, 0.5 ×8 | Starting wear | No |
 | `AccumulationEventThreshold` | float | 1.0 ×2,212 | Constant | No |
 | `FunctionalityMultiplier.UsePowerRatio` | bool | true ×2,212 | Constant | No |
@@ -338,7 +338,7 @@ Game modes carry `SStandardParams.enableDegradationThroughUsage` false ×24 and 
 | `enableSalvageItemRepair` | true ×24 | Constant |
 | `shipDestructionHealthThreshold` | 0.5 ×24 (PTU 1.22 ×23) | Outside this note; see damage-health |
 
-No dataset reads these. Every playable mode (`sc_default`, all `ea_*`) has the same values, so a simulator can treat misfires and critical misfires as always on.
+No dataset reads the network and misfire switches; game-ships `rules.gameModes` carries `shipDestructionHealthThreshold`. Every playable mode (`sc_default`, all `ea_*`) has the same values, so a simulator can treat misfires and critical misfires as always on.
 
 ## How the pieces chain
 

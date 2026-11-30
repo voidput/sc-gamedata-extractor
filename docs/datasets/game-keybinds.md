@@ -1,18 +1,18 @@
 ---
 title: game-keybinds (game-keybinds.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-keybinds (game-keybinds.json)
 
-The game's default control bindings: every action map and action in `defaultProfile.xml`, with the default inputs per device (keyboard, mouse, gamepad, joystick), activation mode, labels resolved from the string table, the activation-mode presets, the modifier inputs, the action categories and the option trees (invert, curve, sensitivity groups). On LIVE 4.10.201.48085 it holds 50 action maps with 1104 actions. The file is 394,109 bytes minified.
+The game's default control bindings: every action map and action in `defaultProfile.xml`, with the default inputs per device (keyboard, mouse, gamepad, joystick), activation mode, labels resolved from the string table, the activation-mode presets, the modifier inputs, the action categories and the option trees (invert, curve, sensitivity groups). On LIVE 4.10.201.48085 it holds 50 action maps with 1104 actions. The published file is 394,136 bytes (revision 8 `build.json`). PTU 5.0.202.46035 (revision 4): 50 maps, 1096 actions, 391,101 bytes.
 
 ## Source
 
-- Not a DataCore record. The archive file `Data/Libs/Config/defaultProfile.xml` (binary CryXmlB), declared under `Domain::files` (`crates/sc-gamedata/src/domains/keybinds.rs:650`, glob `**/Libs/Config/defaultProfile.xml`).
+- Not a DataCore record. The archive file `Data/Libs/Config/defaultProfile.xml` (binary CryXmlB), declared under `Domain::files` (`crates/sc-gamedata/src/domains/keybinds.rs:653`, glob `**/Libs/Config/defaultProfile.xml`).
 - String table for `UILabel`/`UICategory` keys. `LabelResolver` (keybinds.rs:162) matches keys case-insensitively and tries the `,P` suffix (about 13,000 keys carry it). An unresolved key comes out as the raw `@token` and is counted.
-- Code: `device_binding` (keybinds.rs:248), `parse_activation_modes` (keybinds.rs:274), `parse_modifiers` (keybinds.rs:290), `parse_categories` (keybinds.rs:304), `parse_action` (keybinds.rs:340), `parse_action_map` (keybinds.rs:448), `parse_option_trees` (keybinds.rs:488), `parse_default_profile` (keybinds.rs:571), `Domain::parse` (keybinds.rs:658).
+- Code: `device_binding` (keybinds.rs:248), `parse_activation_modes` (keybinds.rs:274), `parse_modifiers` (keybinds.rs:290), `parse_categories` (keybinds.rs:304), `parse_action` (keybinds.rs:340), `parse_action_map` (keybinds.rs:448), `parse_option_trees` (keybinds.rs:488), `parse_default_profile` (keybinds.rs:571), `Domain::parse` (keybinds.rs:661).
 - Derives from no other dataset.
 
 ## Shape
@@ -52,7 +52,7 @@ Input names that act as modifiers: `["gp_shoulderl","kb_lalt","lshift"]`.
 | Field | Type | Meaning | Source |
 |---|---|---|---|
 | `name` | string | Map name (`seat_general`, `spaceship_general`, `player`) | `name` |
-| `version` | number? | Map version (1 to 27 on LIVE; `null` on 11 maps) | `version` |
+| `version` | number? | Map version (1 to 27 on LIVE; `null` on 1 map) | `version` |
 | `label`, `labelKey` | string, string? | Resolved label; the name when unlabelled | `UILabel` (or the misspelt `UILable`) |
 | `descriptionKey` | string? | Key only, no text | `UIDescription` |
 | `category`, `categoryKey` | string? | Resolved `UICategory`; raw `@token` when unresolved (`@ui_CCSeatGeneral`) | `UICategory` |
@@ -96,8 +96,8 @@ Nothing is removed from this file: `label`, `labelKey`, `defaults`, `optionGroup
 
 ## Consumers
 
-- **Bindscape** (`scsticks/scripts/import_sc_keybinds.js`): requires `actionmaps` (`:20`); per map `name`, `label` (dev-only maps dropped, `:45`); per action `defaults[kind]` (`:53`), `label` (`:57`), `optionGroup` (`:60`); per option tree group `showInvert`, `showCurve`, `label`, `parent`, `invert`, `exponent` (`:70-81`).
-- **sc-telemetry** (`sctelemetry/keybinds.py:43`): builds `{action name: label, activation_mode, actionmaps[], defaults}` from `actionmaps[].actions[]` (`name`, `label`, `activationMode`, `defaults`); `sctelemetry/gamedata_hub.py:35` fetches the file from the hub and checks `_build` against the tag (`:107`).
+- **Bindscape** (`scsticks/scripts/import_sc_keybinds.js`): requires `actionmaps` (`:28`); per map `name`, `label` (dev-only maps dropped, `:58`, `:69`); per action `defaults[kind]` (`:75`), `label` (`:79`), `optionGroup` (`:82`), `category` (`:83`), `activationMode` (`:85`), `perDeviceActivation` (`:86`), `flags.noModifiers` (`:88`), `states` (`:89`); per option tree group `showInvert`, `showCurve`, `label`, `parent`, `invert`, `exponent` (`:100-113`).
+- **sc-telemetry** (`sctelemetry/keybinds.py:42`, branch `feat/gamedata-hub`): builds `{action name: label, activation_mode, actionmaps[], defaults}` from `actionmaps[].actions[]` (`name`, `label`, `activationMode`, `defaults`); `sctelemetry/gamedata_hub.py:36` fetches the file from the hub and checks `_build` against the tag (`:123`).
 - **sc-gamedata**: not read by any other domain.
 - Contracts ([consumer-datasets](../plans/specs/consumer-datasets.md)): never redact `label`, `labelKey`, `optionTrees` (`showInvert`, `showCurve`, `invert`, `exponent`, `parent`), `optionGroup`, `version`; keep `defaults` per device kind and `label` even when descriptions are redacted; publish it in every tag at `data/game-keybinds.json`; `_build` equals the tag; `_schema` stem `game-keybinds`. Action names used by sc-telemetry's `ListTriggerableActions` must keep matching `name` (section 5 of that spec).
 

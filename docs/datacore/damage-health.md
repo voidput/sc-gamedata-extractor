@@ -56,7 +56,7 @@ Every damageable entity has exactly one. Of the 7,796 LIVE pools, 4,055 are ship
 | Field | Type | LIVE values | Meaning | In a dataset? |
 |---|---|---|---|---|
 | `Health` | float | 0 – 123,456,800; ship items 1 – 1,000,000 | Health pool. On vehicle entities it is a placeholder: 1.0 on 1,084 of 1,102, 1234 on 9, 10 on 4, 3 on 1, 123,456,800 on the four `anvl_liberator*` records | yes: game-ship-components `health`, game-fire `health`, game-ships `armor.health` |
-| `DamageCap` | float | 0 on 7,795; 500 on `rsi_polaris_kaboos_exterior.json` | Pool-level cap. Inference from the name: most damage one hit can remove. One mission prop uses it | no |
+| `DamageCap` | float | 0 on 7,795; 500 on `rsi_polaris_kaboos_exterior.json` | Pool-level cap. Inference from the name: most damage one hit can remove. One mission prop uses it | game-ship-components `durability.damageCap`, when non-zero |
 | `DamageResistances` | struct | `DamageResistance` on 7,794; `DamageResistanceReference` with a null `damageResistanceRecord` on 2 (`entities/destruction/explodableobject.json`, `explodable_crate_radiation.json`) | Per-type entries, see below | multipliers only |
 | `DamageResistances.IgnoreMeleeDamage` | bool | true on 423 | Stated by name | no |
 | `hitManipulationParams` | struct? | 9 non-null, all destructible props | `ai.damageMultiplier` and `player.damageMultiplier` (0 or 1): who is allowed to damage it | no |
@@ -65,20 +65,20 @@ Every damageable entity has exactly one. Of the 7,796 LIVE pools, 4,055 are ship
 | `HealthLevelStates` | list of `HealthDamageState` | non-empty on 510; 4 entries on 41 `TurretBase`, 12 `Turret`, 13 thrusters, 47 ground turrets | Geometry and effect tags per health level. Visual. The health thresholds are not in this struct | no |
 | `DestroyedGeometryTag`, `ExplodedGeometryTag`, `DebrisGeometryTag` | string | mostly empty | Visual | no |
 | `DeathExplosionParams` | `ExplosionParams`? | 527 non-null | Explosion when the pool reaches zero, see Explosions | game-fire `deathExplosion` (damage and radii) |
-| `ExplosionDelayTime` | float | 0 on 7,786; 587 on `powerplant/powr_vncl_s04_mauler.json`; 1.0 on four refuel nozzles and `hrst_laserrepeater_s6`; 0.2 on `mxox_neutroncannon_s3` | Seconds between death and the explosion (inference from name) | no |
-| `ExplosionRandomDelayRange` | float | 2.0 on two weapons, else 0 | Random addition to the delay | no |
+| `ExplosionDelayTime` | float | 0 on 7,786; 587 on `powerplant/powr_vncl_s04_mauler.json`; 1.0 on four refuel nozzles and `hrst_laserrepeater_s6`; 0.2 on `mxox_neutroncannon_s3` | Seconds between death and the explosion (inference from name) | game-fire `deathExplosion.delay` |
+| `ExplosionRandomDelayRange` | float | 2.0 on two weapons, else 0 | Random addition to the delay | game-fire `deathExplosion.randomDelay` |
 | `ExplosionBone` | string | set on 6 | Where the explosion is placed | no |
 | `DeathGasComposition` | list of `SGasMass` | 38 non-empty: sarin 0.5 on 14 canisters and cargo boxes, `fineparticulatematter` 25.0 on 3, null gas on 17 | Gas released on death; ties to the room system | no |
-| `PushDamageUpPartsHeirarchyWhenDead` | bool | true on 7,090; false on all 225 `Armor` items, 64 of 67 missiles, 187 doors | Once dead, further damage goes to the parent (inference from name) | no |
+| `PushDamageUpPartsHeirarchyWhenDead` | bool | true on 7,090; false on all 225 `Armor` items, 64 of 67 missiles, 187 doors | Once dead, further damage goes to the parent (inference from name) | game-ship-components `durability.pushDamageToParentWhenDead` (false only) |
 | `alwaysPropagateHitToParent` | bool | true on 8 | | no |
 | `duplicateHitToParent` | bool | true on 9 (character items) | | no |
 | `PropagateExplosionDamageToChildren` | bool | true on 80: Constellation vehicle records, 21 storage cages, 11 `entities/scitem/weapons` records | | no |
 | `applyExplosionFalloffFromOrigin` | bool | true on 7,784 | | no |
-| `DetachFromItemPortOnDeath` | bool | true on 238: all 31 `ExternalFuelTank`, 30 mining modifiers, 19 mining lasers | | no |
+| `DetachFromItemPortOnDeath` | bool | true on 238: all 31 `ExternalFuelTank`, 30 mining modifiers, 19 mining lasers | | game-ship-components `durability.detachFromPortOnDeath` (true only) |
 | `DetachFromEntityOnDeath`, `DestroySelfOnDeath`, `DestroyChildrenOnDeath` | bool | true on 54 / 7 / 48 | | no |
 | `sendOnDestructionEventToMasterRootContainer` | bool | true on 97, including all 89 `PowerPlant` | A power plant's death is reported to the ship (inference) | no |
 | `UpdateObservableStatus` | bool | true on 121: all 67 missiles, 3 bombs | | no |
-| `IsSalvagable`, `IsRepairable` | bool | false on 306 / 305, including all 225 `Armor` and all 31 mining modifiers | Stated by name | no |
+| `IsSalvagable`, `IsRepairable` | bool | false on 306 / 305, including all 225 `Armor` and all 31 mining modifiers | Stated by name | game-ship-components `durability.salvageable`, `.repairable` (false only) |
 | `SalvageDamageModifier` | float | 1.0 on all 7,796 | Constant, unused | no |
 | `InteractionLocks` | list | 381 entries; `MinHealthRatio` and `MaxHealthRatio` are 0 on all | Constant, unused | no |
 | `maelstromEvents` | list | empty on all | Unused | no |
@@ -89,9 +89,9 @@ Every damageable entity has exactly one. Of the 7,796 LIVE pools, 4,055 are ship
 | Field | LIVE values (46,836 entries) | Meaning | In a dataset? |
 |---|---|---|---|
 | `Multiplier` | 0 – 2,500; 0 on 9,211 | Share of incoming damage of that type that is applied. 0 is immunity, above 1 is a weakness. The reading as a multiplier on damage is from the name; game-armor documents the same reading | yes, on ship items and vehicles |
-| `Threshold` | 0 on 46,812; 1.0 on 24 | See below | no (game-armor keeps it for personal armour when set) |
-| `DamageCap` | 0 on 46,830; 45 on 5 and 10 on 1 | See below | no (game-armor, when set) |
-| `DamageCapLimit` | 0 on all 46,836 | Constant zero in both channels. Unused | no |
+| `Threshold` | 0 on 46,812; 1.0 on 24 | See below | game-ship-components `durability.thresholds`, when non-zero; game-armor keeps it for personal armour when set |
+| `DamageCap` | 0 on 46,830; 45 on 5 and 10 on 1 | See below | game-ship-components `durability.damageCaps`, when non-zero; game-armor, when set |
+| `DamageCapLimit` | 0 on all 46,836 | Constant zero in both channels. Unused | game-ship-components `durability.damageCapLimits`, when non-zero (never) |
 
 Where the non-zero values are:
 
@@ -156,7 +156,7 @@ The thresholds that turn a health ratio into a state are in a separate component
 | `armorPenetrationResistance.penetrationAbsorptionForType` | `DamageInfo` | 1 / 1 / 0 / 1 / 1 / 1 on all 225 | Constant. Distortion alone is 0: inference, armour takes nothing away from distortion that penetrates | yes: `detail.penetrationAbsorption` |
 | `signalInfrared`, `signalElectromagnetic`, `signalCrossSection` | float | 0.12 – 1.5, 0.3 – 3.0, 0.55 – 1.5 | Multipliers on the ship's signatures | yes: `stats`, `armor.signals` |
 | own `SHealthComponentParams.Health` | float | 0 (`armr_template`), then 360 – 220,320; median 3,900 | The armour's own pool | yes: `armor.health` |
-| own `DamageResistances` | | physical 0.68 – 1.0, energy 0.96 – 1.43 | Multipliers on damage taken by the armour pool itself (inference: a second set, distinct from `damageMultiplier`) | components `durability.resistances`; not in game-ships `armor` |
+| own `DamageResistances` | | physical 0.68 – 1.0, energy 0.96 – 1.43 | Multipliers on damage taken by the armour pool itself (inference: a second set, distinct from `damageMultiplier`) | components `durability.resistances`; game-ships `armor.poolResistances` |
 
 The armour item therefore carries two per-type multiplier sets. On `ARMR_AEGS_Gladius`: `damageMultiplier` 0.75 physical / 0.6 energy, and health-pool resistances 0.81 physical / 1.21 energy. The repo's `deflect` command uses only the first.
 
@@ -180,12 +180,12 @@ Hull part health is not in DataCore (it is in a dataset since 2026-11-30: game-s
 | Field | LIVE values (1,111) | Meaning | In a dataset? |
 |---|---|---|---|
 | `vehicleHullDamageNormalizationValue` | 800 – 5,000,000; median 4,500 | A per-hull scale. Not a health value by name. What it normalises is not established | yes: game-ships `hull.damageNormalization` |
-| `componentPenetrationDamageMultiplier` | 0.3 (36), 0.4 (375), 0.5 (235), 0.6 (154), 0.7 (52), 0.8 (98), 0.9 (13), 1.0 (148) | Multiplier on penetrating damage that reaches a component (name). Small ships are low, capitals are 1.0: Gladius 0.4, Polaris 0.8, Idris 1.0 | no (listed as derivable in game-ships) |
-| `fusePenetrationDamageMultiplier` | 0.7 (637), 0.0 (404), 1.0 (23), 2.727273 (40, all ground vehicles) | Same, for fuses | no |
-| `criticalPartExplosionChance` | 1.0 (613), 0.0 (498) | Chance that a critical part's death explodes (name) | no |
-| `typesToHitWithExplosions` | 11 item types on 1,029 spaceships, 12 (adds `Misc`) on 35, empty on ground vehicles | Item types an explosion is allowed to damage (name): `WeaponGun`, `WeaponMining`, `Turret`, `TurretBase`, `UtilityTurret`, `MainThruster`, `ManneuverThruster`, `MissileLauncher`, `Missile`, `Door`, `Elevator`. Internal components are not in the list | no |
-| `vehicleArmourModifiers` | see armour | | no |
-| `aiEngineeringOptions` | `penetrationCanDamagePowerPlants` true 1,006; `powerPlantsCanExplodeOnDeath` true 565; `explosionCountdown` true 1,066; `canExplodeFromHullDamage` true 551 | Switches under an AI heading. Whether they apply to player-flown ships is not established | no |
+| `componentPenetrationDamageMultiplier` | 0.3 (36), 0.4 (375), 0.5 (235), 0.6 (154), 0.7 (52), 0.8 (98), 0.9 (13), 1.0 (148) | Multiplier on penetrating damage that reaches a component (name). Small ships are low, capitals are 1.0: Gladius 0.4, Polaris 0.8, Idris 1.0 | yes: game-ships `damageModel.componentPenetrationDamageMultiplier` |
+| `fusePenetrationDamageMultiplier` | 0.7 (637), 0.0 (404), 1.0 (23), 2.727273 (40, all ground vehicles) | Same, for fuses | yes: `damageModel.fusePenetrationDamageMultiplier` |
+| `criticalPartExplosionChance` | 1.0 (613), 0.0 (498) | Chance that a critical part's death explodes (name) | yes: `damageModel.criticalPartExplosionChance` |
+| `typesToHitWithExplosions` | 11 item types on 1,029 spaceships, 12 (adds `Misc`) on 35, empty on ground vehicles | Item types an explosion is allowed to damage (name): `WeaponGun`, `WeaponMining`, `Turret`, `TurretBase`, `UtilityTurret`, `MainThruster`, `ManneuverThruster`, `MissileLauncher`, `Missile`, `Door`, `Elevator`. Internal components are not in the list | yes: `damageModel.typesToHitWithExplosions` |
+| `vehicleArmourModifiers` | see armour | | yes: `damageModel.armourModifiers` |
+| `aiEngineeringOptions` | `penetrationCanDamagePowerPlants` true 1,006; `powerPlantsCanExplodeOnDeath` true 565; `explosionCountdown` true 1,066; `canExplodeFromHullDamage` true 551 | Switches under an AI heading. Whether they apply to player-flown ships is not established | yes: `damageModel.aiEngineeringOptions` |
 | `aiDamageModifiers` | → `vehicleaidamagemodifier_one` on 1,092, `_default` on 8, `_vncl` on 4 | Six per-type multipliers. `_one` and `_default` are all 1.0; `_vncl` is 1 / 0.8 / 1.2 / 1 / 1 / 1. Three more records exist that no vehicle references (`_pve` energy 1.4, `_pve_ac_mm` energy 2.0, `_pve_default` 0.5 / 2.0 / 0.5) | no |
 | `emergencyStatusDamageThreshold` | 0.25 (727), 0.1 (274), 0.02 – 0.4 otherwise | Damage ratio at which the ship reports an emergency (name) | no |
 | `allowSoftDestruction` | true 1,049 | | no |
@@ -209,11 +209,11 @@ All under `AmmoParams.projectileParams` (`BulletProjectileParams` on 239, `Tachy
 | `pierceabilityParams.damageFalloffLevel1..3` | vehicle ammo 0 on all; FPS non-zero on 14 – 25 | Damage lost per pierce level. FPS only in practice | yes: `pierce.level1..3` |
 | `damageDropParams` (`damageDropMinDistance`, `damageDropPerMeter`, `damageDropMinDamage`, each a `DamageInfo`) | present on 59, all FPS; active on 36 | Range falloff. No vehicle ammo record has the struct | yes: `falloff` |
 | `impulseFalloffParams` (`minDistance`, `dropFalloff`, `maxFalloff`) | 67, all FPS | Falloff of the push a hit gives, not of damage | no |
-| `detonationParams` | 30 | `armTime` and `destructDelay` 0 on all; `safeDistance` non-zero on 2; `explodeOnImpact` true 27, `explodeOnFinalImpact` true 7, `explodeOnExpire` true 28, `explodeOnTargetRange` true 1; `explosionParams` | no (game-ammo lists it as a parse gap: the explosion damage is currently published as the impact damage on 26 records) |
+| `detonationParams` | 30 | `armTime` and `destructDelay` 0 on all; `safeDistance` non-zero on 2; `explodeOnImpact` true 27, `explodeOnFinalImpact` true 7, `explodeOnExpire` true 28, `explodeOnTargetRange` true 1; `explosionParams` | yes: game-ammo `explosion`; `damage` is unchanged, so the impact / explosion mix-up game-ammo documents is still open |
 | `impactRadius`, `minImpactRadius` | 7.0 / 3.0 on one record, else 0 | | no |
 | `keepAliveOnZeroDamage` | true on 16 | | no |
 | `ignitionChanceOverride` | −1 on all 239 | Constant; the fire system's per-ammo override is unused | no |
-| Tachyon `fullDamageRange`, `zeroDamageRange` | 0 – 4,000 and 5,000 – 19,500 on 4 beam ammo records | Linear falloff between the two ranges (inference from names) | no |
+| Tachyon `fullDamageRange`, `zeroDamageRange` | 0 – 4,000 and 5,000 – 19,500 on 4 beam ammo records | Linear falloff between the two ranges (inference from names) | yes: game-ammo `beamFalloff` |
 
 Penetration distance has no fixed ratio to damage: per record, distance ÷ (physical + energy damage) spans 0.00003 – 0.044 for energy rounds and 0.0003 – 0.56 for physical rounds. It is authored per weapon.
 
@@ -230,13 +230,13 @@ The armour side of penetration is the constant pair above (`basePenetrationReduc
 | `DamagedRegenDelay` | 2.92 – 9.34 s | Delay before regen after a hit (name) | yes |
 | `DownedRegenDelay` | 5.83 – 18.7 s | Delay after the shield is fully down (name) | yes |
 | `DecayRatio` | 0.25 on all | Constant. Meaning not established | yes |
-| `ReservePoolInitialHealthRatio` | 1.0 on all | Constant | no |
+| `ReservePoolInitialHealthRatio` | 1.0 on all | Constant | yes |
 | `ReservePoolMaxHealthRatio`, `ReservePoolRegenRateRatio` | 1.0 on all | A reserve pool as large as the shield, regenerating at the same rate (inference: ratios of the main figures) | yes |
 | `ReservePoolDrainRateRatio` | 2.5 on all | Constant | yes |
 | `ElectricalChargeDamageResistance` | 0 on all | Constant | yes |
 | `ShieldAbsorption[6]` (`Min`, `Max`) | physical 0 – 0.45; the other five 1 – 1; identical on all 73 | Share of a hit the shield takes. Physical is absorbed at most 45%, so at least 55% passes to the hull; every other type is fully absorbed while the shield is up | yes: `detail.absorption` |
 | `ShieldResistance[6]` (`Min`, `Max`) | physical 0 – 0.25; distortion 0.75 – 0.95; the other four 0 – 0; identical on all 73 | Reduction of the absorbed part before it is taken from the shield pool (inference: named resistance, applied to what the shield absorbed) | yes: `detail.resistance` |
-| `stunParams` | `minAlphaDamageRatio` 0.005, `maxAlphaDamageRatio` 0.15, `minStunTime` 0, `maxStunTime` 12 on all | A single hit worth 0.5% – 15% of the pool stuns regen for 0 – 12 s (inference: the two ranges map onto each other) | `maxStunTime` only |
+| `stunParams` | `minAlphaDamageRatio` 0.005, `maxAlphaDamageRatio` 0.15, `minStunTime` 0, `maxStunTime` 12 on all | A single hit worth 0.5% – 15% of the pool stuns regen for 0 – 12 s (inference: the two ranges map onto each other) | yes, all four |
 
 What moves a value between `Min` and `Max` is not established. `SCItemShieldEmitterParams.usePowerForAbsorptionCalculations` is false on all 146, which rules out power as the driver today. No field named "hardening" exists in either channel.
 
@@ -244,7 +244,7 @@ What moves a value between `Min` and `Max` is not established. `SCItemShieldEmit
 
 ### Emitter: `SCItemShieldEmitterParams`
 
-On the ship's `ShieldController` item, not on the generator. `FaceType` is `Bubble` on 108 and `Quadrant` on 38: the number of faces the pool is split across. `MaxReallocation` 1.0, `ReconfigurationCooldown` 2.5 and `MaxElectricalChargeDamageRate` 100 are constant. None of it is in a dataset; game-ships does not list the controller in `loadout`.
+On the ship's `ShieldController` item, not on the generator. `FaceType` is `Bubble` on 108 and `Quadrant` on 38: the number of faces the pool is split across. `MaxReallocation` 1.0, `ReconfigurationCooldown` 2.5 and `MaxElectricalChargeDamageRate` 100 are constant. game-ships carries it as `vehicles[].shieldEmitter`, joined through the first `ShieldController` in the stock loadout.
 
 Hazards can skip shields: `HazardComponentParams.ignoreShields` is true on all 39 LIVE hazard volumes.
 
@@ -260,7 +260,7 @@ A second pool beside health on 1,287 items. Distortion damage fills it; it does 
 | `WarningRatio` | 0.75 on all | Constant | yes |
 | `RecoveryRatio` | 0 on 1,188; 0.7 on 98 (missiles, bombs, jump drives, gravity generators) | Fill ratio the pool must fall back to before the item works again (inference) | yes |
 | `PowerRatioAtMaxDistortion` | 0 on all | Constant: a full pool means no power | no |
-| `PowerChangeOnlyAtMaxDistortion` | true on 161: all 89 power plants, 67 missiles, 3 bombs | The item is unaffected until the pool is full; elsewhere power falls as it fills (inference from the name pair) | no |
+| `PowerChangeOnlyAtMaxDistortion` | true on 161: all 89 power plants, 67 missiles, 3 bombs | The item is unaffected until the pool is full; elsewhere power falls as it fills (inference from the name pair) | yes: `distortion.powerOnlyAtMax` |
 
 For main components `Maximum` is about 8.5 × `Health` (median, power plants, coolers, shields, quantum drives).
 
@@ -272,10 +272,10 @@ For main components `Maximum` is about 8.5 × `Health` (median, power plants, co
 |---|---|---|---|
 | `damage` | `DamageInfo` on 652, `DamageParams` on 4 | Damage at full strength | game-fire (`deathExplosion`, `hitExplosion`), game-weapons missiles |
 | `minRadius`, `maxRadius` | 0 – 250 | Full damage inside `minRadius`, none beyond `maxRadius` (inference from the pair; the falloff shape is not stated). Only `bomb_s10_fski_colossus` reaches 250 | game-fire |
-| `minPhysRadius`, `maxPhysRadius` | 0 – 250 | The same pair for the physical push | no |
-| `pressure` | 0 – 273,280 | Impulse strength. 200 on power plants, 1,000 – 20,000 on fuel pods | no (game-commodities reads the commodity one) |
-| `hitType` | `explosion` on 655, `hazard` on 1 (`carryable_tbo_fl_1scu_commodity_processedgoods_procyoncanister_time`) | Hit class | no |
-| `friendlyFire` | `None` 634, `Self` 14, `Team` 8 | Who is exempt (inference). `Self` on ship and ground turrets and destructible tanks, `Team` on refuel nozzles and commodity configs | no |
+| `minPhysRadius`, `maxPhysRadius` | 0 – 250 | The same pair for the physical push | game-fire |
+| `pressure` | 0 – 273,280 | Impulse strength. 200 on power plants, 1,000 – 20,000 on fuel pods | game-fire; game-commodities reads the commodity one |
+| `hitType` | `explosion` on 655, `hazard` on 1 (`carryable_tbo_fl_1scu_commodity_processedgoods_procyoncanister_time`) | Hit class | game-fire |
+| `friendlyFire` | `None` 634, `Self` 14, `Team` 8 | Who is exempt (inference). `Self` on ship and ground turrets and destructible tanks, `Team` on refuel nozzles and commodity configs | game-fire |
 | `holeSize` | 0 on 649; 100 on 6 destructible tanks; 1.0 on one ammo record | Hole cut in geometry | no |
 | `terrainHoleSize` | 3.0 on 612 | Terrain deformation | no |
 | `angle`, `angleVertical` | 100 / 180 on 2 proximity mines, else 0 | Directional cone | no |

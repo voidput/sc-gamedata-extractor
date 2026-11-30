@@ -1,16 +1,16 @@
 ---
 title: game-fps-weapons (game-fps-weapons.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-fps-weapons (game-fps-weapons.json)
 
-A thin catalogue of personal weapons: every ranged gun, gadget and melee weapon under `entities/scitem/weapons/`, with its kind, type, sub-type and size. Combat figures (DPS, ammo, modes) for the same ranged weapons are in [game-weapons](game-weapons.md) `fpsWeapons[]`. The 492 ranged ids are identical in both files. LIVE 4.10.201.48085 has 520 weapons: 492 ranged and 28 melee, of which 76 are templates. Published size: 113,136 bytes minified (`jq -c . | wc -c`). The `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`) is not in that figure; with it the same command prints 113,167.
+A thin catalogue of personal weapons: every ranged gun, gadget and melee weapon under `entities/scitem/weapons/`, with its kind, type, sub-type and size. Combat figures (DPS, ammo, modes) for the same ranged weapons are in [game-weapons](game-weapons.md) `fpsWeapons[]`. The 492 ranged ids are identical in both files. LIVE 4.10.201.48085 has 520 weapons: 492 ranged and 28 melee, of which 76 are templates. Published size: 113,166 bytes minified (LIVE r8 `build.json`), including the `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`). PTU 5.0.202.46035: 533 weapons (505 ranged, 28 melee), 47 templates.
 
 ## Source
 
-- **Records:** filter `**/entities/scitem/weapons/**` (`crates/sc-gamedata/src/domains/fps_weapons.rs:91`). This covers `fps_weapons/`, `melee/`, `magazines/`, `weapon_modifier/`, `appearance_modifier/`, `devices/`, `mines/`, `throwable/`, `turret_unmanned/` and `weapon_mounted/`.
+- **Records:** filter `**/entities/scitem/weapons/**` (`crates/sc-gamedata/src/domains/fps_weapons.rs:94`). This covers `fps_weapons/`, `melee/`, `magazines/`, `weapon_modifier/`, `appearance_modifier/`, `devices/`, `mines/`, `throwable/`, `turret_unmanned/` and `weapon_mounted/`.
 - **Selection** (`parse_fps_weapon`, `fps_weapons.rs:50`):
   - Any record with `SCItemWeaponComponentParams` is `ranged`.
   - A record with only `SMeleeWeaponComponentParams` is `melee`. 446 of the 492 ranged records carry both components (for example `behr_rifle_ballistic_01`), and are counted as ranged.
@@ -20,7 +20,7 @@ A thin catalogue of personal weapons: every ranged gun, gadget and melee weapon 
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `weapons[]` and `summary`. `_schema: "game-fps-weapons@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `weapons[]` and `summary`. `_schema` is `"game-fps-weapons@1"` (since tags 4.10.201.48085 / 5.0.202.35026).
 
 `summary`: `{weapons: 520, ranged: 492, melee: 28, templates: 76}`.
 
@@ -67,7 +67,7 @@ Nothing. The file is not in `PROSE_FIELDS`, has no `_redacted` key and carries n
 
 - **SCMCP** `src/versions.ts:34`: `"fps-weapons": { file: "game-fps-weapons.json", collection: "weapons" }`. Version diffs key each row by `className`, `ClassName`, `recordName`, `reference`, `id` or `name`, whichever it finds first (`keyOf`, `src/versions.ts:340-343`). `recordName` is the key that applies here.
 - **starorg-codex** (`dev`):
-  - `crates/starorg-mcp/src/prebuilt.rs:161` needs `weapons` and `summary` with schema 1. It is not yet verified against any tag.
+  - `crates/starorg-mcp/src/prebuilt.rs:211` needs `weapons` and `summary` with schema 1. It is not yet verified against any tag.
   - `prebuilt.rs` `KNOWN_BAD` refuses this file for tag `4.10.200.58746`. That build's dump held a stale `vncl_melee_01_tint03` from an old `extracted-data/` (see [dump-reuse](../plans/specs/dump-reuse.md), item 1).
   - `crates/starorg-mcp/src/tools.rs:828` sends `WeaponPersonal` items to `game-fps-weapons` first, then `game-weapons`.
 - **MCsim, snares, Bindscape, sc-telemetry:** no reference to this file.

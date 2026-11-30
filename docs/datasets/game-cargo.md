@@ -1,12 +1,12 @@
 ---
 title: game-cargo (game-cargo.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-cargo (game-cargo.json)
 
-What NPC and mission ships spawn carrying (`CargoManifest` records), and the freight elevator and auto-loading timings (`GlobalCargoLoadingParams`). On LIVE 4.10.201.48085 it has 82 manifests in 10 categories and one loading block. Published size: 52,417 bytes minified (`jq -c . | wc -c`). Publish strips nothing here, so the parse output and the published file are the same size. The `_schema` key (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`) is not in that figure; with it the same command prints 52,442.
+What NPC and mission ships spawn carrying (`CargoManifest` records), and the freight elevator and auto-loading timings (`GlobalCargoLoadingParams`). On LIVE 4.10.201.48085 it has 82 manifests in 10 categories and one loading block. Size: 52,442 bytes minified (`jq -c . | wc -c`, `_schema` included; `_schema` since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`). Publish strips nothing here, so the parse output and the published file are the same size (`build.json` of LIVE r8: 52,441 bytes, without the trailing newline).
 
 ## Source
 
@@ -14,15 +14,15 @@ What NPC and mission ships spawn carrying (`CargoManifest` records), and the fre
   - `libs/foundry/records/cargomanifest/**`: 82 `CargoManifest` records, in subfolders such as `civilian`, `criminal` and `legalcargo`.
   - `libs/foundry/records/globalcargoloadingparams/globalcargoloadingdata.json`: one `GlobalCargoLoadingParams`.
 - Rust: [`crates/sc-gamedata/src/domains/cargo.rs`](../../crates/sc-gamedata/src/domains/cargo.rs).
-  - `impl Domain` at line 236, filters at line 245.
+  - `impl Domain` at line 236, filters at line 248.
   - `parse_cargo_manifest` at 151, `parse_manifest_resource` at 106, `parse_spawn_rule` at 127.
   - `parse_cargo_loading` at 217, `box_sizes` at 47 (shared with [game-shops](game-shops.md)).
   - `entity_name` (spawn-rule entities) comes from `crate::helpers_ships`.
-- No other dataset is read. Resource names are short names of `ResourceType` references; they are not joined to [game-commodities](game-commodities.md).
+- No other dataset is read. Resource names are short names of `ResourceType` references; they are not joined to [game-commodities](game-commodities.md) here. The reverse link is: the `game-commodities` resource chain (`resource_chain.rs`) reads this file and writes `inManifests[]` on each resource.
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `manifests[82]`, `loading{8}`, `byCategory{10}`, `summary{manifests}`.
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `manifests[82]`, `loading{8}`, `byCategory{10}`, `summary{manifests}`.
 
 ### manifests[]
 
@@ -74,8 +74,9 @@ Nothing. `game-cargo.json` is not in `PROSE_FIELDS`, and the file holds no prose
 
 ## Consumers
 
-- **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:157` needs top-level `manifests`, `loading` and `summary`, schema 1, with no typed check. No typed reader of manifest fields was found. Dev mode shows whole records (shape fixture `crates/starorg-core/tests/fixtures/dev-shapes/game-cargo.json`).
+- **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:207` needs top-level `manifests`, `loading` and `summary`, schema 1, with no typed check. No typed reader of manifest fields was found. Dev mode shows whole records (shape fixture `crates/starorg-core/tests/fixtures/dev-shapes/game-cargo.json`).
 - **SCMCP:** not in `src/versions.ts` `DATASETS`. It is reachable through the generic `src/localdata.ts` listing and search.
+- **sc-gamedata itself:** `crates/sc-gamedata/src/resource_chain.rs` (`CARGO`, line 41) reads `manifests[].name` and `resources[].resource` for `game-commodities` `inManifests`.
 - No reads in snares, MCsim, Bindscape or sc-telemetry. sc-telemetry's `cargo`/`cargo_scu` come from `game-ships`, not this file.
 - Contracts to keep: only the general ones from [consumer-datasets](../plans/specs/consumer-datasets.md) (`_build` equals the tag) and the starorg `needs` keys above. `_schema: "game-cargo@1"` (since tags 4.10.201.48085 / 5.0.202.35026), and `build.json` `extractor` plus `files[]` hashes (same tags).
 

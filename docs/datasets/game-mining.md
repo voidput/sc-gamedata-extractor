@@ -1,7 +1,7 @@
 ---
 title: game-mining (game-mining.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-mining (game-mining.json)
@@ -14,14 +14,14 @@ The physics of breaking rock, per mineable element: instability, resistance, the
   - `libs/foundry/records/mining/mineableelements/*.json`: `MineableElement`, which references a `resourceType`.
   - Every other record on a `/mining/` path that holds a non-null `MiningLaserModifier` anywhere in its value. On LIVE these are the module entities under `entities/scitem/ships/utility/mining/miningarm/`.
 - Rust: [`crates/sc-gamedata/src/domains/mining.rs`](../../crates/sc-gamedata/src/domains/mining.rs).
-  - `impl Domain` at line 189, filters at line 198, `parse` at 202.
+  - `impl Domain` at line 189, filters at line 201, `parse` at 205.
   - `parse_mineable_element` at 47.
   - `collect_laser_modifiers` at 130, `parse_laser_modifiers` at 91, `parse_modifier` at 68, `merge_modifiers` at 153 (the first defined value wins), `parse_mining_module` at 174.
 - No other dataset is read.
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `mineableElements[46]`, `miningModules[27]`, `elementSignatures{42}`, `summary{mineableElements, miningModules}`.
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `mineableElements[46]`, `miningModules[27]`, `elementSignatures{42}`, `summary{mineableElements, miningModules}`.
 
 ### mineableElements[]
 
@@ -75,7 +75,7 @@ Nothing. `game-mining.json` is not in `PROSE_FIELDS`.
 
 - **SCMCP:** `src/versions.ts:36` registers `mining: { file: "game-mining.json", collection: "mineableElements" }` as the default collection for cross-patch diffs. `src/localdata.ts` (tested in `src/localdata.test.ts:15-136`) lists, searches and pages `mineableElements` by name. Keep the key `mineableElements` and keep it an array.
 - **starorg-codex** (branch `dev`):
-  - `crates/starorg-mcp/src/prebuilt.rs:169` needs top-level `mineableElements`, `miningModules`, `elementSignatures` and `summary`, schema 1, with no typed check.
+  - `crates/starorg-mcp/src/prebuilt.rs:219` needs top-level `mineableElements`, `miningModules`, `elementSignatures` and `summary`, schema 1, with no typed check.
   - `crates/starorg-gamedata/src/query/mining.rs:38-49` (`ElementIn`) reads `name`, `recordName`, `instability`, `resistance`, `optimalWindowMidpoint`, `optimalWindowRandomness`, `optimalWindowThinness`, `explosionMultiplier` and `clusterFactor`. The comment there says `recordName`'s short name is the spawn data's ore key, so keep the `MineableElement.<file stem>` form.
   - `crates/starorg-mcp/src/tools.rs:2116` and `2141` load it for the Mining tab.
   - `app/src-tauri/src/contract/mock_commodities.rs:182` mocks it.

@@ -1,21 +1,21 @@
 ---
 title: game-law (game-law.json)
 tags: [docs, datasets]
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # game-law (game-law.json)
 
-The law system: every crime (`InfractionDefinition`) with its triggers and default penalty parameters, and every jurisdiction (`Jurisdiction`) with the crimes it enforces, per-jurisdiction overrides, base fine, prohibited goods, controlled-substance classes and impound rules. On LIVE 4.10.201.48085 it holds 43 crimes and 13 jurisdictions. The file is 23,912 bytes minified.
+The law system: every crime (`InfractionDefinition`) with its triggers and default penalty parameters, and every jurisdiction (`Jurisdiction`) with the crimes it enforces, per-jurisdiction overrides, base fine, prohibited goods, controlled-substance classes and impound rules. On LIVE 4.10.201.48085 it holds 43 crimes and 13 jurisdictions. The file is 23,935 bytes minified (`jq -c . | wc -c`, `_schema` included).
 
 ## Source
 
-- DataCore, filters at `crates/sc-gamedata/src/domains/law.rs:236`:
+- DataCore, filters at `crates/sc-gamedata/src/domains/law.rs:239`:
   - `InfractionDefinition` under `**/lawsystem/infractiondefinitions/**` (folders `felonies`, `misdemeanours`, `special`).
   - `Jurisdiction` under `**/lawsystem/jurisdictions/**` (`uee`, `klescherprison`, `stanton/*`, `pyro/*`, `nyx/*`, `ellis/green`).
 - String table for crime, jurisdiction and impound names.
-- Code: `set_parameters` (law.rs:104), `parse_crime` (law.rs:148), `parse_jurisdiction` (law.rs:173), `Domain::parse` (law.rs:247).
-- Derives from no other dataset. [game-starmap](game-starmap.md) loads the same jurisdiction records so that its `jurisdiction` names match `jurisdictions[].name`.
+- Code: `set_parameters` (law.rs:104), `parse_crime` (law.rs:148), `parse_jurisdiction` (law.rs:173), `Domain::parse` (law.rs:250).
+- Derives from no other dataset. [game-starmap](game-starmap.md) loads the same jurisdiction records so that its `jurisdiction` names match `jurisdictions[].name`; [game-missions](game-missions.md) `places{}` uses the same names.
 
 ## Shape
 
@@ -32,7 +32,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `crimes[]`, `jurisdictions[]`
 | `triggers` | string[] | Game events that raise the crime (`KillActor`, `RamVehicle`, `State_Trespassing` …) | 27 distinct; empty on 19 crimes | `triggers` |
 | `parameters` | object? | `defaultParameters` with every -1 ("inherit") and non-number dropped | see below | `defaultParameters` |
 
-`parameters` keys seen (count of crimes): `lifetime` 40, `isFelony` 28, `coolOffTime` 15, `ignoreIfAgainstPartyMember` 11, `felonyMerits` 7, `earlyPaymentPeriod` 35, `escalatedPaymentFineMultiplier` 35, `graceAllowance` 3, `gracePeriod` 3, `hideCrimeInJournal` 3, `displayGraceTime` 1, `graceCooloffScale` 1, `hideCrimeNotification` 1, `removeTimeSeconds` 1. Flags (`isFelony`, `ignore*`, `hide*`) are stored as ints 1/0 and come out as booleans (law.rs:101); every other number is kept as stored. The module comment names `lifetime` "hours on record", `felonyMerits` "prison merits" and `escalatedPaymentFineMultiplier` "the late-payment fine multiplier" (law.rs:4). Units for `coolOffTime`, `gracePeriod`, `earlyPaymentPeriod` and `removeTimeSeconds` are not stated beyond the field names.
+`parameters` keys seen (count of crimes): `lifetime` 40, `isFelony` 28, `coolOffTime` 15, `ignoreIfAgainstPartyMember` 11, `felonyMerits` 7, `earlyPaymentPeriod` 35, `escalatedPaymentFineMultiplier` 35, `graceAllowance` 3, `gracePeriod` 3, `hideCrimeInJournal` 3, `displayGraceTime` 1, `graceCooloffScale` 1, `hideCrimeNotification` 1, `removeTimeSeconds` 1. Flags (`isFelony`, `ignore*`, `hide*`) are stored as ints 1/0 and come out as booleans (law.rs:101-103); every other number is kept as stored. The module comment names `lifetime` "hours on record", `felonyMerits` "prison merits" and `escalatedPaymentFineMultiplier` "the late-payment fine multiplier" (law.rs:4). Units for `coolOffTime`, `gracePeriod`, `earlyPaymentPeriod` and `removeTimeSeconds` are not stated beyond the field names.
 
 ### `jurisdictions[]` (sorted by display name)
 
@@ -76,9 +76,9 @@ Nothing (no `PROSE_FIELDS` entry). Crime descriptions are not read at all.
 
 ## Consumers
 
-- **starorg-codex** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:166`: needs `crimes`, `jurisdictions`, `summary`; strips nothing.
+- **starorg-codex** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:216`: needs `crimes`, `jurisdictions`, `summary`; strips nothing.
 - SCMCP, snares, MCsim, Bindscape and sc-telemetry do not read it.
-- Contracts: `_build` equals the tag; `_schema` stem `game-law` once added ([consumer-datasets](../plans/specs/consumer-datasets.md)).
+- Contracts: `_build` equals the tag; `_schema` stem `game-law`, present since tags 4.10.201.48085 / 5.0.202.35026 ([consumer-datasets](../plans/specs/consumer-datasets.md)).
 
 ## Derivable data
 

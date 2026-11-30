@@ -1,7 +1,7 @@
 ---
 title: "The data file: DataCore record map"
 tags: [docs, datacore]
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 # The data file: DataCore record map
@@ -16,7 +16,7 @@ Everything this repo publishes is read out of one file per channel, `Data.p4k`. 
 | Record folders | 249 | 254 |
 | Struct types | 5,026 | 5,117 |
 
-The published PTU datasets (`data-ptu/`) were last built from 5.0.202.35026. The notes here are written from the installed 5.0.202.46035, so a count can differ from a dataset note until PTU is parsed again.
+The published PTU datasets (`data-ptu/`) are built from the same 5.0.202.46035 (PTU r4).
 
 ## System notes
 
@@ -63,16 +63,16 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 
 ## Folders a dataset reads
 
-32 of 254 folders, holding 45,549 of the 63,440 LIVE records. A dataset reading a folder does not mean it reads every field: `entities` alone has 24 root struct types and the system notes list what is skipped.
+38 of 254 folders, holding 45,640 of the 63,440 LIVE records. A dataset reading a folder does not mean it reads every field: `entities` alone has 24 root struct types and the system notes list what is skipped.
 
 | Folder | LIVE | PTU | Root struct types | Read by |
 |---|---|---|---|---|
-| `entities` | 27,679 | 28,547 | `EntityClassDefinition` 27394, `VehicleLandingGearSystem` 137, `OperatorModeAvailabilityParams` 36, +21 more | game-armor, game-blueprints, game-commodities, game-ship-components, game-consumables, game-fire, game-fps-weapons, game-item-sources, game-item-tags, game-mining-spawns, game-npc-loadouts, game-ordnance, game-paints, game-salvage, game-ships, game-starmap, game-weapons |
+| `entities` | 27,679 | 28,547 | `EntityClassDefinition` 27394, `VehicleLandingGearSystem` 137, `OperatorModeAvailabilityParams` 36, +21 more | game-armor, game-atmosphere, game-blueprints, game-bodies, game-commodities, game-ship-components, game-consumables, game-fire, game-fps-weapons, game-item-sources, game-item-tags, game-mining-spawns, game-npc-loadouts, game-ordnance, game-paints, game-salvage, game-ships, game-starmap, game-weapons |
 | `missionbroker` | 2,584 | 2,584 | `MissionBrokerEntry` | game-missions |
 | `actor` | 2,511 | 2,905 | `EntityClassDefinition` 2313, `ActorStanceSpeedsInfo` 53, `ActorStanceDimensionsInfo` 35, +36 more | game-npc-loadouts |
 | `missiondata` | 2,476 | 2,718 | `MissionLocationTemplate` 2105, `MissionItem` 228, `MissionOrganization` 69, +7 more | game-missions |
-| `starmap` | 2,137 | 2,137 | `StarMapObject` 2132, `EntityClassDefinition` 2, `StarMapMissionObject` 1, +2 more | game-commodities, game-mining-spawns, game-missions, game-starmap |
-| `crafting` | 1,966 | 2,068 | `CraftingBlueprintRecord` 1635, `BlueprintPoolRecord` 176, `CraftingQualityQuantizationRecord` 63, +7 more | game-blueprints, game-commodities, game-refining |
+| `starmap` | 2,137 | 2,137 | `StarMapObject` 2132, `EntityClassDefinition` 2, `StarMapMissionObject` 1, +2 more | game-bodies, game-commodities, game-mining-spawns, game-missions, game-starmap |
+| `crafting` | 1,966 | 2,068 | `CraftingBlueprintRecord` 1635, `BlueprintPoolRecord` 176, `CraftingQualityQuantizationRecord` 63, +7 more | game-blueprints, game-commodities, game-refining, game-wikelo-trades |
 | `scitemmanufacturer` | 1,240 | 1,243 | `SCItemManufacturer` 1239, `ShopFranchise` 1 | game-manufacturers |
 | `harvestable` | 901 | 908 | `HarvestablePreset` 572, `SubHarvestableConfigRecord` 118, `SubHarvestableMultiConfigRecord` 104, +3 more | game-item-sources, game-mining-spawns |
 | `contracts` | 661 | 794 | `ContractTemplate` 490, `ContractGenerator` 112, `MissionModuleHierarchy` 43, +5 more | game-blueprints, game-item-sources, game-wikelo-trades |
@@ -81,19 +81,25 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 | `lootgeneration` | 528 | 572 | `LootArchetype` 233, `LootTable` 161, `LootTableV3Record` 59, +5 more | game-loot |
 | `loadoutkits` | 426 | 705 | `SLoadoutAssortment` 320, `LoadoutKit` 106 | game-npc-loadouts |
 | `mining` | 307 | 309 | `MineableComposition` 249, `MineableElement` 46, `MiningGlobalParams` 7, +2 more | game-commodities, game-mining, game-mining-spawns |
-| `ammoparams` | 249 | 256 | `AmmoParams` | game-ammo, game-ordnance, game-ships, game-weapons |
+| `ammoparams` | 249 | 256 | `AmmoParams` | game-ammo, game-fire, game-ordnance, game-ships, game-weapons |
 | `lawsystem` | 249 | 264 | `SecurityNetworkManifest` 82, `SecurityNetworkRoomSettings` 70, `InfractionDefinition` 43, +2 more | game-law, game-missions, game-starmap |
-| `roomsystem` | 220 | 230 | `AtmosphereStateTemplate` 67, `RadiationStateTemplate` 60, `AtmosphericCompositionTemplate` 30, +13 more | game-fire |
+| `roomsystem` | 220 | 230 | `AtmosphereStateTemplate` 67, `RadiationStateTemplate` 60, `AtmosphericCompositionTemplate` 30, +13 more | game-atmosphere, game-bodies, game-fire |
 | `factions` | 137 | 179 | `Faction` 60, `FactionReputation` 39, `EntityClassDefinition` 38 | game-missions, game-wikelo-trades |
 | `cargomanifest` | 82 | 82 | `CargoManifest` | game-cargo |
+| `gamemode` | 54 | 51 | `GameMode` 24, `SEAGlobalSpecialLoadout` 12, `EntityDefaultLoadoutParams` 9, +5 more | game-ships (top-level records only) |
+| `actorstatuscomponent` | 27 | 36 | `ActorStatusComponent` 25, `ActorStatusGlobalParams` 1, `MedicalItemTierConfig` 1 | game-atmosphere |
 | `missiongiver` | 23 | 23 | `MissionGiver` | game-missions |
 | `damage` | 19 | 19 | `DamageResistanceMacro` 12, `DamageMacro` 7 | game-armor |
 | `refiningprocess` | 9 | 9 | `RefiningProcess` | game-refining |
 | `globalshopparams` | 4 | 4 | `GlobalShopTerminalParams` 1, `GlobalShopCommodityParams` 1, `GlobalShopSellingParams` 1, +1 more | game-shops |
+| `jumppoints` | 4 | 4 | `GlobalJumpPointParams` 1, `JumpTravelCameraParams` 1, `GlobalJumpTunnelHostParams` 1, +1 more | game-quantum |
 | `commodityconfiguration` | 3 | 3 | `CommodityDamageConfiguration` | game-commodities |
+| `ssolarsystem` | 3 | 3 | `SSolarSystem` | game-starmap |
+| `actorstaminacomponent` | 2 | 2 | `EntityClassDefinition` 1, `ActorStaminaComponent` 1 | game-atmosphere |
 | `consumabletypesdatabase` | 1 | 1 | `ConsumableTypeDatabase` | game-consumables |
 | `globalcargoloadingparams` | 1 | 1 | `GlobalCargoLoadingParams` | game-cargo |
-| `globalquantumdriveparams` | 1 | 1 | `QuantumDriveGlobalParams` | game-quantum, game-starmap |
+| `globalquantumdriveparams` | 1 | 1 | `QuantumDriveGlobalParams` | game-bodies, game-quantum, game-starmap |
+| `itemresourcenetwork` | 1 | 1 | `ItemResourceNetworkGlobal` | game-fire |
 | `resourcetypedatabase` | 1 | 1 | `ResourceTypeDatabase` | game-commodities, game-refining |
 | `sglobalsalvagerepairbeamparams` | 1 | 1 | `SGlobalSalvageRepairBeamParams` | game-salvage |
 | `starmapamenitytypes` | 1 | 1 | `StarMapAmenityTypes` | game-starmap |
@@ -104,7 +110,7 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 
 ## Folders no dataset reads
 
-222 folders, 17,891 LIVE records. Most are presentation (UI canvases, audio, cameras, animation, dialogue). The ones with gameplay numbers are marked with the note that covers them.
+216 folders, 17,800 LIVE records. Most are presentation (UI canvases, audio, cameras, animation, dialogue). The ones with gameplay numbers are marked with the note that covers them.
 
 | Folder | LIVE | PTU | Root struct types | Note |
 |---|---|---|---|---|
@@ -141,7 +147,6 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 | `transportsystem` | 62 | 65 | `EntityClassDefinition` 47, `BuildingBlocks_Canvas` 9, `TransportCarriageAnnouncements` 4, +2 more |  |
 | `voicebundle` | 60 | 60 | `VoiceBundle` |  |
 | `weaponproceduralanimation` | 57 | 57 | `WeaponProceduralAnimation` |  |
-| `gamemode` | 54 | 51 | `GameMode` 24, `SEAGlobalSpecialLoadout` 12, `EntityDefaultLoadoutParams` 9, +5 more |  |
 | `actorhealthcomponent` | 51 | 53 | `HealthTemplate` 18, `BodyHealthConfig` 17, `BodyMapping` 10, +1 more | [rooms-atmosphere](rooms-atmosphere.md) |
 | `conversation` | 46 | 46 | `Conversation` 39, `ConversationStickyFilter` 5, `CinematicConversationSettings` 1, +1 more |  |
 | `level` | 46 | 46 | `Level` |  |
@@ -149,7 +154,6 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 | `missiontype` | 42 | 42 | `MissionType` |  |
 | `communicationchannelname` | 41 | 41 | `CommunicationChannelName` |  |
 | `videocommschannels` | 38 | 38 | `CommsChannelDef` |  |
-| `actorstatuscomponent` | 27 | 36 | `ActorStatusComponent` 25, `ActorStatusGlobalParams` 1, `MedicalItemTierConfig` 1 | [rooms-atmosphere](rooms-atmosphere.md) |
 | `franchises` | 36 | 36 | `ShopFranchise` |  |
 | `densityclasses` | 34 | 35 | `SEntityDensityClass` 29, `SEntityDensityClassOverridesRecord` 5 |  |
 | `planetdaynighttemperatureparams` | 35 | 35 | `PlanetDayNightTemperatureTemplate` | [rooms-atmosphere](rooms-atmosphere.md) |
@@ -206,7 +210,6 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 | `weaponmisfiredef` | 5 | 5 | `WeaponMisfireDef` | [item-resource-network](item-resource-network.md) |
 | `grips` | 4 | 4 | `Grip` |  |
 | `journalentrytype` | 4 | 4 | `JournalEntryType` |  |
-| `jumppoints` | 4 | 4 | `GlobalJumpPointParams` 1, `JumpTravelCameraParams` 1, `GlobalJumpTunnelHostParams` 1, +1 more | [quantum-flight](quantum-flight.md) |
 | `vibrations` | 4 | 4 | `SVibrationDef` 3, `SVibrationVehicleDef` 1 |  |
 | `voicechannelsettingsrecord` | 4 | 4 | `VoiceChannelSettingsRecord` |  |
 | `actorgforcecomponent` | 3 | 3 | `ActorGForceComponent` |  |
@@ -217,11 +220,9 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 | `motionstatemachine` | 3 | 3 | `MotionGraph` 1, `SCProneMotionGraphDef` 1, `SMannequinActionDefRecord` 1 |  |
 | `playerdockcontextcomponent` | 3 | 3 | `GameNotificationDockItemParams` 2, `PlayerDockContextComponentGlobalParams` 1 |  |
 | `procedurallayout` | 3 | 3 | `ProceduralLayoutGraph` 2, `FactionPalettes` 1 |  |
-| `ssolarsystem` | 3 | 3 | `SSolarSystem` | [quantum-flight](quantum-flight.md) |
 | `starmappreset` | 0 | 3 | `StarMapPreset` | [quantum-flight](quantum-flight.md) |
 | `transponder` | 3 | 3 | `EntityClassDefinition` | [ordnance-sensors](ordnance-sensors.md) |
 | `turret` | 3 | 3 | `STurretHealthModifierDef` 1, `STurretESP` 1, `STurretGlobalParams` 1 |  |
-| `actorstaminacomponent` | 2 | 2 | `EntityClassDefinition` 1, `ActorStaminaComponent` 1 |  |
 | `aiglobalsettings` | 2 | 2 | `AITargetingFormulaSettings` 1, `AIFireDisciplineSettings` 1 |  |
 | `areaservices` | 2 | 2 | `AreaServices` |  |
 | `chatcommandfastaccess` | 2 | 2 | `ChatCommandFastAccess` |  |
@@ -276,7 +277,6 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 | `instancebroker.json` | 1 | 1 | `EntityClassDefinition` |  |
 | `instancestreaminghelper.json` | 1 | 1 | `EntityClassDefinition` |  |
 | `itemporttagsdictionary` | 1 | 1 | `ItemPortTagsDictionary` |  |
-| `itemresourcenetwork` | 1 | 1 | `ItemResourceNetworkGlobal` | [item-resource-network](item-resource-network.md) |
 | `kaboos_derelictships.json` | 1 | 1 | `StarMapObject` |  |
 | `lightamplification_aegs.json` | 1 | 1 | `SCItemLightAmplification` |  |
 | `lightamplification_anvl.json` | 1 | 1 | `SCItemLightAmplification` |  |
