@@ -92,7 +92,7 @@ Cost nodes (`kind` first):
 
 ## Redaction
 
-Nothing. Not in `PROSE_FIELDS`; mission titles are names. No string-table keys are written for blueprints (dump-enhancements item 1).
+Nothing. Not in `PROSE_FIELDS`; mission titles are names. No string-table keys are written for blueprints ([dump-enhancements item 1](../plans/specs/dump-enhancements.md#1-localisation-key-refs-on-every-named-record)).
 
 ## Consumers
 
@@ -123,3 +123,15 @@ Parse gaps:
 - 22 `rewardedBy` rows have `generator: ""` (for example `RCD_Exclusive`, "QV Breaker Station Mining Rights (Exclusive)"): the object above the contract has an empty `debugName`.
 - 4 blueprints have no `displayName`: `BP_CRAFT_COOL_S04_CNOU_Pioneer` (no product reference at all) and three whose product has no real name (`cool_aegs_s04_javelin_scitem`, `radr_gnrp_s03_idris_temp`, `radr_rsi_s04_polaris`).
 - 214 of 1,633 product classes have no tagged [game-item-tags](game-item-tags.md) row (ship weapons such as `amrs_lasercannon_s1`..`s6`, shields, radars). Since `add_identity_rows` (`item_tags.rs:291`) they get identity rows with `source: "blueprint"` (214 on LIVE), so every product class now has a `game-item-tags` row.
+
+## Related
+
+- [game-item-obtain](game-item-obtain.md): `blueprints` rows per item
+- [game-item-tags](game-item-tags.md): identity rows for products
+- [game-commodities](game-commodities.md): resource quality curves and `usedByBlueprints`
+- [game-refining](game-refining.md): crafting settings and the dismantle blacklist
+- [game-mining-spawns](game-mining-spawns.md): where cost resources are mined
+- [game-wikelo-trades](game-wikelo-trades.md): `blueprintRewards[]` pools expand here
+- [cross-dataset-derivations D4](../plans/specs/cross-dataset-derivations.md#d4-the-resource--ore--refinery--blueprint-chain): blueprint end of the resource chain
+- [dump-enhancements item 1](../plans/specs/dump-enhancements.md#1-localisation-key-refs-on-every-named-record): why blueprints carry no keys
+- [changelog 2026-11-01](../changelog.md#2026-11-01): blueprint rewards added

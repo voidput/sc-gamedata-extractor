@@ -47,9 +47,18 @@ Nothing (no `PROSE_FIELDS` entry); published as is.
 ## Consumers
 
 - **starorg-codex**: does not read it (`crates/starorg-mcp/src/prebuilt.rs:1042`: "not read by this app: never taken").
-- **SCMCP**, the codex obtain query and `item_obtain.rs` each rebuild the same join per call; this file is meant to replace that (D3), but none of them read it yet.
+- **SCMCP**, the codex obtain query and `item_obtain.rs` each rebuild the same join per call; this file is meant to replace that ([D3](../plans/specs/cross-dataset-derivations.md#d3-a-tag--items-index-published-once)), but none of them read it yet.
 - Contracts: `_build` equals the tag; `_schema` stem equals the file stem.
 
 ## Derivable data
 
-- V3 `optionalData` (`choiceLimit`, `chanceToExist`, `stackSize`), spawn-with rules (111 `tagsToMatch` groups) and `specialEvents` probabilities could weight the selections; each rests on an assumption about how the game applies it, so they would be estimates (D3 notes).
+- V3 `optionalData` (`choiceLimit`, `chanceToExist`, `stackSize`), spawn-with rules (111 `tagsToMatch` groups) and `specialEvents` probabilities could weight the selections; each rests on an assumption about how the game applies it, so they would be estimates ([D3 notes](../plans/specs/cross-dataset-derivations.md#d3-a-tag--items-index-published-once)).
+
+## Related
+
+- [game-item-tags](game-item-tags.md): input, item classes and tag paths
+- [game-loot](game-loot.md): input, archetypes and secondary choices
+- [game-item-obtain](game-item-obtain.md): rebuilds the same tag join per item
+- [cross-dataset-derivations D3](../plans/specs/cross-dataset-derivations.md#d3-a-tag--items-index-published-once): spec item that built it
+- [datasets README](README.md#how-the-datasets-relate): derived datasets and their inputs
+- [changelog 2026-11-25](../changelog.md#2026-11-25): added with D1–D8

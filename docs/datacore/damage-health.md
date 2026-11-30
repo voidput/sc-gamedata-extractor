@@ -34,7 +34,7 @@ No struct type in this area exists in only one channel, and none of the structs 
 
 ## Damage types: `DamageInfo`
 
-Six floats, always in this field order: `DamagePhysical`, `DamageEnergy`, `DamageDistortion`, `DamageThermal`, `DamageBiochemical`, `DamageStun`. `DamageResistance` uses the same order (`PhysicalResistance` … `StunResistance`). Three places store six unnamed values instead: `SVehicleAiDamageModifiers.modifiers[6]`, `ShieldResistance[6]` / `ShieldAbsorption[6]`, and the fire ignition arrays. That these follow the same order is inference; the evidence is that index 2 is the only shield entry with a high value (distortion) and index 3 is the only non-zero fire entry (thermal).
+Six floats, always in this field order: `DamagePhysical`, `DamageEnergy`, `DamageDistortion`, `DamageThermal`, `DamageBiochemical`, `DamageStun`. `DamageResistance` uses the same order (`PhysicalResistance` … `StunResistance`). Three places store six unnamed values instead: `SVehicleAiDamageModifiers.modifiers[6]`, `ShieldResistance[6]` / `ShieldAbsorption[6]`, and the [fire ignition arrays](fire.md#ignition-what-can-start-a-fire). That these follow the same order is inference; the evidence is that index 2 is the only shield entry with a high value (distortion) and index 3 is the only non-zero fire entry (thermal).
 
 `DamageInfo` is reused for things that are not damage: armour `damageMultiplier`, `deflectionValue` and `penetrationAbsorptionForType` are `DamageInfo` structs holding multipliers and thresholds per type.
 
@@ -68,7 +68,7 @@ Every damageable entity has exactly one. Of the 7,796 LIVE pools, 4,055 are ship
 | `ExplosionDelayTime` | float | 0 on 7,786; 587 on `powerplant/powr_vncl_s04_mauler.json`; 1.0 on four refuel nozzles and `hrst_laserrepeater_s6`; 0.2 on `mxox_neutroncannon_s3` | Seconds between death and the explosion (inference from name) | game-fire `deathExplosion.delay` |
 | `ExplosionRandomDelayRange` | float | 2.0 on two weapons, else 0 | Random addition to the delay | game-fire `deathExplosion.randomDelay` |
 | `ExplosionBone` | string | set on 6 | Where the explosion is placed | no |
-| `DeathGasComposition` | list of `SGasMass` | 38 non-empty: sarin 0.5 on 14 canisters and cargo boxes, `fineparticulatematter` 25.0 on 3, null gas on 17 | Gas released on death; ties to the room system | no |
+| `DeathGasComposition` | list of `SGasMass` | 38 non-empty: sarin 0.5 on 14 canisters and cargo boxes, `fineparticulatematter` 25.0 on 3, null gas on 17 | Gas released on death; ties to the [room system](rooms-atmosphere.md#gas-released-by-destruction) | no |
 | `PushDamageUpPartsHeirarchyWhenDead` | bool | true on 7,090; false on all 225 `Armor` items, 64 of 67 missiles, 187 doors | Once dead, further damage goes to the parent (inference from name) | game-ship-components `durability.pushDamageToParentWhenDead` (false only) |
 | `alwaysPropagateHitToParent` | bool | true on 8 | | no |
 | `duplicateHitToParent` | bool | true on 9 (character items) | | no |
@@ -175,7 +175,7 @@ Example, `entities/scitem/ships/armor/armr_aegs_gladius.json` (LIVE):
 
 ## Hull and vehicle-level settings
 
-Hull part health is not in DataCore (it is in a dataset since 2026-11-30: [game-ships](../datasets/game-ships.md) `hull.health`, `hull.vitalHealthMin` and `hullDefinitions`, read from the vehicle XML). `VehicleComponentParams.vehicleDefinition` names the XML (`scripts/entities/vehicles/implementations/xml/aegs_gladius.xml`) that holds the part tree and its damage values. The vehicle entity's own `SHealthComponentParams.Health` is a placeholder (1.0), its `SerializedDamageMapPath` is empty, and only four `entities/scitem/ships/shippart/` records exist (ARGO MPUV pod, body and legs, health 240 – 2,500). What DataCore holds for the hull is this, all on `VehicleComponentParams`:
+Hull part health is not in DataCore (it is in a dataset [since 2026-11-30](../changelog.md#2026-11-30): [game-ships](../datasets/game-ships.md) `hull.health`, `hull.vitalHealthMin` and `hullDefinitions`, read from the vehicle XML). `VehicleComponentParams.vehicleDefinition` names the XML (`scripts/entities/vehicles/implementations/xml/aegs_gladius.xml`) that holds the part tree and its damage values. The vehicle entity's own `SHealthComponentParams.Health` is a placeholder (1.0), its `SerializedDamageMapPath` is empty, and only four `entities/scitem/ships/shippart/` records exist (ARGO MPUV pod, body and legs, health 240 – 2,500). What DataCore holds for the hull is this, all on `VehicleComponentParams`:
 
 | Field | LIVE values (1,111) | Meaning | In a dataset? |
 |---|---|---|---|
@@ -193,7 +193,7 @@ Hull part health is not in DataCore (it is in a dataset since 2026-11-30: [game-
 
 The `aiDamageModifiers` and `typesToHitWithExplosions` counts are over the 1,104 records in the two vehicle folders; the other rows are over all 1,111 `VehicleComponentParams`.
 
-Game-mode records add four switches in `ResourceNetworkParams` (24 records): `enableExperimentalArmorPenetration` true on all, `shipPassDestroyedPartDamageToComponent` false on all, `shipPassDestroyedPartDamageToChild` true on all, `shipDestructionBufferMultiplier` 10.0 on all, and `shipDestructionHealthThreshold` 0.5 on all. `SSCDamageHandling.damageDisabled` and `bulletsInstaKillActors` are false in all 22.
+[Game-mode records](item-resource-network.md#game-mode-switches-resourcenetworkparams) add four switches in `ResourceNetworkParams` (24 records): `enableExperimentalArmorPenetration` true on all, `shipPassDestroyedPartDamageToComponent` false on all, `shipPassDestroyedPartDamageToChild` true on all, `shipDestructionBufferMultiplier` 10.0 on all, and `shipDestructionHealthThreshold` 0.5 on all. `SSCDamageHandling.damageDisabled` and `bulletsInstaKillActors` are false in all 22.
 
 `IFCSParams.damageHandling` and `partDamageParams` (277) describe how lost parts change flight (thrust thresholds, lift and drag curves); the coefficients are constant (20, 20, 2000, 2000) and they do not affect health.
 
@@ -240,7 +240,7 @@ The armour side of penetration is the constant pair above (`basePenetrationReduc
 
 What moves a value between `Min` and `Max` is not established. `SCItemShieldEmitterParams.usePowerForAbsorptionCalculations` is false on all 146, which rules out power as the driver today. No field named "hardening" exists in either channel.
 
-`SLegacyShieldGeneratorMisfireParams` (four per generator) gives misfire levels: `regenReductionRatio` 0 / 0.3 / 0.6 / 0.9 and `healthReductionRatio` 0 / 0.3 / 0.6 / 0.6.
+`SLegacyShieldGeneratorMisfireParams` (four per generator) gives [misfire levels](item-resource-network.md#misfires-entitycomponentmisfireparams): `regenReductionRatio` 0 / 0.3 / 0.6 / 0.9 and `healthReductionRatio` 0 / 0.3 / 0.6 / 0.6.
 
 ### Emitter: `SCItemShieldEmitterParams`
 
@@ -307,7 +307,7 @@ No cooler, shield generator, quantum drive, jump drive, radar or life support it
 
 ### Explosions and fire
 
-The fire rules give thermal damage that arrives by explosion a 0.25 ignition multiplier (`roomsystem/firehazard/firehazardglobalparams.json`, `ignition.explosionChanceMultiplier` = 0, 0, 0, 0.25, 0, 0; `projectileChanceMultiplier`, `collisionChanceMultiplier` and `fallbackChanceMultiplier` are all zero). So the thermal part of a death explosion is the damage-side input to fire: every power plant and 63 of 67 missiles have one. Power plants also carry the misfire `SHostExplosionEffect` (`explosionChance` 0.05, `explosionCountdown` 20 – 854 s, `healthCancelRatio` 0.2), which leads to that same death explosion. Both are covered in [fire](fire.md); nothing here repeats it.
+The fire rules give thermal damage that arrives by explosion a 0.25 ignition multiplier (`roomsystem/firehazard/firehazardglobalparams.json`, `ignition.explosionChanceMultiplier` = 0, 0, 0, 0.25, 0, 0; `projectileChanceMultiplier`, `collisionChanceMultiplier` and `fallbackChanceMultiplier` are all zero). So the thermal part of a death explosion is the damage-side input to fire: every power plant and 63 of 67 missiles have one. Power plants also carry the [misfire](item-resource-network.md#the-chain-per-item-type) `SHostExplosionEffect` (`explosionChance` 0.05, `explosionCountdown` 20 – 854 s, `healthCancelRatio` 0.2), which leads to that same death explosion. Both are covered in [fire](fire.md); nothing here repeats it.
 
 ## Initial damage
 
@@ -355,7 +355,7 @@ Hull part health and the hull's own damage multipliers are in the vehicle XML, s
 
 ## Dataset gaps
 
-Ranked by use to MCsim and to the `deflect` / `engage` commands.
+Ranked by use to [MCsim](../datasets/README.md#consumers) and to the `deflect` / `engage` commands.
 
 1. `VehicleComponentParams.componentPenetrationDamageMultiplier`, `fusePenetrationDamageMultiplier`, `criticalPartExplosionChance`, `typesToHitWithExplosions`, `vehicleArmourModifiers`, `aiEngineeringOptions` → [game-ships](../datasets/game-ships.md) `damageModel{}`. Copy. MCsim: these are the per-ship terms between a hull hit and component damage, and the list of item types an internal explosion can reach. Already listed as derivable in game-ships; nothing reads them. **Built**: game-ships `vehicles[].damageModel` (`componentPenetrationDamageMultiplier`, `fusePenetrationDamageMultiplier`, `criticalPartExplosionChance`, `typesToHitWithExplosions`, `armourModifiers`, `aiEngineeringOptions`).
 2. `SCItemShieldGeneratorParams.stunParams.minAlphaDamageRatio`, `maxAlphaDamageRatio`, `minStunTime` and `ReservePoolInitialHealthRatio` → [game-ship-components](../datasets/game-ship-components.md) shield `stats`. Copy. MCsim shield regen: only `maxStunTime` is published, which is half of the mapping. **Built**: game-ship-components `shields[].stats.minAlphaDamageRatio`, `maxAlphaDamageRatio`, `minStunTime`, `ReservePoolInitialHealthRatio`.
@@ -384,3 +384,16 @@ Ranked by use to MCsim and to the `deflect` / `engage` commands.
 - The falloff shape between an explosion's `minRadius` and `maxRadius`.
 - What `DecayRatio` 0.25 and the shield reserve pool do in play; all four reserve fields are constant across generators.
 - Whether the PTU shield and armour values are a finished rebalance or mid-change: resistance and absorption moved on every generator at once while component resistances did not move at all.
+
+## Related
+
+- [game-ship-components](../datasets/game-ship-components.md): item health, resistances, `durability`, shield and distortion stats
+- [game-ships](../datasets/game-ships.md): `damageModel`, armour, `shieldEmitter`, hull health and `rules.gameModes`
+- [game-ammo](../datasets/game-ammo.md): penetration, pierce, falloff and detonation fields
+- [game-fire](../datasets/game-fire.md): `deathExplosion` and `hitExplosion` from `ExplosionParams`
+- [fire](fire.md): thermal explosion damage as the one live ignition source
+- [item-resource-network](item-resource-network.md): the misfire chain, power-plant explosion and wear
+- [ordnance-sensors](ordnance-sensors.md): missile, bomb and mine warheads, and EMP distortion
+- [consumer-datasets item 2](../plans/specs/consumer-datasets.md#2-game-fire-hit-detonation-for-explosives-mcsim): hit explosions for explosives in game-fire
+- [backlog](../plans/next/backlog.md): `aiDamageModifiers` per vehicle (gap 9) still open
+- [changelog 2026-11-27](../changelog.md#2026-11-27): damage model, shield faces and explosions published

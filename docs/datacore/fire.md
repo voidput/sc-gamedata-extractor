@@ -183,7 +183,7 @@ Game modes can switch this off: `ResourceNetworkParams.enableMisfires` and `enab
 
 ### Power plants: countdown to the ship exploding
 
-Power plants have the igniter but neither an ignite roll nor a fire misfire. Their misfire list holds one `SHostExplosionEffect`, reached through an `SMisfireCriticalItemStateCondition` on `criticalConditions: ["Damage"]`. This is not a fire path. The effect is the host ship exploding: the struct is named for the host, its states include `selfDestructState`, and that is how it plays in game (confirmed by the repo owner; the records do not describe the blast itself).
+Power plants have the igniter but neither an ignite roll nor a fire misfire. Their [misfire list](item-resource-network.md#misfires-entitycomponentmisfireparams) holds one `SHostExplosionEffect`, reached through an `SMisfireCriticalItemStateCondition` on `criticalConditions: ["Damage"]`. This is not a fire path. The effect is the host ship exploding: the struct is named for the host, its states include `selfDestructState`, and that is how it plays in game (confirmed by the repo owner; the records do not describe the blast itself).
 
 | Field | Values | Meaning |
 |---|---|---|
@@ -193,7 +193,7 @@ Power plants have the igniter but neither an ignite roll nor a fire misfire. The
 | `degradationAdditionalRollsFactor` | 0.0 on all | Unused. |
 | `criticalMalfunctionStates` | `safeState`, `selfDestructState`, `criticalMalfunctionState` | The three states of the plant's state machine the effect moves between. |
 
-For a fire simulation this is the end of the run, not a new fire: a crew that cannot get the plant back above 20 % health inside the countdown loses the ship. Why power plants carry an igniter with no event that fires it is not established. A power plant that is simply destroyed still has its own `DeathExplosionParams` (energy and thermal on all 89), which is an explosion like any other under the global rule.
+For a fire simulation this is the end of the run, not a new fire: a crew that cannot get the plant back above 20 % health inside the countdown loses the ship. Why power plants carry an igniter with no event that fires it is not established. A power plant that is simply destroyed still has its own `DeathExplosionParams` (energy and thermal on all 89), which is [an explosion like any other](damage-health.md#explosions-explosionparams) under the global rule.
 
 ### Explosions
 
@@ -227,7 +227,7 @@ The eight room classes (`Room`, `Room_RN`, `Room_RN_Cockpit`, `Room_RN_WithSepar
 | `combustibility` | 1.0 on all 8 | How readily the room's surfaces burn. One value everywhere, so no room class is more or less flammable than another. |
 | `repairRate` | 0.0 on all 8 | Inference: rate at which burnt surface recovers by itself. Zero: it does not. |
 
-Which rooms a ship has, their volumes and which doors join them are in the ship's object containers, not in DataCore. MCsim's `build_fire_layout.py` reads them. Room atmosphere, connectors and gas exchange are in [rooms-atmosphere](rooms-atmosphere.md).
+Which rooms a ship has, their volumes and which doors join them are in the ship's object containers, [not in DataCore](README.md#what-the-datacore-does-not-hold). [MCsim](../datasets/README.md#consumers)'s `build_fire_layout.py` reads them. Room atmosphere, connectors and gas exchange are in [rooms-atmosphere](rooms-atmosphere.md).
 
 A cockpit room differs from a normal room only in its atmosphere block (`isCockpitAtmosphere` true, `disableRequiresResources` true, `overrideThermalEnergyCorrectionRatePerCubicMetre` 100,000 against the global 3,000): by the names, a cockpit's temperature is pulled back to normal about 33 times harder, without needing life support resources (inference).
 
@@ -271,7 +271,7 @@ Stated by `oxygenPressureRange`: below 0.1 oxygen partial pressure there is no f
 3. **Burning** (inference). Each second (`fixedFPS` 1) a burning cell gives off heat by radiation (to 4 m, factor 0.3) and convection (to 10 m, reference 900 K), needs oxygen partial pressure above 0.1 – 0.15, and adds smoke gases and soot to the room.
 4. **Spread to entities** (stated that they can, not how). Entities with the fire flag burn; an entity on fire shows the entity fire effect scaled against a 3 m reference.
 5. **Spread to rooms** (stated threshold, inferred mechanism). Through an open connector once its `igniteThreshold` of 200 is passed; what quantity is compared with 200 is not stated.
-6. **Effect on items** (inference). Room heat raises item temperature; above the item's overheat and misfire temperatures it shuts down or misfires, which for radars, shields and quantum drives can light another fire.
+6. **Effect on items** (inference). Room heat raises item temperature; above the item's [overheat and misfire temperatures](item-resource-network.md#temperature-cooling-and-overheat-entitytemperature) it shuts down or misfires, which for radars, shields and quantum drives can light another fire.
 7. **Effect on people** (stated values). Above 300, damage from a base of 12 against 100 health, shaped by `curveAngle` 7.3 and `curveOffset` 0.7. Smoke has no toxic effect in the records; it lowers the oxygen share.
 8. **End** (stated values). Oxygen below 0.1, or extinguishing agent (oxygen −0.21, cooling ×3,000), or nothing left to burn. Burnt room surfaces do not recover (`repairRate` 0).
 
@@ -281,7 +281,7 @@ Stated by `oxygenPressureRange`: below 0.1 oxygen partial pressure there is no f
 - 13 more missile-type records with igniter and 100 % ignite roll: twelve templates (`BOMB_S03/S05/S10_Template`, `GMISL_S01/02/03/04/05/07/09/10/12_Template`) and one real missile, `MISL_S02_CS_FSKI_Tempest_TURRET`.
 - `EntityTemperature.useParentRoomOccupant` is false on every LIVE record and true on PTU for exactly the 1,486 thrusters. Inference: a thruster now takes its ambient temperature from the room its parent ship part is in.
 - `SEntityComponentRoomConnectorParams` gains `rotation` on PTU.
-- Room and atmosphere records changed around the new Nyx system and gas clouds; none of the fire-relevant defaults (default atmosphere, earth composition, smoke composition, `GlobalGasParams`) changed. Checked by diffing the `roomsystem` folder.
+- [Room and atmosphere records changed](rooms-atmosphere.md#live-vs-ptu) around the new Nyx system and gas clouds; none of the fire-relevant defaults (default atmosphere, earth composition, smoke composition, `GlobalGasParams`) changed. Checked by diffing the `roomsystem` folder.
 - Extinguisher, igniter component, ignite roll values, misfire and power-plant explosion values: identical. The room classes differ only in item-port attach fields (`attachAxesToAlign`), nothing fire or atmosphere related.
 
 ## Dataset gaps
@@ -317,3 +317,14 @@ Still in the records and not in any dataset:
 - What `fireMassThreshold`, `smoke.dynamicPart` and the flash-ignition threshold measure.
 - Why the extinguisher's magazine references the igniter's thermal ammo.
 - Whether `explosionChance` 0.05 on power plants is rolled once or repeatedly during the countdown, and why power plants carry a fire igniter that no event fires.
+
+## Related
+
+- [game-fire](../datasets/game-fire.md): the published fire rules, items, rooms and extinguishers built from these records
+- [rooms-atmosphere](rooms-atmosphere.md): the oxygen, smoke gases, connectors and venting fire leans on
+- [item-resource-network](item-resource-network.md): the misfire chain and item heat that can start a fire
+- [damage-health](damage-health.md): `ExplosionParams` and health states behind explosion and destruction ignition
+- [game-atmosphere](../datasets/game-atmosphere.md): published gas rules, compositions and room classes
+- [consumer-datasets item 1](../plans/specs/consumer-datasets.md#1-game-fire-fuel-tanks-mcsim): fuel tanks added to game-fire
+- [consumer-datasets item 2](../plans/specs/consumer-datasets.md#2-game-fire-hit-detonation-for-explosives-mcsim): `hitExplosion` for missiles, bombs and mines
+- [D5](../plans/specs/cross-dataset-derivations.md#d5-per-ship-totals-from-loadout--components): per-ship `fireParts[]` from game-fire item ids

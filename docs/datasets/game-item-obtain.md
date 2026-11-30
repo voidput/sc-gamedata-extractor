@@ -6,7 +6,7 @@ updated: 2026-11-30
 
 # game-item-obtain (game-item-obtain.json)
 
-Where each item comes from, worked out once per build: whether it may drop as random loot and why not, the best spawn point of its top 12 loot areas with estimated odds, loot tables no area rolls (corpses, events), contract awards, Wikelo trades, crafting blueprints and the NPC types that spawn wearing it. It is **derived from other datasets, not from game files**, and most of its numbers are estimates (`_assumptions`). On LIVE 4.10.201.48085: 6,196 items, 2,695 shared spawn points, 61 shared table names, 2,004 shared actor names, 9,492 loot rows; 2,207,025 bytes minified. PTU 5.0.202.46035: 6,635 items, 4,255 spawn points, 2,729,080 bytes.
+Where each item comes from, worked out once per build: whether it may drop as random loot and why not, the best spawn point of its top 12 loot areas with estimated odds, loot tables no area rolls (corpses, events), contract awards, Wikelo trades, crafting blueprints and the NPC types that spawn wearing it. It is **derived from other datasets, not from game files**, and most of its numbers are [estimates](README.md#conventions) (`_assumptions`). On LIVE 4.10.201.48085: 6,196 items, 2,695 shared spawn points, 61 shared table names, 2,004 shared actor names, 9,492 loot rows; 2,207,025 bytes minified. PTU 5.0.202.46035: 6,635 items, 4,255 spawn points, 2,729,080 bytes.
 
 ## Source
 
@@ -132,3 +132,16 @@ Sources the records give that it does not join:
 - **NPC worn gear** is joined (`wornBy`), but 40 of the 2,447 [game-npc-loadouts](game-npc-loadouts.md) gear classes have no [game-item-tags](game-item-tags.md) row (for example `basl_undersuit_01_01_01`) and so no row here.
 - **Mission item rewards** (`ContractResult_Item`, about 253 results outside The Collector), once [game-item-sources](game-item-sources.md) reads them (see that note).
 - **Wikelo rewards not in `game-item-tags`**: 44 reward classes (vehicles and ATLS suits such as `rsi_polaris_collector_military` and `argo_atls_ikti`, plus `foodorder` and `intro`) are dropped because only item-tags classes are listed. Blueprint products are no longer dropped: `game-item-tags` gives them identity rows (214 on LIVE).
+
+## Related
+
+- [game-item-tags](game-item-tags.md): item keys and the loot-eligibility tags
+- [game-loot](game-loot.md): tables and archetypes the odds walk
+- [game-item-sources](game-item-sources.md): spawn areas and contract awards (required input)
+- [game-npc-loadouts](game-npc-loadouts.md): actor gear behind `wornBy`
+- [game-blueprints](game-blueprints.md): blueprints that produce an item
+- [game-wikelo-trades](game-wikelo-trades.md): Wikelo reward rows
+- [dump-enhancements item 3](../plans/specs/dump-enhancements.md#3-game-item-obtain-loot-odds-per-item): spec item that built this file
+- [cross-dataset-derivations D1](../plans/specs/cross-dataset-derivations.md#d1-reverse-links-where-it-is-used--where-it-comes-from): the `wornBy` reverse link
+- [datasets README](README.md#how-the-datasets-relate): the three datasets built from other datasets
+- [changelog 2026-11-25](../changelog.md#2026-11-25): added as a new dataset

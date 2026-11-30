@@ -81,7 +81,7 @@ Top-level tag roots by occurrence: `Item` 15,249, `LootGeneration` 11,327, `Armo
 ## Derived, estimated and curated values
 
 - `ammoItems` is derived: the record names one container (or a few), and the widening to every magazine with the same `AttachDef.Tags` string is this domain's rule (item_tags.rs:9), not a list the game stores.
-- `isTemplate` and `nameStatus` are classifications of the name reference by this code (`is_placeholder_name`, localization.rs:232), not game fields.
+- `isTemplate` and `nameStatus` are [classifications of the name reference](README.md#conventions) by this code (`is_placeholder_name`, localization.rs:232), not game fields.
 - No estimates, no curated values.
 
 ## Redaction
@@ -121,3 +121,16 @@ Parse gaps:
 - Items with no record-level tags are not listed, except the identity rows for blueprint products and NPC gear. The mixed extract holds 24,914 `entities/scitem` record files against 12,894 tagged rows (that count includes stale files, so the gap is approximate). 40 of the 2,447 item classes [game-npc-loadouts](game-npc-loadouts.md) lists still have no row here (for example `basl_undersuit_01_01_01`, `brunt_outfit_02`), so those items cannot be joined to loot or names through this file.
 - 731 rows have no `type` (no `AttachDef.Type`), and 2,618 rows have a non-real name. The strict generated-name fallback is planned as item 8 of [dump-enhancements](../plans/specs/dump-enhancements.md) (`nameGenerated`, `nameRule`).
 - `summary.tags` counts the tag index (18,960), not the 1,404 paths items use; a reader expecting the latter gets a number 13 times larger.
+
+## Related
+
+- [game-loot](game-loot.md): archetypes select items by these tags
+- [game-tag-index](game-tag-index.md): tag path → items index built from this file
+- [game-item-obtain](game-item-obtain.md): loot eligibility and item keys from these rows
+- [game-item-sources](game-item-sources.md): spawn slots whose loot this file expands
+- [game-search-index](game-search-index.md): one item row per entry here
+- [game-manufacturers](game-manufacturers.md): `manufacturerCode` / `manufacturerName`
+- [game-npc-loadouts](game-npc-loadouts.md): NPC gear behind the `npcGear` identity rows
+- [cross-dataset-derivations D7](../plans/specs/cross-dataset-derivations.md#d7-manufacturer-resolution-everywhere): manufacturer resolution on item rows
+- [cross-dataset-derivations D3](../plans/specs/cross-dataset-derivations.md#d3-a-tag--items-index-published-once): the published tag index
+- [dump-enhancements item 8](../plans/specs/dump-enhancements.md#8-generated-name-fallback): planned generated-name fallback

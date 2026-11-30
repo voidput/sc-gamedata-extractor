@@ -6,7 +6,7 @@ updated: 2026-11-30
 
 # game-starmap (game-starmap.json)
 
-Every `StarMapObject` record (star systems, stars, planets, moons, stations, outposts, points of interest, asteroids), with its parent chain, type, jurisdiction, amenities, quantum-travel geometry and, where the solar-system object containers place it, a position in metres. On LIVE 4.10.201.48085 it holds 2132 locations (958 visible, 1174 flagged `hiddenInStarmap`). The extract is 1,372,107 bytes minified (`jq -c . | wc -c`); with `description` stripped as publish does, 1,160,902 bytes (`build.json` LIVE r8).
+Every `StarMapObject` record (star systems, stars, planets, moons, stations, outposts, points of interest, asteroids), with its parent chain, type, jurisdiction, amenities, [quantum-travel geometry](../datacore/quantum-flight.md#how-the-pieces-chain) and, where the solar-system object containers place it, a position in metres. On LIVE 4.10.201.48085 it holds 2132 locations (958 visible, 1174 flagged `hiddenInStarmap`). The extract is 1,372,107 bytes minified (`jq -c . | wc -c`); with `description` stripped as publish does, 1,160,902 bytes (`build.json` LIVE r8).
 
 ## Source
 
@@ -17,7 +17,7 @@ Every `StarMapObject` record (star systems, stars, planets, moons, stations, out
   - `QuantumDriveGlobalParams` under `**/globalquantumdriveparams/**` for `minimumQuantumStartEstimate` (`quantum_start_estimates`, starmap.rs:358).
   - `Jurisdiction` records under `**/lawsystem/jurisdictions/**`, so `jurisdiction` names match [game-law](game-law.md).
   - `SSolarSystem` records under `**/ssolarsystem/**` (Stanton, Pyro, Nyx) for `systems[]` (`parse_solar_systems`, starmap.rs).
-  - `EntityClassDefinition.MonitoredZone` and `MonitorZoneJammer` for zone reach (`entity_radius`, starmap.rs:192). The module comment (starmap.rs:15) says the `**/entities/monitoredzone` filter never selects anything, so `monitoredRadius` is always the 50,000 km default (`DEFAULT_MONITORED_KM`, starmap.rs:187).
+  - `EntityClassDefinition.MonitoredZone` and `MonitorZoneJammer` for [zone reach](../datacore/quantum-flight.md#monitored-zones-are-not-quantum-devices) (`entity_radius`, starmap.rs:192). The module comment (starmap.rs:15) says the `**/entities/monitoredzone` filter never selects anything, so `monitoredRadius` is always the 50,000 km default (`DEFAULT_MONITORED_KM`, starmap.rs:187).
 - Archive files: `**/ObjectContainers/PU/system/*/*system.socpak` and the containers they reference (`Domain::files`, starmap.rs:562), read by `crates/sc-gamedata/src/domains/socpak.rs` (`Containers::extract` :667, `load_placements` :814, `load_zones` :859, `load_spins` :881). DataCore places nothing in space; positions, rotation and zone radii come only from these containers, joined to the record by id.
 - Code: `parse_location` (starmap.rs:285), `build_locations` (starmap.rs:387), `Domain::parse` (starmap.rs:571).
 - Derives from no other dataset. `build_locations` is shared with [game-mining-spawns](game-mining-spawns.md), which calls it without containers.
@@ -106,7 +106,7 @@ Example (trimmed, real):
 
 ## Redaction
 
-`description` is removed everywhere in the file and listed in `_redacted: ["description"]` (`PROSE_FIELDS`, localization.rs:445). `descriptionKey` stays. The published string table keeps only name-shaped keys (see [game-strings-english](game-strings-english.md)); only 374 of the 2072 starmap `nameKey`s survive it (most are bare record codes like `Stanton2b`), so the dataset's own `name`/`displayName` is the published name.
+`description` is [removed everywhere in the file](README.md#redaction) and listed in `_redacted: ["description"]` (`PROSE_FIELDS`, localization.rs:445). `descriptionKey` stays. The published string table keeps only name-shaped keys (see [game-strings-english](game-strings-english.md)); only 374 of the 2072 starmap `nameKey`s survive it (most are bare record codes like `Stanton2b`), so the dataset's own `name`/`displayName` is the published name.
 
 ## Consumers
 
@@ -144,3 +144,16 @@ Parse gaps:
 - `type` falls back to the raw UUID when `StarMapObjectTypes` misses; `typeNamesResolved` is 21, and `CardinalPoint`, `SolarSystem`, `Outpost_InvalidQT` appear only on hidden locations.
 
 Related specs: [dump-enhancements](../plans/specs/dump-enhancements.md) (items 1, 2, 4b), [dump-reuse](../plans/specs/dump-reuse.md), [tool-data-sync](../plans/specs/tool-data-sync.md).
+
+## Related
+
+- [game-bodies](game-bodies.md): exact body radius; shares `build_locations`
+- [game-mining-spawns](game-mining-spawns.md): calls `build_locations` for mining places
+- [game-law](game-law.md): `jurisdiction` names join `jurisdictions[]`
+- [game-quantum](game-quantum.md): `minimumAltitudeForQuantum` behind the start estimate
+- [game-missions](game-missions.md): `offeredAt` joins locations by record
+- [game-search-index](game-search-index.md): place rows built from `locations`
+- [quantum-flight](../datacore/quantum-flight.md#jump-points-on-the-star-map): jump points and solar systems
+- [live-vs-ptu](../datacore/live-vs-ptu.md): PTU `StarMapObject` route fields
+- [cross-dataset-derivations D6](../plans/specs/cross-dataset-derivations.md#d6-trip-quantum-and-fit-estimates-all-estimate): `minimumQuantumStartEstimate`
+- [changelog 2026-11-14](../changelog.md#2026-11-14): positions and zones from object containers

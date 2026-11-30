@@ -127,4 +127,17 @@ Parse gaps:
 
 - `loot.chance` is 1 on every loot slot and `loot.maxResults` is 0 on 232; the dataset copies them as the records give them. `game-item-obtain` treats 0 as one roll (`crates/sc-gamedata/src/query/obtain.rs:845`), which no record states.
 - 50 areas have no `family`, and 13 no place; `summary.unplacedAreas` lists 12 of them.
-- PTU 5.0.202.46035 has 12,218 fixed slots against 553 on LIVE; worth checking whether that is new content or a change in how presets nest before the next LIVE build.
+- [PTU 5.0.202.46035](../datacore/live-vs-ptu.md) has 12,218 fixed slots against 553 on LIVE; worth checking whether that is new content or a change in how presets nest before the next LIVE build.
+
+## Related
+
+- [game-item-obtain](game-item-obtain.md): per-item odds built on these areas and awards
+- [game-loot](game-loot.md): the tables, pool filters and secondary choices slots name
+- [game-mining-spawns](game-mining-spawns.md): reuses `loot_areas` for hand-mining spots
+- [game-item-tags](game-item-tags.md): item classes in `contains` and `contractAwards`
+- [game-containers](game-containers.md): capacity join for container slots
+- [game-wikelo-trades](game-wikelo-trades.md): already reads `ContractResult_Item`
+- [dump-enhancements item 4a](../plans/specs/dump-enhancements.md#4a-area-place-classification): `place`, `family`, `placeSource`
+- [dump-enhancements item 4b](../plans/specs/dump-enhancements.md#4b-area-placement-from-object-containers): planned placement from object containers
+- [live-vs-ptu](../datacore/live-vs-ptu.md): PTU slot-preset and loot-theme changes
+- [datasets README](README.md#conventions): what `placeSource` values mean

@@ -45,7 +45,7 @@ Identity, on every item row (`missiles`, `bombs`, `mines`, `countermeasureLaunch
 
 | Field | Type | Meaning | LIVE values | Source |
 |---|---|---|---|---|
-| `signatureTypes[]` | array of 8 | The eight signature slots, in index order | | `signatureSystemParams.signatureTypeParams[8]` |
+| `signatureTypes[]` | array of 8 | The [eight signature slots](../datacore/ordnance-sensors.md#the-eight-signature-slots), in index order | | `signatureSystemParams.signatureTypeParams[8]` |
 | `signatureTypes[].index` | number | Slot index | 0 – 7 | position |
 | `signatureTypes[].key` | string | `ir`, `em`, `cs`, `db`, `rs`, `id` from a `displayName` of the form `@hud_scanning_info_<key>_signature`; the index as a string for any other name | `ir`, `em`, `cs`, `db`, `rs`, `id`, `6`, `7` | derived from `displayName` |
 | `signatureTypes[].displayName` | string | The string-table key | `@hud_scanning_info_ir_signature` … `@LOC_EMPTY` on 6 and 7 | `displayName` |
@@ -65,7 +65,7 @@ Fuse and lifetime (`SCItemMissileParams`):
 | `explosionSafetyDistance` | number m | Minimum distance from the launcher before the warhead may detonate (inference) | 5 on 39, 1500 on 20, 700 on 5 | `explosionSafetyDistance` |
 | `projectileProximity` | number m | Proximity fuse distance (inference) | 0.5 on 63, 0.2 on 1 (Venom rocket) | `projectileProximity` |
 
-Seeker and lock, under the record's names (`SCItemMissileParams.targetingParams`, `STargetingParams`):
+[Seeker and lock](../datacore/ordnance-sensors.md#seeker-and-lock-stargetingparams-field-targetingparams), under the record's names (`SCItemMissileParams.targetingParams`, `STargetingParams`):
 
 | Field | Type | Meaning | LIVE values/range |
 |---|---|---|---|
@@ -82,7 +82,7 @@ Seeker and lock, under the record's names (`SCItemMissileParams.targetingParams`
 | `allowDumbFiring` | bool | By name, the missile can be fired without lock (inference) | true on 64 |
 | `maxTimesCanMiss` | number | Passes allowed after a miss; −1 unlimited (inference) | −1 on 62, 0 on 2 (Scimitar, Hellion) |
 
-Guidance (`SCItemMissileParams.GCSParams`, `SGuidanceAndControlParams`):
+[Guidance](../datacore/ordnance-sensors.md#guidance-sguidanceandcontrolparams-field-gcsparams) (`SCItemMissileParams.GCSParams`, `SGuidanceAndControlParams`):
 
 | Field | Type | Meaning | LIVE values/range | Source |
 |---|---|---|---|---|
@@ -104,12 +104,12 @@ Emission, blast and cluster:
 
 | Field | Type | Meaning | LIVE values/range | Source |
 |---|---|---|---|---|
-| `emission` | object | The active entry of `emissionsParams`: the missile's own signature | 64 of 64 | `emissionsParams[i]` with `active` true (one per record) |
+| `emission` | object | The active entry of `emissionsParams`: the missile's [own signature](../datacore/ordnance-sensors.md#emissions-sordnanceemissionsparams) | 64 of 64 | `emissionsParams[i]` with `active` true (one per record) |
 | `emission.index` | number | Slot index of the active entry | 0 on 62, 1 on 2 (the two Pioneers) | position |
 | `emission.signature` | string? | The slot's key from `rules.signatureTypes`; absent when the global record is missing | `ir` 62, `em` 2 | join by index (inference that the order applies; see `_assumptions`) |
 | `emission.min`, `emission.max` | number | Emission range (inference: ramps between them while the motor runs) | 15000 / 50000 on 49; up to 50000 / 100000; 1500 / 1500 on the Pioneers | `minValue`, `maxValue` |
 | `emission.riseRate`, `emission.decayRate` | number /s | Rate of change (inference) | 7500 on 55, 10000 on 7, 100 on 2 | `riseRate`, `decayRate` |
-| `explosion` | object | Warhead: `damage` (non-zero types, keys `physical`, `energy`, …), `minRadius`, `maxRadius` | 64 of 64; `minRadius` 0.5 – 45, `maxRadius` 0.8 – 65; physical on all, energy on 3 | `explosionParams` (`parse_explosion`, as [game-fire](game-fire.md) `hitExplosion`) |
+| `explosion` | object | [Warhead](../datacore/damage-health.md#explosions-explosionparams): `damage` (non-zero types, keys `physical`, `energy`, …), `minRadius`, `maxRadius` | 64 of 64; `minRadius` 0.5 – 45, `maxRadius` 0.8 – 65; physical on all, energy on 3 | `explosionParams` (`parse_explosion`, as [game-fire](game-fire.md) `hitExplosion`) |
 | `cluster` | object? | Cluster munition fields, copied: `launchDetachTime`, `impactDetachTime`, `detachDelay`, `detachSpeed`, `detachAngleIncrement`, `detachAngleRelativeToGravity`, `detachAngleInitial`, `detachAngleResetCount`. The submunition is not referenced | 2 (`MISL_S02_IR_NOVP_Rattler`, `GMISL_S03_IR_NOVP_Viper`): 2, 5, 0.1, 50, 51, false, 0, 0 | `clusterParams` |
 
 ### `bombs[]`
@@ -122,11 +122,11 @@ Identity, `health`, the fuse block as in `missiles[]` (`SCItemBombParams`), `emi
 | `centreOfPressureOffsetY` | number | Aerodynamic stability offset | 1.5, 1.5, 3.5 | `centreOfPressureOffsetY` |
 | `maximumDropAngleFromFlatFlight` | number deg | | 90 on 3 | `maximumDropAngleFromFlatFlight` |
 
-LIVE rows: Thunderball (size 3), Stormburst (5), Colossus (10). `maxLifetime` 300, `armTime` 0.5 / 3 / 5, `explosionSafetyDistance` 50; `explosion` radius 40 / 100 / 250 with `minRadius` equal to `maxRadius`; damage physical + energy 12500 + 14500, 22346 + 24356, 45676.59 + 522620.4. `emission` is slot 1 (`em`): 15000 / 50000 on the size 3 and 5, 50000 / 100000 on the Colossus. A bomb has no seeker or guidance fields.
+[LIVE rows](../datacore/ordnance-sensors.md#bombs-and-mines): Thunderball (size 3), Stormburst (5), Colossus (10). `maxLifetime` 300, `armTime` 0.5 / 3 / 5, `explosionSafetyDistance` 50; `explosion` radius 40 / 100 / 250 with `minRadius` equal to `maxRadius`; damage physical + energy 12500 + 14500, 22346 + 24356, 45676.59 + 522620.4. `emission` is slot 1 (`em`): 15000 / 50000 on the size 3 and 5, 50000 / 100000 on the Colossus. A bomb has no seeker or guidance fields.
 
 ### `mines[]`
 
-Identity, the fuse block (`SCItemSpaceMineParams`), `emission` and `explosion`. LIVE has two test records, `MINE_Test` and `MINE_Test_Placeable` (named "Argos IX Torpedo" through a reused name key): `enableLifetime` false, `armTime` 1.5, `igniteTime` 0.52, `explosionSafetyDistance` 55, `projectileProximity` 50, explosion 26065.49 physical + 395620.4 energy, radius 12 – 15.13, `emission` slot 0 (`ir`) 15000 / 50000. Neither has health.
+Identity, the fuse block (`SCItemSpaceMineParams`), `emission` and `explosion`. LIVE has two [test records](../datacore/ordnance-sensors.md#bombs-and-mines), `MINE_Test` and `MINE_Test_Placeable` (named "Argos IX Torpedo" through a reused name key): `enableLifetime` false, `armTime` 1.5, `igniteTime` 0.52, `explosionSafetyDistance` 55, `projectileProximity` 50, explosion 26065.49 physical + 395620.4 energy, radius 12 – 15.13, `emission` slot 0 (`ir`) 15000 / 50000. Neither has health.
 
 ### `countermeasureAmmo[]`
 
@@ -136,7 +136,7 @@ Identity, the fuse block (`SCItemSpaceMineParams`), `emission` and `explosion`. 
 | `recordName`, `id` | string | `AmmoParams.<short>`, GUID | | record |
 | `kind` | string | `Flare` or `Chaff` | 3 / 3 | `projectileParams.typeParams._Type_` |
 | `speed`, `lifetime`, `inheritVelocity` | number | Ejection speed m/s, projectile life s, share of launcher velocity inherited | 0 – 250; 0.8 – 12; 1 on 6 | root |
-| `startInfrared`, `endInfrared`, `startElectromagnetic`, `endElectromagnetic`, `startCrossSection`, `endCrossSection` | number | Signature the decoy presents at the start and end of its life (inference: linear between) | e.g. `behr_flare` 20000, 20000, 20000, 20000, 6500, 6500; Start equals End except `vehiclecountermeasureflares` IR 50000 → 20000 | `typeParams.Start*/End*` |
+| `startInfrared`, `endInfrared`, `startElectromagnetic`, `endElectromagnetic`, `startCrossSection`, `endCrossSection` | number | [Signature the decoy presents](../datacore/ordnance-sensors.md#ammo-countermeasureprojectileparamstypeparams) at the start and end of its life (inference: linear between) | e.g. `behr_flare` 20000, 20000, 20000, 20000, 6500, 6500; Start equals End except `vehiclecountermeasureflares` IR 50000 → 20000 | `typeParams.Start*/End*` |
 | `startDecibel`, `endDecibel` | number | | 0 on 6 | `typeParams` |
 | `radiusRange` | `{min, max}`? | Chaff volume radius, m | 400 / 400 (`taln`, `nova`), 800 / 800 (`jokr`) | `typeParams.radiusRange.minimum/maximum` |
 | `volumeSpawnDelay`, `volumeLifetime` | number? s | Chaff: delay before the volume appears, how long it lasts (inference) | 1; 8 or 12 | `typeParams` |
@@ -157,7 +157,7 @@ Identity plus:
 | `fireAction.cooldownTime`, `fireAction.shotCount` | number? | Burst actions only; absent on single actions | 0.5 or 1.0; 1 on 99, 3 on 1 | `cooldownTime`, `shotCount` |
 | `fireAction.spread` | `{min, max}` | Spread | 0 / 0 single, 4 / 10 burst | `launchParams.spreadParams.min/max` |
 
-Whether paired launchers on one ship fire together is not in the records.
+Whether paired [launchers](../datacore/ordnance-sensors.md#launchers-entitiesscitemshipscountermeasures-198) on one ship fire together is not in the records.
 
 ### `racks[]`
 
@@ -181,7 +181,7 @@ Identity plus (`SCItemMissileControllerParams`):
 |---|---|---|---|---|
 | `maxArmedMissiles` | number | By name, how many missiles can be armed at once (inference) | 2 – 16 (4 on 8) | `maxArmedMissiles` |
 | `launchCooldownTime` | number s | Cooldown between launches | 4 on 14, 3 on 2, 0.1 (Storm AA), 0 (A2 bomber) | `launchCooldownTime` |
-| `lockAngleAtMin`, `lockAngleAtMax` | number deg | Lock cone at minimum and maximum range (inference) | 18 on 18; 18 on 16, 8 on the two Idris turrets | `lockAngleAtMin/Max` |
+| `lockAngleAtMin`, `lockAngleAtMax` | number deg | [Lock cone](../datacore/ordnance-sensors.md#scitemmissilecontrollerparams-18-identical-in-ptu) at minimum and maximum range (inference) | 18 on 18; 18 on 16, 8 on the two Idris turrets | `lockAngleAtMin/Max` |
 
 ### `ships[]`
 
@@ -191,7 +191,7 @@ Identity plus (`SCItemMissileControllerParams`):
 | `racks[]` | `{item, count}`? | Every listed rack the default loadout names, anywhere in the vehicle's tree or in the own default loadout of an item fitted at a leaf entry, with how many entries name it. `item` is the rack's record short name; match it case-insensitively against game-ships `loadout.missiles[].rack` | 777 vehicles | `SEntityComponentDefaultLoadoutParams.loadout.entries[]` |
 | `controllers[]` | `{item, count}`? | The same for missile controllers (including the Idris turrets) | 866 vehicles | same |
 
-The join is by `entityClassName`, case-insensitive, or, when that is empty, by the file name of `entityClassReference`. On LIVE 2,057 rack and controller entries name the item by class name and 2,093 by reference (the Eclipse torpedo rack, for one). Example: `AEGS_Gladius` → racks `MRCK_S03_BEHR_Dual_S02` ×2, `MRCK_S03_BEHR_Single_S03` ×2; controller `Controller_Missile` ×1. Variants are separate rows (the AI and mission copies of a ship are listed under their own record names). An entry with no nested loadout also counts what the named item's own `SEntityComponentDefaultLoadoutParams` names, one level deep; an entry with a nested loadout counts only that nested tree, which overrides the item's own. This links the module and remote-turret cases: `GRIN_MDC` gets `Controller_Missile` from its `Grin_Rear_Module_MDC`, `RSI_Bengal_PU_AI_UEE` and `RSI_Bengal_PU_AI_UEE_FleetWeek_2021` get `MRCK_S06_BEHR_Beehive_S02` ×4 from their four `RSI_Bengal_SCItem_Remote_Turret_MissileLauncher`, and `RSI_Aurora_Mk2_MissileModule_TEMP` gets the eight `MRCK_S01_RSI_Aurora_Mk2_Combat_Module_Rack` of `RSI_Aurora_Mk2_Module_Missile`. An item fitted inside an item's own loadout is not opened further. game-ships does not read item loadouts, so its `loadout.missiles` lacks these. These are the stock racks; a rack a player can fit but the stock loadout does not name is not linked.
+The join is by `entityClassName`, case-insensitive, or, when that is empty, by the file name of `entityClassReference`. On LIVE 2,057 rack and controller entries name the item by class name and 2,093 by reference (the Eclipse torpedo rack, for one). Example: `AEGS_Gladius` → racks `MRCK_S03_BEHR_Dual_S02` ×2, `MRCK_S03_BEHR_Single_S03` ×2; controller `Controller_Missile` ×1. Variants are separate rows (the AI and mission copies of a ship are listed under their own record names). An entry with no nested loadout also counts what the named item's own `SEntityComponentDefaultLoadoutParams` names, one level deep; an entry with a nested loadout counts only that nested tree, which overrides the item's own. This links the module and remote-turret cases: `GRIN_MDC` gets `Controller_Missile` from its `Grin_Rear_Module_MDC`, `RSI_Bengal_PU_AI_UEE` and `RSI_Bengal_PU_AI_UEE_FleetWeek_2021` get `MRCK_S06_BEHR_Beehive_S02` ×4 from their four `RSI_Bengal_SCItem_Remote_Turret_MissileLauncher`, and `RSI_Aurora_Mk2_MissileModule_TEMP` gets the eight `MRCK_S01_RSI_Aurora_Mk2_Combat_Module_Rack` of `RSI_Aurora_Mk2_Module_Missile`. An item fitted inside an item's own loadout is not opened further. game-ships does not read item loadouts, so its `loadout.missiles` lacks these. These are the [stock racks](../datacore/ordnance-sensors.md#how-a-ship-points-at-them); a rack a player can fit but the stock loadout does not name is not linked.
 
 ### `summary`
 
@@ -203,7 +203,7 @@ No value is an estimate. Derived: `rules.signatureTypes[].key` and every keyed s
 
 ## Consumers
 
-- **MCsim** (`persim/scripts/build_ordnance.py`, `missile_controllers.py`): reads these fields raw from the extracted records today (missile seeker, fuse and flight; flare and chaff signatures; launcher fire action; controllers and racks by regex over the ship JSON). This dataset gives the same values plus the acceleration limits, own emission, explosion inner radius, bombs, rack release fields and the ship links by loadout join.
+- **MCsim** (`persim/scripts/build_ordnance.py`, `missile_controllers.py`): [reads these fields raw](../plans/specs/consumer-datasets.md#3-game-ordnance-mcsim-new-dataset) from the extracted records today (missile seeker, fuse and flight; flare and chaff signatures; launcher fire action; controllers and racks by regex over the ship JSON). This dataset gives the same values plus the acceleration limits, own emission, explosion inner radius, bombs, rack release fields and the ship links by loadout join.
 
 ## Derivable data
 
@@ -218,3 +218,15 @@ No value is an estimate. Derived: `rules.signatureTypes[].key` and every keyed s
 ### Open questions
 
 The records do not give the detection-range law, the decoy decision rule, the unit of `trackingSignalMin`, the fuel burn rate, or which of the flare's two signature sets a seeker reads. See [ordnance-sensors](../datacore/ordnance-sensors.md), Open questions.
+
+## Related
+
+- [ordnance-sensors](../datacore/ordnance-sensors.md): the missile, rack, controller, countermeasure and signature records behind every section
+- [damage-health](../datacore/damage-health.md): `ExplosionParams`, the warhead block
+- [game-ships](game-ships.md): loadout racks, missiles, bombs and countermeasure launchers joined case-insensitively
+- [game-weapons](game-weapons.md): the older `missiles[]` list and the template rule reused here
+- [game-ammo](game-ammo.md): the same flare and chaff `AmmoParams` rows without their signatures
+- [game-ship-components](game-ship-components.md): `missileRacks`, `missiles` and `countermeasures` headline stats
+- [game-fire](game-fire.md): `hitExplosion`, read by the same `parse_explosion`
+- [consumer-datasets](../plans/specs/consumer-datasets.md): section 3, the MCsim request that built this file
+- [changelog](../changelog.md): new on 2026-11-27 in the DataCore pass

@@ -6,7 +6,7 @@ updated: 2026-11-30
 
 # The data file: DataCore record map
 
-Everything this repo publishes is read out of one file per channel, `Data.p4k`. Inside it, `Data/Game2.dcb` is the DataCore: every gameplay record the client ships, as typed structs. This note maps the whole DataCore for both installed channels, says which folders the datasets read, and points at the per-system notes that document the records field by field. The notes exist so that a dataset or a simulation can be built from what the records hold, with nothing guessed.
+Everything this repo publishes is read out of one file per channel, `Data.p4k`. Inside it, `Data/Game2.dcb` is the DataCore: every gameplay record the client ships, as typed structs. This note maps the whole DataCore for both installed channels, says which folders [the datasets](../datasets/README.md) read, and points at the per-system notes that document the records field by field. The notes exist so that a dataset or a simulation can be built from what the records hold, with nothing guessed.
 
 | | LIVE | PTU |
 |---|---|---|
@@ -56,14 +56,14 @@ Reading a record: `_RecordName_` is `<RootType>.<name>`, `_RecordId_` the GUID, 
 ## What the DataCore does not hold
 
 - Vehicle definitions (parts tree, hull health per part, mass): CryXML under `Data/Scripts/Entities/Vehicles/Implementations/Xml/`, read by [game-ships](../datasets/game-ships.md).
-- Ship and station interiors (which rooms exist, their volumes, which door joins which): object containers, `Data/ObjectContainers/**/*.socpak`. Room and door classes are DataCore records; their placement is not.
+- Ship and station interiors (which rooms exist, their volumes, which door joins which): object containers, `Data/ObjectContainers/**/*.socpak`. [Room and door classes](rooms-atmosphere.md#rooms) are DataCore records; their placement is not.
 - Default keybinds and options: `Data/Libs/Config/defaultProfile.xml` and `attributes.xml`, read by [game-keybinds](../datasets/game-keybinds.md) and [game-attributes](../datasets/game-attributes.md).
 - Text: `Data/Localization/<language>/global.ini`.
 - Shop stock and prices, contract pay scaling, most loot odds at run time: server side. The client holds rules and tables, not the live economy.
 
 ## Folders a dataset reads
 
-38 of 254 folders, holding 45,640 of the 63,440 LIVE records. A dataset reading a folder does not mean it reads every field: `entities` alone has 24 root struct types and the system notes list what is skipped.
+38 of 254 folders, holding 45,640 of the 63,440 LIVE records. A dataset reading a folder does not mean it reads every field: `entities` alone has 24 root struct types and the [system notes](#system-notes) list what is skipped.
 
 | Folder | LIVE | PTU | Root struct types | Read by |
 |---|---|---|---|---|

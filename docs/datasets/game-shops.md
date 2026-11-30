@@ -12,7 +12,7 @@ The global rules that every shop and commodity kiosk applies. Prices are set per
 - the auto-loading fee per box size;
 - licence-tier price modifiers and the tutorial buy limit.
 
-On LIVE 4.10.201.48085 it has 46 item-type modifiers, 6 supply and 6 demand levels, 10 box prices and 2 licensed-item modifiers. Size: 3,975 bytes minified (`jq -c . | wc -c`, `_schema` included; `_schema` since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`). Publish strips nothing here, so the parse output and the published file are the same size (`build.json` of LIVE r8: 3,974 bytes, without the trailing newline).
+On LIVE 4.10.201.48085 it has 46 item-type modifiers, 6 supply and 6 demand levels, 10 box prices and 2 licensed-item modifiers. Size: 3,975 bytes minified (`jq -c . | wc -c`, `_schema` included; `_schema` [since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset), commit `b9e3700d0`). [Publish strips nothing](README.md#redaction) here, so the parse output and the published file are the same size (`build.json` of LIVE r8: 3,974 bytes, without the trailing newline).
 
 ## Source
 
@@ -81,11 +81,11 @@ Nothing. `game-shops.json` is not in `PROSE_FIELDS`, and the file holds no prose
 
 ## Consumers
 
-- **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:231` needs top-level `selling`, `commodities`, `buying` and `summary`, schema 1, with no typed check. No typed field reader was found. The app's shop and kiosk prices come from UEX, which [dump-enhancements](../plans/specs/dump-enhancements.md) keeps out of the dumps ("Keep in the app").
+- **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:231` needs top-level `selling`, `commodities`, `buying` and `summary`, schema 1, with no typed check. No typed field reader was found. The app's shop and kiosk prices come from UEX, which [dump-enhancements](../plans/specs/dump-enhancements.md#keep-in-the-app-do-not-dump) keeps out of the dumps ("Keep in the app").
 - **sc-gamedata itself:** `src/query/shops.rs` and `src/query/sells.rs` answer shop queries from UEX rows. They do not read this file (no `game-shops` reference in `src/query/`).
 - **SCMCP:** generic `src/localdata.ts` access only.
 - No reads in snares, MCsim, Bindscape or sc-telemetry.
-- Contracts to keep: the starorg `needs` keys and the general `_build` rule in [consumer-datasets](../plans/specs/consumer-datasets.md). `_schema: "game-shops@1"` (since tags 4.10.201.48085 / 5.0.202.35026), and `build.json` `extractor` plus `files[]` hashes (same tags).
+- Contracts to keep: the starorg `needs` keys and the general `_build` rule in [consumer-datasets](../plans/specs/consumer-datasets.md#contracts-to-keep-no-change-never-break). `_schema: "game-shops@1"` (since tags 4.10.201.48085 / 5.0.202.35026), and `build.json` `extractor` plus `files[]` hashes (same tags).
 
 ## Derivable data
 
@@ -105,3 +105,12 @@ Nothing. `game-shops.json` is not in `PROSE_FIELDS`, and the file holds no prose
   - `maxInventoryCurve` and `wearCurve` are kept as bare numbers. The records give no axis, so their meaning is not established and must stay so until a record names it.
 
 Related: [dump-enhancements](../plans/specs/dump-enhancements.md) ("Keep in the app": UEX joins) and [tool-data-sync](../plans/specs/tool-data-sync.md).
+
+## Related
+
+- [game-cargo](game-cargo.md): shares `box_sizes`; loading time per box beside the box prices here
+- [game-item-tags](game-item-tags.md): `type`/`subType` for a sell-back percent per item
+- [data pack relations](README.md#how-the-datasets-relate): the `box_sizes` code shared with game-cargo
+- [datacore README](../datacore/README.md#what-the-datacore-does-not-hold): shop stock and prices are server side
+- [datacore README](../datacore/README.md#folders-a-dataset-reads): the `globalshopparams` folder
+- [dump-reuse E](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25): shops listed as compatible as-is with the codex reader

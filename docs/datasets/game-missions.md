@@ -6,7 +6,7 @@ updated: 2026-11-30
 
 # game-missions (game-missions.json)
 
-Every `MissionBrokerEntry` record, the contracts the mobiGlas contract manager offers: title, giver, type, difficulty, payout, buy-in and the lawful flag, with string-table keys. Developer and test entries are kept and flagged `notForRelease`. Since the D2 joins it also carries, per mission, the reputation needed and gained, the crime-stat range, where it is offered, the giver record, chains, partial payouts, the subsumption module and the items it spawns or hauls. On LIVE 4.10.201.48085 it holds 2584 missions (1978 live, 606 `notForRelease`). The file in `data/` is 3,040,020 bytes minified (`jq -c . | wc -c`, `_schema` included); with `description` stripped as publish does, `build.json` of LIVE r8 lists 2,043,667 bytes.
+Every `MissionBrokerEntry` record, the contracts the mobiGlas contract manager offers: title, giver, type, difficulty, payout, buy-in and the lawful flag, with string-table keys. Developer and test entries are kept and flagged `notForRelease`. Since the [D2 joins](../plans/specs/cross-dataset-derivations.md#d2-missions-joined-to-reputation-starmap-and-law) it also carries, per mission, the reputation needed and gained, the crime-stat range, where it is offered, the giver record, chains, partial payouts, the subsumption module and the items it spawns or hauls. On LIVE 4.10.201.48085 it holds 2584 missions (1978 live, 606 `notForRelease`). The file in `data/` is 3,040,020 bytes minified (`jq -c . | wc -c`, `_schema` included); with `description` stripped [as publish does](README.md#redaction), `build.json` of LIVE r8 lists 2,043,667 bytes.
 
 ## Source
 
@@ -17,7 +17,7 @@ Every `MissionBrokerEntry` record, the contracts the mobiGlas contract manager o
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `_assumptions[2]`, `missions[]`, `byGiver{}`, `summary{}`, `requiresSets[]`, `repRewardsSets[]`, `givers{}`, `factions{}`, `places{}`, `localities{}`, `partialPayouts[]`, `usedByMissions{}`. `_schema: "game-missions@1"` follows `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `_assumptions[2]`, `missions[]`, `byGiver{}`, `summary{}`, `requiresSets[]`, `repRewardsSets[]`, `givers{}`, `factions{}`, `places{}`, `localities{}`, `partialPayouts[]`, `usedByMissions{}`. `_schema: "game-missions@1"` follows `_build` ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset)).
 
 `summary` (LIVE): `missions` 2584, `live` 1978, `notForRelease` 606, `withPayout` 1858 (live with `reward` > 0), `medianReward` 17500, `maxReward` 500000 (both over live paying missions, all currencies mixed), and `links{}`: missions carrying each join (`requires` 1570, `repRewards` 1801, `wantedLevel` 2584, `offeredAt` 1836, `locality` 407, `giverRecord` 1459, `chain` 423, `partialPayout` 849, `module` 2574, `spawnsItems` 135, `haulingItems` 853, plus giver-name and giver-faction counts).
 
@@ -42,8 +42,8 @@ Lookup tables (values that repeat across missions are listed once and pointed at
 | `title` | string? | Localised title when real; can hold `~mission(...)` tokens | 2387; longest 75 chars | `title` |
 | `description` | string? | Localised briefing (stripped on publish) | 2347 | `description` |
 | `giver` | string? | Localised giver | 2381 | `missionGiver` |
-| `titleKey`, `descriptionKey`, `giverKey` | string? | String-table keys | 2502 / 2500 / 2446 | same fields |
-| `nameStatus` | string? | Title status when not real: `unresolved` 103, `empty` 82, `placeholder` 12 | 197 | `title` |
+| `titleKey`, `descriptionKey`, `giverKey` | string? | [String-table keys](../plans/specs/dump-enhancements.md#1-localisation-key-refs-on-every-named-record) | 2502 / 2500 / 2446 | same fields |
+| `nameStatus` | string? | [Title status](README.md#conventions) when not real: `unresolved` 103, `empty` 82, `placeholder` 12 | 197 | `title` |
 | `type` | string | File stem of the `type` reference (`mercenary` 759, `hauling_planetary` 477, `missiontype.delivery` 342, `bountyhunter` 286 …; 20 values) | 2584 | `type` |
 | `difficulty` | number? | `missionDifficulty`, kept when ≥ 0 (-1 means unset, missions.rs:260-261) | 1, 2, 3, 5; on 855 | `missionDifficulty` |
 | `reward` | number? | `missionReward.reward`, zero dropped | 1 to 711,750; on 2345 | same |
@@ -89,7 +89,7 @@ Example (trimmed, real):
 
 ## Redaction
 
-`description` is removed everywhere and listed in `_redacted`. A `title` longer than 120 UTF-16 units is also removed, and `name` (when it copies the title) becomes the record short name, with `"title over 120 characters"` added to `_redacted` (`without_long_title`, localization.rs:483). On LIVE no title is over 120 characters, so `_redacted` is `["description"]`. In the published string table only 190 of 2502 `titleKey`s and 97 of 2446 `giverKey`s survive (lower-case `_title`/`_from` keys do not match the name-key rule), so the dataset's own `title`/`giver` are the published text.
+`description` is [removed everywhere](../plans/specs/dump-enhancements.md#2-strip-prose-at-publish) and listed in `_redacted`. A `title` longer than 120 UTF-16 units is also removed, and `name` (when it copies the title) becomes the record short name, with `"title over 120 characters"` added to `_redacted` (`without_long_title`, localization.rs:483). On LIVE no title is over 120 characters, so `_redacted` is `["description"]`. In the [published string table](game-strings-english.md#redaction) only 190 of 2502 `titleKey`s and 97 of 2446 `giverKey`s survive (lower-case `_title`/`_from` keys do not match the name-key rule), so the dataset's own `title`/`giver` are the published text.
 
 ## Consumers
 
@@ -109,7 +109,7 @@ Fields the 2584 records carry (counted in `~/git/sc-gamedata/extracted-data/libs
 - **Read** (`partialPayout`): `partialRewardPayout` (on 849): `percentageThresholds[]` such as 76-99% → `currencyRewardMultiplier` 0.76, 51-75% → 0.45.
 - Not read: `missionReward.plusBonuses` (true on 228), and the bonus records under `reputation/rewards/missionrewards_bonusuec` (`bonusFraction` 0.05 to 0.2 per standing, per giver faction).
 - **Read** (`offeredAt`, `locality`, `places{}`, `localities{}`): `locationMissionAvailable` (a starmap reference on 1836) and `localityAvailable` (407): where a mission is offered, joinable to [game-starmap](game-starmap.md) by record path.
-- **Read** (`giverRecord`, `givers{}`): `missionGiverRecord` (on 1459, e.g. `missiongiver_covalexindependentcontractors` 900): the giver as a record ([dump-enhancements](../plans/specs/dump-enhancements.md) item 9). `byGiver` still keys on the localised giver text.
+- **Read** (`giverRecord`, `givers{}`): `missionGiverRecord` (on 1459, e.g. `missiongiver_covalexindependentcontractors` 900): the giver as a record ([dump-enhancements](../plans/specs/dump-enhancements.md#9-mission-and-quest-item-links) item 9). `byGiver` still keys on the localised giver text.
 - **Read** (`chain`, on 423): `requiredMissions[]` (non-empty on 425) and `associatedMissions[]`: mission chains.
 - **Read** (`module`): `missionModule` path (e.g. `PU_Missions/DeliveryMission` 340, `PU_Missions/SpaceBounty` 277): a finer mission kind than `type`.
 - **Read** (`spawnsItems`, `haulingItems`, `usedByMissions{}`): `properties[]` (28,141 `MissionProperty` entries): hauling and item properties. `autoSpawnSettings.inventoryItems` (3070 occurrences) and `haulingOrders[]` (858, e.g. `HaulingOrder_Resource` with `resource` `ResourceType.ProcyonCanister_Time`) are in these records; they are the source of the item links in dump-enhancements item 9. The `haulingOrderContent` field that item names is not in `missionbroker` records; it occurs in `contracts/contracttemplates` records.
@@ -127,3 +127,16 @@ Parse gaps:
 - `difficulty` is set on only 855 of 2584 missions.
 
 Related specs: [dump-enhancements](../plans/specs/dump-enhancements.md) (items 1, 2, 9), [dump-reuse](../plans/specs/dump-reuse.md).
+
+## Related
+
+- [game-reputation](game-reputation.md): standings named in `requiresSets[]`
+- [game-starmap](game-starmap.md): the place names and systems in `offeredAt[]` and `places{}`
+- [game-law](game-law.md): the jurisdiction names in `places{}`
+- [game-wikelo-trades](game-wikelo-trades.md): collector contracts, with reputation rewards resolved the same way
+- [game-strings-english](game-strings-english.md): the title and giver keys, mostly dropped on publish
+- [datacore README](../datacore/README.md#folders-a-dataset-reads): the `missionbroker`, `missiondata`, `missiongiver`, `reputation`, `factions` and `lawsystem` folders it reads
+- [live-vs-ptu](../datacore/live-vs-ptu.md#headlines): PTU missions gain location matching, scoped contracts and mission boards
+- [cross-dataset-derivations D2](../plans/specs/cross-dataset-derivations.md#d2-missions-joined-to-reputation-starmap-and-law): built the reputation, place, giver and chain joins
+- [dump-enhancements item 9](../plans/specs/dump-enhancements.md#9-mission-and-quest-item-links): mission item links and giver resolution
+- [data pack redaction](README.md#redaction): the `description` and long-title rule

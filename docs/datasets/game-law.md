@@ -19,7 +19,7 @@ The law system: every crime (`InfractionDefinition`) with its triggers and defau
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `crimes[]`, `jurisdictions[]`, `summary{crimes, jurisdictions}`. `_schema: "game-law@1"` follows `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys: `_source`, `_extracted`, `_build`, `crimes[]`, `jurisdictions[]`, `summary{crimes, jurisdictions}`. `_schema: "game-law@1"` follows `_build` ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset)).
 
 ### `crimes[]` (sorted by category, then name)
 
@@ -105,3 +105,14 @@ Parse gaps:
 - Seven jurisdictions (Citizens For Prosperity, Headhunters, Rough & Ready, XenoThreat, Ungoverned, People's Alliance, Green) enforce no crimes in their own record; Green and People's Alliance respect UEE law through `parent`.
 
 Related specs: [dump-reuse](../plans/specs/dump-reuse.md).
+
+## Related
+
+- [game-starmap](game-starmap.md): loads the same `Jurisdiction` records; `jurisdiction` per location
+- [game-missions](game-missions.md): `places{}` jurisdictions use these names
+- [game-commodities](game-commodities.md): resolves `prohibitedGoods` and controlled-substance classes to names
+- [data pack relations](README.md#how-the-datasets-relate): the jurisdiction loading shared with game-starmap
+- [datacore README](../datacore/README.md#folders-a-dataset-reads): the `lawsystem` folder
+- [live-vs-ptu](../datacore/live-vs-ptu.md#record-folders): `lawsystem` grows from 249 to 264 records on PTU
+- [cross-dataset-derivations D2](../plans/specs/cross-dataset-derivations.md#d2-missions-joined-to-reputation-starmap-and-law): missions joined to law through their places
+- [dump-reuse E](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25): law listed as compatible as-is with the codex reader

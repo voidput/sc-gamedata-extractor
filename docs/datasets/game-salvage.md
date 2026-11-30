@@ -10,7 +10,7 @@ The global salvage constants: structural salvage (hull fracture and disintegrati
 
 ## Source
 
-- DataCore records, picked by the filters in `crates/sc-gamedata/src/domains/salvage.rs:108`:
+- [DataCore records](../datacore/README.md#folders-a-dataset-reads), picked by the filters in `crates/sc-gamedata/src/domains/salvage.rs:108`:
   - `libs/foundry/records/vehiclesalvageglobalparams/vehiclesalvageglobalparams.json` (`_Type_` `VehicleSalvageGlobalParams`) → `structural`, `parse_structural_salvage` (salvage.rs:56).
   - `libs/foundry/records/sglobalsalvagerepairbeamparams/sglobalsalvagerepairbeamparams.json` (`_Type_` `SGlobalSalvageRepairBeamParams`) → `repairBeam`, `parse_repair_beam` (salvage.rs:69).
   - `**/entities/spaceships/**`, `**/entities/groundvehicles/**` and `**/entities/scitem/ships/**` → `vehicles`, `salvage_vehicles` (salvage.rs:82): every vehicle record (`is_vehicle_path` plus `VehicleComponentParams`) whose stock loadout carries a `SalvageHead` item not mounted on a gun (`carries_salvage_head`, `crates/sc-gamedata/src/domains/ships.rs:1059`), sorted. The prune (salvage.rs:120) keeps only `AttachDef`, `VehicleComponentParams` and the default loadout on entities.
@@ -43,7 +43,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `structural{}`, `repairBeam{}
 
 ### `vehicles`
 
-`string[]`: `EntityClassDefinition.<className>` of each vehicle whose stock loadout carries a salvage head, sorted. 34 on LIVE: 16 `AEGS_Reclaimer*`, 3 `ARGO_MOTH*`, 6 `DRAK_Vulture*`, `GAMA_Hyun`, 5 `MISC_Fortune*`, 3 `RSI_Salvation*`.
+`string[]`: `EntityClassDefinition.<className>` of each vehicle whose [stock loadout carries a salvage head](../plans/specs/cross-dataset-derivations.md#d5-per-ship-totals-from-loadout--components), sorted. 34 on LIVE: 16 `AEGS_Reclaimer*`, 3 `ARGO_MOTH*`, 6 `DRAK_Vulture*`, `GAMA_Hyun`, 5 `MISC_Fortune*`, 3 `RSI_Salvation*`.
 
 ### `summary`
 
@@ -80,13 +80,13 @@ Values are copied as is; `materialResource` is the reference's short name. `vehi
 
 ## Redaction
 
-Nothing. `game-salvage.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src/localization.rs`, redaction module).
+[Nothing](README.md#redaction). `game-salvage.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src/localization.rs`, redaction module).
 
 ## Consumers
 
-- **sc-telemetry** (branch `feat/gamedata-hub`) `sctelemetry/shipcaps.py:29` (`SALVAGE_FILE`) loads it next to `game-ships.json` (`:273-276`). `salvage_classes` (`:66`) looks for a `vehicles` or `ships` list of class or record names, or of objects with `recordName` / `class` / `className`. The file's `vehicles` is a list of record names, one of those shapes, so its 34 vehicles now reach the salvage flag. `gamedata_hub.py:36` fetches it from the dumps hub.
+- **sc-telemetry** (branch `feat/gamedata-hub`) `sctelemetry/shipcaps.py:29` (`SALVAGE_FILE`) loads it next to `game-ships.json` (`:273-276`). `salvage_classes` (`:66`) looks for a `vehicles` or `ships` list of class or record names, or of objects with `recordName` / `class` / `className`. The file's `vehicles` is a list of record names, one of those shapes, so its 34 vehicles now reach the [salvage flag](../plans/specs/consumer-datasets.md#4-game-ships-capabilities-sc-telemetry). `gamedata_hub.py:36` fetches it from the dumps hub.
 - Contracts from [consumer-datasets](../plans/specs/consumer-datasets.md): the file stays at `data/game-salvage.json`; `_build` equals the tag; the `_schema` stem is `game-salvage`; `build.json` `files[]` size and sha256 match the published bytes. `vehicles` must keep one of the shapes `salvage_classes` accepts.
-- **starorg-codex** (branch `dev`): the dump reader lists it in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:228`): schema version 1, top-level keys `structural`, `repairBeam` and `summary` required, no redaction accepted. Contract: keep all three keys.
+- **starorg-codex** (branch `dev`): the [dump reader](../plans/specs/dump-reuse.md) lists it in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:228`): schema version 1, top-level keys `structural`, `repairBeam` and `summary` required, no redaction accepted. Contract: keep all three keys.
 - No other checked consumer (snares, MCsim, Bindscape, SCMCP) reads it.
 
 ## Derivable data
@@ -112,7 +112,7 @@ Item records under `extracted-data/libs/foundry/records/entities/scitem/ships/` 
 
 ### Values computable with other datasets
 
-- **The `vehicles` list for sc-telemetry** (built; see Shape). 34 of the 1104 LIVE vehicles in [game-ships](game-ships.md) carry `salvage_head_standard` or `salvage_head_salvation` in their stock loadout records. game-ships `capabilities.salvage` is now the role or a stock salvage head (`derive_capabilities`, ships.rs:206), so all 34 get `salvage: true`, `GAMA_Hyun` (role "Generalist") included; a 35th, `RSI_Salvation_Template`, has the role but no head.
+- **The `vehicles` list for sc-telemetry** ([built](../plans/specs/cross-dataset-derivations.md#d5-per-ship-totals-from-loadout--components); see Shape). 34 of the 1104 LIVE vehicles in [game-ships](game-ships.md) carry `salvage_head_standard` or `salvage_head_salvation` in their stock loadout records. game-ships `capabilities.salvage` is now the role or a stock salvage head (`derive_capabilities`, ships.rs:206), so all 34 get `salvage: true`, `GAMA_Hyun` (role "Generalist") included; a 35th, `RSI_Salvation_Template`, has the role but no head.
 - **Repair material per area** (estimate): `hullThicknessMeters` × area gives a fill volume, and `ammoToMaterialFactor` converts beam ammo to material units. How the game turns volume into RMC is not stated, so any RMC-per-m² figure is an estimate.
 - **Salvage throughput per ship** (estimate): salvage head + fitted modifiers (`salvageSpeedMultiplier`, `extractionEfficiency`) + storage SCU, joined through game-ships loadout. The base scrape rate is not in these records, so absolute rates would be estimates; ratios between ships would not.
 
@@ -123,3 +123,12 @@ Item records under `extracted-data/libs/foundry/records/entities/scitem/ships/` 
 - `game-ships` keeps `SalvageHead` items out of `loadout.weapons` (its `GUN_TYPES`, ships.rs:907, has no `SalvageHead`) but files them under `loadout.salvageHeads` (ships.rs:1329), so a consumer can recover them there. See [game-ships](game-ships.md).
 
 Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md) section 4 (capabilities), [tool-data-sync](../plans/specs/tool-data-sync.md).
+
+## Related
+
+- [game-ships](game-ships.md): the shared salvage-head rule, `loadout.salvageHeads` / `salvageModifiers` / `salvageStorage` and `capabilities.salvage`
+- [game-ship-components](game-ship-components.md): salvage heads in `weapons[]`, the only tool stats published
+- [damage-health](../datacore/damage-health.md): health pool `IsSalvagable` / `IsRepairable` flags on ship items
+- [datacore](../datacore/README.md): the two global salvage folders this file reads
+- [cross-dataset-derivations](../plans/specs/cross-dataset-derivations.md): D5, which built `vehicles[]` and the salvage loadout lists
+- [consumer-datasets](../plans/specs/consumer-datasets.md): section 4, sc-telemetry's salvage capability

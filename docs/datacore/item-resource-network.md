@@ -188,7 +188,7 @@ Example, trimmed from `entities/scitem/ships/shieldgenerator/shld_godi_s01_allst
 | Thrusters (1,486) | Online → **Fuel** | 1.0 ×1,486 |
 | Cooler (84) | none | — |
 
-A quantum drive generates the same heat spooled-idle and travelling as far as this block goes. `QuantumDriveHeatParams` (63 records, `preRampUpThermalEnergyDraw` … `postRampDownThermalEnergyDraw`, 101–9,500,000) is a second set of heat numbers on the drive params from the older heat model; whether it still acts is not established.
+A quantum drive generates the same heat spooled-idle and travelling as far as this block goes. `QuantumDriveHeatParams` (63 records, `preRampUpThermalEnergyDraw` … `postRampDownThermalEnergyDraw`, 101–9,500,000) is a second set of heat numbers on the [drive params](quantum-flight.md#quantum-drive) from the older heat model; whether it still acts is not established.
 
 ### Thresholds
 
@@ -203,12 +203,12 @@ Which items have the model switched on:
 | PowerPlant 88 | true | **false** | Temperature is simulated and feeds misfires and IR, but the overheat state is off. `overheatTemperature` is still filled (363–825) and equals the top of the misfire range on 84 of 93 records |
 | Cooler 84 | **false** | false | No temperature at all; the thresholds on the record (overheat 525–900) are inert |
 | JumpDrive 12 | **false** | true | Temperature off, so the overheat flag cannot act (inference) |
-| Missile 67, Bomb 3, SpaceMine 2 | true | false | See [fire](fire.md) and the ordnance note |
+| Missile 67, Bomb 3, SpaceMine 2 | true | false | See [fire](fire.md) and the [ordnance note](ordnance-sensors.md) |
 | Everything else with the block (guns, doors, seats, tanks) | false | false | Default values 450 / 370 / 350, misfire range 370–600 |
 
 ### What the records say about the cooling law
 
-MCsim reads the cooling law as dT/dt = rate × (Tenv − T) / diff. The records support less than that.
+[MCsim](../datasets/README.md#consumers) reads the cooling law as dT/dt = rate × (Tenv − T) / diff. The records support less than that.
 
 - Stated: the struct is named `CoolingEqualizationRateAtTemperatureDifference` and holds `coolingEqualizationRate` 3.75 and `temperatureDifference` 400.0. That is one point: the equalization rate is 3.75 when the temperature difference is 400. The unit of the rate is not stated. Both numbers are the same on all 409 records (89 power plants, 84 coolers, 79 radars, 73 shields, 63 quantum drives, 12 life support, 6 batteries, 3 gravity generators), so they are a class default, not a per-item stat.
 - Not stated: the shape between that point and zero. Linear through the origin (MCsim's form, 0.009375 per second per kelvin) is the simplest curve through one point and is an assumption. Not stated either: what the difference is measured against (room air, the ship, `minCoolingTemperature`), and how coolant enters. `poweredAmbientCoolingMultiplier` 1.0 says ambient cooling and powered (coolant) cooling are separate terms.
@@ -336,7 +336,7 @@ Game modes carry `SStandardParams.enableDegradationThroughUsage` false ×24 and 
 | `enableCriticalMisfires` | true ×23, false on `gamemode.none.json` | Gates the power-plant explosion chain |
 | `doorsIgnoreRN` | false ×23, true on `gamemode.none.json` | Doors work without power |
 | `enableSalvageItemRepair` | true ×24 | Constant |
-| `shipDestructionHealthThreshold` | 0.5 ×24 (PTU 1.22 ×23) | Outside this note; see damage-health |
+| `shipDestructionHealthThreshold` | 0.5 ×24 (PTU 1.22 ×23) | Outside this note; see [damage-health](damage-health.md) |
 
 No dataset reads the network and misfire switches; [game-ships](../datasets/game-ships.md) `rules.gameModes` carries `shipDestructionHealthThreshold`. Every playable mode (`sc_default`, all `ea_*`) has the same values, so a simulator can treat misfires and critical misfires as always on.
 
@@ -357,7 +357,7 @@ No dataset reads the network and misfire switches; [game-ships](../datasets/game
 
 ### Thrusters
 
-Thrusters differ from components on every step. They draw no Power; their state consumes Fuel and Coolant, both dynamic. Inference: the fuel amount comes from `SCItemThrusterParams.fuelBurnRatePer10KNewtonRN` and thrust. Heat generation is tied to Fuel with `baselineTemperatureChange` 1.0 on all 1,486, so heat follows thrust. They use the multiplier form of cooling (base rate unknown), one threshold set (warning 370, overheat 525, recovery 350, min cooling 300), and `enableOverheat` true. `fireHazard.enable` is false on all 1,486, so a thruster cannot ignite. They have no `EntityComponentMisfireParams`, no `SDistortionParams`, and (bar 11 Aurora retro thrusters) no wear component, so overheat is the only failure the records give a thruster. Temperature IR is off (`signatureParams.enable` false); their IR comes from elsewhere. PTU sets `useParentRoomOccupant` true on the thruster records (1,486) and changes nothing else on them.
+Thrusters differ from components on every step. They draw no Power; their state consumes Fuel and Coolant, both dynamic. Inference: the [fuel amount](quantum-flight.md#thrusters) comes from `SCItemThrusterParams.fuelBurnRatePer10KNewtonRN` and thrust. Heat generation is tied to Fuel with `baselineTemperatureChange` 1.0 on all 1,486, so heat follows thrust. They use the multiplier form of cooling (base rate unknown), one threshold set (warning 370, overheat 525, recovery 350, min cooling 300), and `enableOverheat` true. `fireHazard.enable` is false on all 1,486, so [a thruster cannot ignite](fire.md#the-fire-flag-entityfirehazard). They have no `EntityComponentMisfireParams`, no `SDistortionParams`, and (bar 11 Aurora retro thrusters) no wear component, so overheat is the only failure the records give a thruster. Temperature IR is off (`signatureParams.enable` false); their IR comes from elsewhere. PTU sets `useParentRoomOccupant` true on the thruster records (1,486) and changes nothing else on them.
 
 ## LIVE vs PTU
 
@@ -400,3 +400,16 @@ Thrusters differ from components on every step. They draw no Power; their state 
 - What `powerRanges.modifier` multiplies, and how segments are divided when supply is short (`defaultPriority` direction, pool rules).
 - Whether power plants are meant to have overheat off, and whether `QuantumDriveHeatParams` still acts.
 - The scale between standard, centi and micro resource units.
+
+## Related
+
+- [fire](fire.md): what a level-3 misfire and the igniter component start
+- [damage-health](damage-health.md): health pools, the distortion pool and death explosions the misfire chain ends in
+- [rooms-atmosphere](rooms-atmosphere.md): the `LifeSupport` resource as rooms and generators use it
+- [quantum-flight](quantum-flight.md): quantum and thruster fuel drawn through the network
+- [game-fire](../datasets/game-fire.md): `network`, `misfireParams`, `heatGenByState`, `cooling` and `thrusterDefaults`
+- [game-ship-components](../datasets/game-ship-components.md): `states[]`, `powerBands`, `powerPriority` and `durability.wear`
+- [game-ships](../datasets/game-ships.md): `rules.gameModes` and per-state power and coolant totals
+- [D5](../plans/specs/cross-dataset-derivations.md#d5-per-ship-totals-from-loadout--components): per-ship power, coolant and signature sums by state
+- [backlog](../plans/next/backlog.md): coolant balance and time to overheat, still waiting on a formula
+- [changelog 2026-11-27](../changelog.md#2026-11-27): misfire chain, heat by state and network constants published

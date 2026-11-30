@@ -60,7 +60,7 @@ Optional fields are left out when unset. Ranges are LIVE values.
 | `range` | number | Ammo `speed × lifetime`, or else the beam's `zeroDamageRange` | ship 15..12003 | derived |
 | `speed` | number | Ammo `speed` | per second. Length unit not stated in code | ammo |
 | `spread` | number | Headline mode's `spreadParams.min`, or else `.max` | Unit not stated in code. ship 0..4, fps 0..20 | `launchParams.spreadParams` |
-| `penetration` | number | Ammo `basePenetrationDistance` | ship 0..66.69 | ammo |
+| `penetration` | number | [Ammo](../datacore/damage-health.md#ammo-penetration-and-falloff) `basePenetrationDistance` | ship 0..66.69 | ammo |
 | `power` | number | Consumption of resource `Power` in the Online state | `standardResourceUnits` per second. ship 0.1..5.6 | `ItemResourceComponentParams` |
 | `em`, `ir` | number | Online state `EMSignature` / `IRSignature.nominalSignature` | em 0..3020. ir is 0 everywhere | `ItemResourceComponentParams` |
 | `ammoCapacity` | number | Magazine or container `maxAmmoCount` when above 0, or else the capacitor `maxAmmoLoad` | | derived |
@@ -114,7 +114,7 @@ LIVE mode kinds. Ship: sequence 148, beam 48, other 24, rapid 21, single 15, cha
 | `damage` | object | Non-zero `explosionParams.damage` types | | `SCItemMissileParams` |
 | `damageTotal` | number | Sum of `damage`, to 2 decimals | 300..1230000 | derived |
 | `damageType` | string | Largest type | | derived |
-| `trackingSignal` | string | `targetingParams.trackingSignalType` | Infrared 25, CrossSection 24, Electromagnetic 18 | targeting |
+| `trackingSignal` | string | `targetingParams.trackingSignalType` | Infrared 25, CrossSection 24, Electromagnetic 18 | [targeting](../datacore/ordnance-sensors.md#seeker-and-lock-stargetingparams-field-targetingparams) |
 | `lockTime`, `lockRangeMin`, `lockRangeMax`, `lockingAngle` | number | `targetingParams` | lockTime 0..10, lockRangeMin −1..3500, lockRangeMax −1..40000, lockingAngle 12..60. Both lock ranges are `-1` on 3 rows: the Venom rocket, `MISL_S10_Template` and `MISL_S12_Template` (meaning not established) | targeting |
 | `speed`, `boostDuration` | number | `GCSParams.linearSpeed`, `boostPhaseDuration` | 230..1500. 0.5..2 s | GCS |
 | `maxLifetime` | number | `maxLifetime` | 10..165 | missile params |
@@ -143,7 +143,7 @@ LIVE mode kinds. Ship: sequence 148, beam 48, other 24, rapid 21, single 15, cha
 There is no `Estimate` suffix and no `_assumptions` block. The numbers below are computed by this crate, not read from the records:
 
 - **Headline mode:** the mode with the highest `dps`, or the first mode when none has a DPS (`weapons.rs:646-654`). The row-level `dps`, `alpha`, `fireRate`, `spread` and `heatPerShot` all come from that one mode.
-- **`alpha` and `dps`:** these assume every pellet hits and that no falloff applies.
+- **`alpha` and `dps`:** these assume every pellet hits and that [no falloff applies](../datacore/damage-health.md#ammo-penetration-and-falloff).
 - **`range`:** `speed × lifetime`. This ignores the `falloff` that the ammo row carries.
 - **`sustain()`** (`weapons.rs:283`) chooses the limit in this order:
   - A capacitor with `shots` set gives `burst = shots / rate`, and `sustainedDps = pool × alpha / (burst + regenCooldown + pool / regenPerSecond)`.
@@ -156,7 +156,7 @@ There is no `Estimate` suffix and no `_assumptions` block. The numbers below are
 
 ## Redaction
 
-Nothing. `game-weapons.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src/localization.rs:445`). The published file has no `_redacted` key, and records carry only `nameKey` and `descriptionKey`.
+[Nothing](README.md#redaction). `game-weapons.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src/localization.rs:445`). The published file has no `_redacted` key, and records carry only `nameKey` and `descriptionKey`.
 
 ## Consumers
 
@@ -173,7 +173,7 @@ Nothing. `game-weapons.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src/l
 - **Contracts** from [consumer-datasets](../plans/specs/consumer-datasets.md):
   - `_build` equals the tag (sc-telemetry checks every dataset).
   - The `_schema` stem must be `game-weapons`.
-  - [game-fire](game-fire.md) `hitExplosion` totals are checked to equal `missiles[].damageTotal` for all 67 missiles. Keep the explosion damage semantics in step.
+  - [game-fire](game-fire.md) `hitExplosion` totals are checked to equal `missiles[].damageTotal` for all 67 missiles. Keep the [explosion damage semantics](../plans/specs/consumer-datasets.md#2-game-fire-hit-detonation-for-explosives-mcsim) in step.
   - The top-level keys starorg `needs` must stay.
 
 ## Derivable data
@@ -182,13 +182,13 @@ These come from records the game already ships. Nothing here adds to CIG's data.
 
 **Fields the source records carry but the dataset does not read**
 
-- **Bombs:**
+- **[Bombs](../datacore/ordnance-sensors.md#bombs-and-mines):**
   - `entities/scitem/ships/weapons/missiles/bomb_*.json` carry `SCItemBombParams`, not `SCItemMissileParams`, so `parse_missile` returns `None`. They are also not ship weapons, so all 3 bombs (`bomb_s03_fski_thunderball`, `bomb_s05_fski`, `bomb_s10_fski_colossus`) are dropped.
   - They carry `armTime`, `igniteTime`, `maxLifetime`, `explosionSafetyDistance`, and `explosionParams.{minRadius, maxRadius, damage}`. For example, `bomb_s05_fski` has `minRadius` 100, `maxRadius` 100 and `DamagePhysical` 22346 + `DamageEnergy` 24356.
   - The two `mine_test*` records are also skipped.
   - [game-ordnance](game-ordnance.md) now publishes all three as `bombs[]` and the two mines as `mines[]`, with these fuse and explosion fields ([consumer-datasets](../plans/specs/consumer-datasets.md) section 3).
-- **EMP devices:** `entities/scitem/ships/weapons/emp/*.json` (7 records) carry `SCItemEMPParams`. For example, `aegs_emp_device_s4` has `chargeTime` 20, `distortionDamage` 2750, `empRadius` 750, `minEmpRadius` 250, `unleashTime` 1.5 and `cooldownTime` 22. None of the three domain branches here reads them; [game-ship-components](game-ship-components.md) `emp[]` publishes these numbers.
-- **More missile fields:** `SCItemMissileParams` has more than this dataset reads.
+- **[EMP devices](../datacore/quantum-flight.md#emp-generators):** `entities/scitem/ships/weapons/emp/*.json` (7 records) carry `SCItemEMPParams`. For example, `aegs_emp_device_s4` has `chargeTime` 20, `distortionDamage` 2750, `empRadius` 750, `minEmpRadius` 250, `unleashTime` 1.5 and `cooldownTime` 22. None of the three domain branches here reads them; [game-ship-components](game-ship-components.md) `emp[]` publishes these numbers.
+- **[More missile fields](../datacore/ordnance-sensors.md#missile-scitemmissileparams):** `SCItemMissileParams` has more than this dataset reads.
   - `targetingParams`: `trackingSignalMin`, `lockSignalAmplifier`, `minRatioForLock`, `lockIncreaseRate`, `lockResolutionRadius`, `signalResilienceMin/Max` and `maxTimesCanMiss`. `misl_s05_ir_taln_valkyrie` has 22, 2.5, 1, 0.6, 700, 1/1.7 and −1.
   - Root: `armTime`, `igniteTime` and `explosionSafetyDistance`.
   - `GCSParams`: `terminalPhaseEngagementTime`, `terminalPhaseEngagementAngle`, and the `boostPhase`, `interceptPhase` and `terminalPhase` blocks (`angularSpeed` 75/150/175).
@@ -207,17 +207,17 @@ These come from records the game already ships. Nothing here adds to CIG's data.
 
 **Values computable by joining with other datasets**
 
-- **Reverse links:**
+- **[Reverse links](../plans/specs/cross-dataset-derivations.md#d1-reverse-links-where-it-is-used--where-it-comes-from):**
   - Which ships mount each weapon, from [game-ships](game-ships.md) loadouts by `recordName`.
   - Which weapons fire each ammo: 226 of the 249 ammo records are used by some weapon, so 23 are not.
   - Consumers: starorg item detail, MCsim.
 - **Charged-mode alpha:** `alpha × chargedDamageMultiplier` is not computed today, although both inputs are on the mode. It is an estimate, because the records do not state that the multiplier is applied to the whole shot.
 - **Falloff-adjusted DPS at distance:** `ammo.falloff` (`minDistance`, `perMeter`, `floor`) combined with `dps`. This is an estimate, because the falloff formula is inferred from the field names.
-- **Time to kill** against [game-ship-components](game-ship-components.md) shields, armor and hull. This is an estimate.
+- **[Time to kill](../datacore/damage-health.md#how-the-pieces-chain)** against [game-ship-components](game-ship-components.md) shields, armor and hull. This is an estimate.
 
 **Parse gaps (with evidence)**
 
-- **Impact damage replaced by explosion damage:**
+- **Impact damage replaced by [explosion damage](../datacore/damage-health.md#explosions-explosionparams):**
   - The ammo damage comes from the first non-zero `DamageInfo` found under `projectileParams` (`find_damage`, `ammo.rs:251`). In DataCore key order, `detonationParams` comes before `damage`, so for the 26 ammo records with a non-zero explosion the explosion damage is reported. On 25 of them a non-zero impact damage is dropped (0.0001 or less on 11 of those); the 26th has no impact damage. This feeds `alpha`, `dps` and `damageType` here.
   - For example, `ksar_pistol_energy_01_ammo_plasma` has impact 41 but `damageTotal` 1, and `HRST_Nova_BallisticCannon_S5_AMMO` has impact 18500 but `damageTotal` 13500.
   - The full list is in [game-ammo](game-ammo.md).
@@ -225,3 +225,16 @@ These come from records the game already ships. Nothing here adds to CIG's data.
 - **Missile descriptionKey with a `,P` suffix:** 1 missile (`NOVP_Rocket_Venom_S1_Strike_TL_IR`) has `descriptionKey` `item_DescNOVP_Rocket_Venom_S1_Strike_TL_IR,P` and `size` 0. Across `shipWeapons` and `fpsWeapons`, 15 rows carry a `,P` description key. What the suffix means is not established. The string table resolves such keys (see [dump-reuse](../plans/specs/dump-reuse.md)).
 - **Mining laser figures:** `dps` is the beam's `damagePerSecond`, which is energy 0.8 on S0 lasers. The gathering beam is mode kind `other`, with no figures.
 - **Weapon `health`:** absent on every FPS row, although `durability` exists on 428 of them.
+
+## Related
+
+- [game-ammo](game-ammo.md): the ammo records every damage figure here comes from
+- [damage-health](../datacore/damage-health.md): damage types, penetration, falloff and explosions
+- [ordnance-sensors](../datacore/ordnance-sensors.md): missile guidance, seeker and lock fields
+- [game-ordnance](game-ordnance.md): bombs, mines and the missile fields this file does not read
+- [game-ships](game-ships.md): loadout gun DPS and missile damage through the same helpers
+- [game-ship-components](game-ship-components.md): ship guns, EMPs and the shields and armour a gun hits
+- [game-fps-weapons](game-fps-weapons.md): the same FPS records, read for personal kit
+- [game-fire](game-fire.md): `hitExplosion` totals checked against `missiles[].damageTotal`
+- [consumer-datasets](../plans/specs/consumer-datasets.md): MCsim contracts on missile explosion damage
+- [cross-dataset-derivations](../plans/specs/cross-dataset-derivations.md): D1 reverse links for guns, missiles and ammo

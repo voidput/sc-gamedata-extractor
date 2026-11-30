@@ -110,3 +110,12 @@ Nothing. `game-mining.json` is not in `PROSE_FIELDS`.
   - `mineableElements` → [game-commodities](game-commodities.md) `resources[]` by `name` (the resource) gives the quality tier per element.
 
 Related: [dump-enhancements](../plans/specs/dump-enhancements.md) item 5 (one ore key), [game-mining-spawns](game-mining-spawns.md) and [game-commodities](game-commodities.md).
+
+## Related
+
+- [game-mining-spawns](game-mining-spawns.md): rock compositions that name these elements
+- [game-commodities](game-commodities.md): resource and quality curve per element
+- [game-item-tags](game-item-tags.md): display names for the mining modules
+- [dump-enhancements item 5](../plans/specs/dump-enhancements.md#5-mining-one-ore-key-totals-per-belt-hand-spots): one ore key across mining datasets
+- [live-vs-ptu](../datacore/live-vs-ptu.md): PTU `MiningGlobalParams` changes
+- [datacore README](../datacore/README.md#folders-a-dataset-reads): the `mining` record folder

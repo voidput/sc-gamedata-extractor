@@ -6,9 +6,9 @@ updated: 2026-11-30
 
 # game-bodies (game-bodies.json)
 
-Planets and moons as physical bodies: radius, gravity, rotating-zone radius, atmosphere height, atmosphere state (pressure, temperature, humidity), gas mix and wind. It also carries a **derived** pressure and density curve per body (`atmosphere.model`), which is an estimate: see [Derived, estimated and curated values](#derived-estimated-and-curated-values). On LIVE 4.10.201.48085 it holds 32 bodies (Stanton 16, Pyro 12, Nyx 3, and `ellis3`), all named by the star map, 28 with their state from a DataCore template; the published file is 43,714 bytes (`build.json` LIVE r8).
+Planets and moons as physical bodies: radius, gravity, rotating-zone radius, atmosphere height, [atmosphere state](../datacore/rooms-atmosphere.md#atmosphere-state) (pressure, temperature, humidity), gas mix and wind. It also carries a **derived** pressure and density curve per body (`atmosphere.model`), which is an estimate: see [Derived, estimated and curated values](#derived-estimated-and-curated-values). On LIVE 4.10.201.48085 it holds 32 bodies (Stanton 16, Pyro 12, Nyx 3, and `ellis3`), all named by the star map, 28 with their state from a DataCore template; the published file is 43,714 bytes (`build.json` LIVE r8).
 
-It answers "how big is this body", "how thick is its air", and "how high before a quantum drive may engage". It does **not** give a ship's top speed in atmosphere: the drag law is in the executable and has not been read ([Open questions](#open-questions)).
+It answers "how big is this body", "how thick is its air", and "how high before [a quantum drive may engage](../datacore/quantum-flight.md#global-quantum-rules)". It does **not** give a ship's top speed in atmosphere: the drag law is in the executable and has not been read ([Open questions](#open-questions)).
 
 ## Source
 
@@ -139,7 +139,7 @@ Nothing. No prose fields.
 
 ## Open questions
 
-- **Top speed in atmosphere is not derivable.** The executable's drag and lift law, how `aeroSurfaces`, `flatPlateMultiplier` and `dragMultiplier` combine, and the x-axis of `atmosphericEfficiencyCurve` are unread. The ship-side constants are the same on all 277 flight controllers (`liftMultiplier` 7, `dragMultiplier` 5, `scmMaxDragMultiplier` 4, `baseDragCoefficient` 1.2).
+- **Top speed in atmosphere is not derivable.** The executable's drag and lift law, how `aeroSurfaces`, `flatPlateMultiplier` and `dragMultiplier` combine, and the x-axis of `atmosphericEfficiencyCurve` are unread. The ship-side constants are the same on all [277 flight controllers](../datacore/quantum-flight.md#flight-controller-ifcsparams) (`liftMultiplier` 7, `dragMultiplier` 5, `scmMaxDragMultiplier` 4, `baseDragCoefficient` 1.2).
 - **No per-area speed limit** exists in the DataCore or in the Lorville, Area18 and New Babbage containers (swept 2026-11-29).
 - **Hand mineables on Nyx I are not placed by any file read.** The PTU 5.0.202.46035 star map text for Nyx I lists Aphorite, Dolivine and Sadaryx as hand mineables and Beryl as a ship mineable. New rock records `MineableRock_FPS_Sadaryx_v5` and `MineableRock_FPS_Aphorite_v5` exist and nothing references them (no DataCore record, no planet file); `sadaryx`, `aphorite` and `beryl` are in the resource library and on no body; Dolivine has neither a `_v5` rock nor a library file. Either this build does not place them or they are placed by something not read (checked 2026-11-30: the DataCore, the `nyx1` planet file, `Data/Libs/Planets`).
 - Which ground an ore favours is not a field. A reader can take the row with the highest `density` per rock; whether `portion` or `biomeMask` should weigh in is not known.
@@ -147,3 +147,15 @@ Nothing. No prose fields.
 - `ellis3` ("Green") is a microTech-derived body with the star map system `Stanton`; whether it is reachable in game is not established.
 - `Weather.airDensity` (1.0 everywhere) is a wind-area parameter, not the flight air density, and is not published. `terrainHeightMapParams.MaxTerrainHeight` is 4.0 on all 32 bodies including gas giants (an untouched default) and is not published.
 - Gravity falloff: the executable sets the gravity area's outer radius to `radius + atmosphere.height` and an inner ratio of `(gravityDecayAltitude + radius) / (radius + height)`; the shape of the decay between them is unread.
+
+## Related
+
+- [game-starmap](game-starmap.md): shared `build_locations`, star map `size` vs `radius`
+- [game-mining-spawns](game-mining-spawns.md): turns planet-file resource rows into locations
+- [game-quantum](game-quantum.md): the quantum pressure ceiling and minimum altitude
+- [game-atmosphere](game-atmosphere.md): gas records the composition names
+- [game-ships](game-ships.md): raw atmospheric flight values that use air density
+- [rooms-atmosphere](../datacore/rooms-atmosphere.md#gases-and-compositions): state and gas-mix templates
+- [quantum-flight](../datacore/quantum-flight.md#global-quantum-rules): quantum gate constants
+- [live-vs-ptu](../datacore/live-vs-ptu.md): PTU widens the atmosphere-state pressure range
+- [changelog 2026-11-29](../changelog.md#2026-11-29): added as a new dataset

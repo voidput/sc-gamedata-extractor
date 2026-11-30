@@ -6,17 +6,17 @@ updated: 2026-11-30
 
 # game-strings-english (game-strings-english.json)
 
-The English string table (`global.ini`) as a dataset: `key → text` for every entry, the table the other domains resolve `@key` references against. On LIVE 4.10.201.48085 the extract holds 91,358 strings and is 11,024,280 bytes minified. Publishing cuts it to name-shaped keys only: the published LIVE file (revision 8) keeps 15,227 strings in 851,569 bytes. PTU 5.0.202.46035 (revision 4): 94,731 strings, 15,876 published, 898,803 bytes.
+The English string table (`global.ini`) as a dataset: `key → text` for every entry, the table the other domains resolve `@key` references against. On LIVE 4.10.201.48085 the extract holds 91,358 strings and is 11,024,280 bytes minified. Publishing cuts it to name-shaped keys only: the published LIVE file ([revision 8](../plans/specs/dump-reuse.md#f-revisions-instead-of-silent-tag-moves-2026-11-25)) keeps 15,227 strings in 851,569 bytes. PTU 5.0.202.46035 (revision 4): 94,731 strings, 15,876 published, 898,803 bytes.
 
 ## Source
 
 - Archive file `Data/Localization/english/global.ini` (`key=value` lines; `;`, `#` and `[` lines skipped, BOM stripped), parsed by `parse_global_ini` (`crates/sc-gamedata/src/localization.rs:88`).
 - Not a record domain: `crates/sc-gamedata/src/strings.rs` (`dataset`, strings.rs:16) builds it, and the harness writes it by name (`write_strings`, `crates/sc-gamedata/src/bin/sc-gamedata.rs:1670`).
-- Derives from no other dataset; every localised domain reads the same table.
+- Derives from no other dataset; [every localised domain reads the same table](README.md#how-the-datasets-relate).
 
 ## Shape
 
-Top-level keys, in order: `_source` (`"Star Citizen game files via StarBreaker (Data/Localization/english/global.ini)"`), `_extracted`, `_build`, `language` (`"english"`), `strings{}`, `summary{}`. Published files add `_redacted` (last) and `summary.published`. `_schema: "game-strings-english@1"` follows `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys, in order: `_source` (`"Star Citizen game files via StarBreaker (Data/Localization/english/global.ini)"`), `_extracted`, `_build`, `language` (`"english"`), `strings{}`, `summary{}`. Published files add `_redacted` (last) and `summary.published`. `_schema: "game-strings-english@1"` follows `_build` ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset)).
 
 | Field | Type | Meaning | Count/range | Source |
 |---|---|---|---|---|
@@ -49,12 +49,12 @@ None: the values are the file's text. The published key set is a rule (below), n
 - the key does not contain `desc`, `tooltip`, `hint` or `subtitle` (any case) and does not start with `Dlg_`, `PU_`, `DXS` or `DXM` (any case);
 - the key has `Name`, `Names`, `Title`, `Titles`, `DisplayName`, `ShortName` or `Nickname` at the start or after `_`, followed by an upper-case letter, digit, `_` or the end (case-sensitive).
 
-Effect on other datasets' keys (LIVE): manufacturers keep 128 of 131 `nameKey`s; starmap 374 of 2072 `nameKey`s; missions 190 of 2502 `titleKey`s and 97 of 2446 `giverKey`s; keybinds 0 of 754 `labelKey`s; attributes 0 of 78 `labelKey`s. Those datasets therefore carry their resolved names themselves.
+Effect on other datasets' keys (LIVE): [manufacturers](game-manufacturers.md) keep 128 of 131 `nameKey`s; [starmap](game-starmap.md) 374 of 2072 `nameKey`s; [missions](game-missions.md) 190 of 2502 `titleKey`s and 97 of 2446 `giverKey`s; [keybinds](game-keybinds.md) 0 of 754 `labelKey`s; [attributes](game-attributes.md) 0 of 78 `labelKey`s. Those datasets therefore carry their resolved names themselves.
 
 ## Consumers
 
 - **SCMCP** `src/versions.ts:45`: diffs `strings` between builds.
-- **starorg-codex** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:200`: never takes it from a dump ("published with name keys only"); the app reads the player's own `global.ini` instead ([dump-reuse](../plans/specs/dump-reuse.md) decision 2, option b).
+- **starorg-codex** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:200`: never takes it from a dump ("published with name keys only"); the app reads the player's own `global.ini` instead ([dump-reuse](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25) decision 2, option b).
 - **sc-gamedata** itself reads the table from the archive, not from this file; `diff.rs` loads snapshots of it to diff strings between builds.
 - Contracts: `_build` equals the tag; `_schema` stem `game-strings-english` ([consumer-datasets](../plans/specs/consumer-datasets.md)).
 
@@ -72,3 +72,16 @@ Parse gaps:
 - `summary` in the extract has only `strings`; `published` appears only in published files.
 
 Related specs: [dump-enhancements](../plans/specs/dump-enhancements.md) (items 1, 2), [dump-reuse](../plans/specs/dump-reuse.md).
+
+## Related
+
+- [data pack redaction](README.md#redaction): the name-key rule for this file beside the prose rule for the others
+- [data pack conventions](README.md#conventions): `nameKey`, `descriptionKey` and `nameStatus` in the other datasets
+- [game-manufacturers](game-manufacturers.md): name keys that survive publish
+- [game-missions](game-missions.md): title and giver keys, mostly dropped, so it carries its own text
+- [game-keybinds](game-keybinds.md): label keys, all dropped, so it carries its own labels
+- [game-attributes](game-attributes.md): `pause_` label keys, all dropped
+- [game-starmap](game-starmap.md): name keys, partly kept
+- [datacore README](../datacore/README.md#what-the-datacore-does-not-hold): text lives in `global.ini`, outside the DataCore
+- [dump-enhancements item 1](../plans/specs/dump-enhancements.md#1-localisation-key-refs-on-every-named-record): the key refs every dataset carries into this table
+- [dump-reuse E](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25): readers fill prose from their own `global.ini` (decision 2, option b)

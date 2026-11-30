@@ -20,9 +20,9 @@ Wikelo Emporium barter trades. Internally Wikelo is "TheCollector": a trade is a
 
 Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `_assumptions[2]`, `trades[]`, `totalDemand{}`, `totalResourceDemand{}`, `summary{}`.
 
-**Two kinds of trade** (since 2026-11-30). A *template trade* is a `ContractTemplate` with its own hauling orders (53 on both channels). A *contract trade* (`source: "contract"`) is a generator `Contract` that runs the shared template `itemresourcegathering_thecollector` (or one of the three `thecollector_forfavours_*` templates) and sets its own hand-ins in `paramOverrides.propertyOverrides[]` (`missionVariableName: "HaulingOverride"`, `MissionPropertyValue_HaulingOrders`): 37 on LIVE 4.10.201.48085, 42 on PTU 5.0.202.46035 (adds Ironclad Assault and Base, Pitbull, Starlite, Tiburon). Most vehicle trades are contract trades. Before this they were missing and listed only in `summary.contractsWithoutTemplateTrade`.
+**Two kinds of trade** ([since 2026-11-30](../plans/specs/dump-enhancements.md#progress-2026-11-30-10-and-5-extended-f453fcefc-published-live-r8-ptu-r4)). A *template trade* is a `ContractTemplate` with its own hauling orders (53 on both channels). A *contract trade* (`source: "contract"`) is a generator `Contract` that runs the shared template `itemresourcegathering_thecollector` (or one of the three `thecollector_forfavours_*` templates) and sets its own hand-ins in `paramOverrides.propertyOverrides[]` (`missionVariableName: "HaulingOverride"`, `MissionPropertyValue_HaulingOrders`): 37 on LIVE 4.10.201.48085, 42 on PTU 5.0.202.46035 (adds Ironclad Assault and Base, Pitbull, Starlite, Tiburon). Most vehicle trades are contract trades. Before this they were missing and listed only in `summary.contractsWithoutTemplateTrade`.
 
-`name` is not unique: `TheCollector_FoodOrder` is both a template trade and a contract trade, with different hand-ins. **Key rows by `id`** (template record GUID or contract `id`), which is unique. `_schema: "game-wikelo-trades@1"` follows `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
+`name` is not unique: `TheCollector_FoodOrder` is both a template trade and a contract trade, with different hand-ins. **Key rows by `id`** (template record GUID or contract `id`), which is unique. `_schema: "game-wikelo-trades@1"` follows `_build` ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset)).
 
 `totalDemand`: `{ <item entity class>: sum of hand-in amount over all trades }`, largest first. 120 keys on LIVE, 122 on PTU (`carryable_1h_cy_banu_favour_wikelo` 738, `carryable_1h_cy_physical_currency_scrip_merc_1` 310, `harvestable_mineral_1h_carinite` 295 …).
 
@@ -62,7 +62,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `_assumptions[2]`,
 | `rewards[].amount` | number? | `amount` / `amountToAward` | count; on 164 of 167 rows | `ContractResult_Item` / `ItemAwardEntityClass` |
 | `rewards[].weighting` | number? | Weight of an `ItemAwardWeightings` choice | on 113 of 167 rows | `weighting` |
 | `rewards[].source` | string | `award` from the contract, `inferred` from the record name | | domain |
-| `repRewards[]` | object[]? | Reputation results of the contracts (see `_assumptions[0]`) | on 61 | `ContractResult_LegacyReputation` |
+| `repRewards[]` | object[]? | [Reputation results of the contracts](../plans/specs/cross-dataset-derivations.md#d2-missions-joined-to-reputation-starmap-and-law) (see `_assumptions[0]`) | on 61 | `ContractResult_LegacyReputation` |
 | `source` | string? | `"contract"` on contract trades; absent on template trades | | domain |
 | `template` | string? | Contract trades: the template file the contract runs (`itemresourcegathering_thecollector`) | | `Contract.template` |
 | `titleKey`, `title` | string? | The contract's `Title` override and its English text ("Tiburon? You want?"). Template trades take it from the first contract that runs them | on 89 (94) | `stringParamOverrides` |
@@ -145,3 +145,16 @@ Parse gaps:
 - `category` mixes spellings and codenames (`Vehicles`/`Vehicle`, `Recipie`, `AD`/`AD2`), since it is taken from record names.
 
 Related specs: [dump-enhancements](../plans/specs/dump-enhancements.md) (item 10, built), [dump-reuse](../plans/specs/dump-reuse.md).
+
+## Related
+
+- [game-item-obtain](game-item-obtain.md): reads `trades[].rewards[]` for its `wikelo[]` rows
+- [game-blueprints](game-blueprints.md): expands `blueprintRewards[].pool` and crafts the collector-material hand-ins
+- [game-reputation](game-reputation.md): reputation ranks; notes the Wikelo scope ladder and the reward amounts behind `repRewards[]`, which it does not read
+- [game-strings-english](game-strings-english.md): the string table behind `titleKey` and `descriptionKey`
+- [datacore README](../datacore/README.md#folders-a-dataset-reads): the `contracts`, `crafting`, `reputation` and `factions` folders this dataset reads
+- [live-vs-ptu](../datacore/live-vs-ptu.md#headlines): PTU contract changes (scoped contracts, `LocalContractGeneratorParams`)
+- [dump-enhancements item 10](../plans/specs/dump-enhancements.md#10-wikelo-reward-resolved-at-parse-time): rewards resolved at parse time
+- [cross-dataset-derivations D2](../plans/specs/cross-dataset-derivations.md#d2-missions-joined-to-reputation-starmap-and-law): built `repRewards[]`
+- [backlog](../plans/next/backlog.md): Wikelo leftovers (prerequisites, blueprint grant timing, cost-to-complete)
+- [changelog](../changelog.md#2026-11-30): contract trades added

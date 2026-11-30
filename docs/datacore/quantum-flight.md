@@ -60,7 +60,7 @@ Each drive carries two copies of one struct, `SQuantumDriveParams`: `params` and
 | `heatParams.*ThermalEnergyDraw` (5 fields) | float | 101 – 9,500,000 | All five fields hold the same value on every drive | `inFlightThermalEnergyDraw` only |
 | `params.VFX*`, `ShaderNode*`, `effectTags` | | | Presentation only | No |
 
-Fuel is drawn through the resource network, not through this struct. Every drive's `ItemResourceComponentParams` has two states, `Online` and `Travelling`. `Travelling` adds a `QuantumFuel` consumption of 4 to 56 `microResourceUnits` per second with `dynamicAmountOverride: ItemResourceDynamicAmountQuantumTravelFuel`, a marker struct with no fields. Inference: the engine replaces the listed amount at run time, using `quantumFuelRequirement` and the distance. Power draw is the same in both states (0 to 6 units).
+Fuel is drawn through the [resource network](item-resource-network.md), not through this struct. Every drive's `ItemResourceComponentParams` has two states, `Online` and `Travelling`. `Travelling` adds a `QuantumFuel` consumption of 4 to 56 `microResourceUnits` per second with `dynamicAmountOverride: ItemResourceDynamicAmountQuantumTravelFuel`, a marker struct with no fields. Inference: the engine replaces the listed amount at run time, using `quantumFuelRequirement` and the distance. Power draw is the same in both states (0 to 6 units).
 
 Relationships: a ship's stock drive is the `hardpoint_quantum_drive` entry of its `SEntityComponentDefaultLoadoutParams`; the tank is a `QuantumFuelTank` item whose `ResourceContainer.capacity.standardCargoUnits` (0.6 – 65) is the fuel store.
 
@@ -279,7 +279,7 @@ One per ship variant, in `entities/scitem/ships/controller/controller_flight_*.j
 | `liftMultiplier`, `dragMultiplier`, `scmMaxDragMultiplier` | float | 7, 5, 4 on all 277 | Constant | **Built**: game-ships `rules.atmosphericFlight` |
 | `precisionMinDistance` / `precisionMaxDistance`, `precisionLandingMultiplier` | float | 5 – 15 / 40 – 150, 0.65 – 1.0 | Precision (landing) mode | **No** |
 
-The records carry no absolute acceleration. Acceleration per axis has to come from thruster `thrustCapacity` summed per direction, scaled by the IFCS scales, divided by ship mass (inference). Ship mass is not in the DataCore: the vehicle entity holds `VehicleComponentParams.vehicleDefinition`, a path to the vehicle XML where mass and port geometry live.
+The records carry no absolute acceleration. Acceleration per axis has to come from thruster `thrustCapacity` summed per direction, scaled by the IFCS scales, divided by ship mass (inference). Ship mass is [not in the DataCore](README.md#what-the-datacore-does-not-hold): the vehicle entity holds `VehicleComponentParams.vehicleDefinition`, a path to the vehicle XML where mass and port geometry live.
 
 `SCItemFlightControllerParams` beside it holds interaction pointers and constants (`fuelWarningDisplayTime` 8, `passiveRefuelWarningThresholdPercentage` 80). `ifcs/ifcsgamemodeparams_default.json`: `enableNewModel` false, `allowDisablingIFCSCore` true, `cruiseModeOnByDefault` false, four `physicsDamping` entries (0.154321, 0, 0, 0.154321; `transitionTime` 4).
 
@@ -308,7 +308,7 @@ Example, trimmed from `entities/scitem/ships/controller/controller_flight_aegs_g
 | `minHealthThrustMultiplier` | float | 0.25 on all 1485 | Thrust floor when damaged | Read |
 | `noFuelThresholdRatio` | float | 0.1 on all | | No |
 
-Each thruster's resource state `Online` consumes `Fuel` with `dynamicAmountOverride: ItemResourceDynamicAmountThrusterFuel` (listed amount 1 centi-unit). Inference: actual burn is computed from thrust output and one of the two burn-rate fields. Because `IFCSParams.enableNewModel` is false in the game-mode record while `thrustCapacityNew` and the `RN` field exist, which pair is live is an open question.
+Each thruster's [resource state](item-resource-network.md#thrusters) `Online` consumes `Fuel` with `dynamicAmountOverride: ItemResourceDynamicAmountThrusterFuel` (listed amount 1 centi-unit). Inference: actual burn is computed from thrust output and one of the two burn-rate fields. Because `IFCSParams.enableNewModel` is false in the game-mode record while `thrustCapacityNew` and the `RN` field exist, which pair is live is an open question.
 
 ### Fuel tanks and intakes
 
@@ -329,7 +329,7 @@ Quantum jump:
 7. Cooldown. `params.cooldownTime` (7.4 – 35.2 s). Stated.
 8. Fuel. `quantumFuelRequirement` × distance in an unstated unit, drawn from the quantum tank during the `Travelling` state. Inference.
 
-No published dataset computes a trip time. [game-ship-components](../datasets/game-ship-components.md) copies the drive inputs; [game-starmap](../datasets/game-starmap.md) adds `minimumQuantumStartEstimate` (`size` + 2000). The inputs it copies are the right ones for the estimate above, now including `params.interdictionEffectTime` and the calibration angle fields.
+[No published dataset computes a trip time](../plans/specs/cross-dataset-derivations.md#d6-trip-quantum-and-fit-estimates-all-estimate). [game-ship-components](../datasets/game-ship-components.md) copies the drive inputs; [game-starmap](../datasets/game-starmap.md) adds `minimumQuantumStartEstimate` (`size` + 2000). The inputs it copies are the right ones for the estimate above, now including `params.interdictionEffectTime` and the calibration angle fields.
 
 Interdiction:
 
@@ -360,7 +360,7 @@ Jump: align within `alignmentAngle` 22.5° ± 10° inside `alignmentRange` 15,00
 
 ## Dataset gaps
 
-1. `SCItemQuantumInterdictionGeneratorParams.quantumInterdictionPulseSettings.{activationPhaseDuration_seconds, disperseChargeTimeSeconds, increaseChargeRateTimeSeconds, decreaseChargeRateTimeSeconds, greenZoneCheckRange, stopChargingPowerDrawFraction, maxChargeRatePowerDrawFraction, activePowerDrawFraction, tetheringPowerDrawFraction}` → [game-ship-components](../datasets/game-ship-components.md) `quantumEnforcement[].stats`, same names with `greenZoneCheckRange` as `pulseGreenZoneCheckRange`. Serves snares: the full charge-to-fire timeline and the keep-out distance from armistice zones. Copy. **Built**: game-ship-components `quantumEnforcement[].stats.activationPhaseDuration_seconds`, `disperseChargeTimeSeconds`, `increaseChargeRateTimeSeconds`, `decreaseChargeRateTimeSeconds`, `pulseGreenZoneCheckRange`, `stopChargingPowerDrawFraction`, `maxChargeRatePowerDrawFraction`, `activePowerDrawFraction`, `tetheringPowerDrawFraction`.
+1. `SCItemQuantumInterdictionGeneratorParams.quantumInterdictionPulseSettings.{activationPhaseDuration_seconds, disperseChargeTimeSeconds, increaseChargeRateTimeSeconds, decreaseChargeRateTimeSeconds, greenZoneCheckRange, stopChargingPowerDrawFraction, maxChargeRatePowerDrawFraction, activePowerDrawFraction, tetheringPowerDrawFraction}` → [game-ship-components](../datasets/game-ship-components.md) `quantumEnforcement[].stats`, same names with `greenZoneCheckRange` as `pulseGreenZoneCheckRange`. Serves [snares](../datasets/README.md#consumers): the full charge-to-fire timeline and the keep-out distance from armistice zones. Copy. **Built**: game-ship-components `quantumEnforcement[].stats.activationPhaseDuration_seconds`, `disperseChargeTimeSeconds`, `increaseChargeRateTimeSeconds`, `decreaseChargeRateTimeSeconds`, `pulseGreenZoneCheckRange`, `stopChargingPowerDrawFraction`, `maxChargeRatePowerDrawFraction`, `activePowerDrawFraction`, `tetheringPowerDrawFraction`.
 2. `…quantumInterdictionPulseSettings.maxPowerDraw` → `pulseMaxPowerDraw`, and rename the existing value to `jammerMaxPowerDraw` (keep `maxPowerDraw` as an alias). Today the pulse value (1100) is lost to a key collision. Plus `basePowerDrawFraction`, `pulsePowerFraction`, `jammerPowerFraction`, `jammerSettings.greenZoneCheckRange` → `jammerGreenZoneCheckRange`. Serves snares (power budget). Copy. **Built**: `quantumEnforcement[].stats.pulseMaxPowerDraw` (1100), `jammerMaxPowerDraw` (200), `maxPowerDraw` unchanged (the jammer's 200), `basePowerDrawFraction`, `pulsePowerFraction`, `jammerPowerFraction`, `jammerGreenZoneCheckRange`.
 3. `SCItemQuantumDriveParams.params.interdictionEffectTime` → game-ship-components `quantumDrives[].stats.interdictionEffectTime`. Serves snares: how long a caught ship is held by its own drive. Copy. Add `params.calibrationProcessAngleLimit`, `calibrationWarningAngleLimit`, `calibrationDelayInSeconds` in the same change. **Built**: `quantumDrives[].stats.interdictionEffectTime`, `calibrationProcessAngleLimit`, `calibrationWarningAngleLimit`, `calibrationDelayInSeconds`.
 4. Device carriers: vehicle default loadout entry → game-ship-components `quantumEnforcement[].stockOn[]` as `{vehicle, port}`, with `uneditable` from the port where the record has it. [game-ships](../datasets/game-ships.md) already has `loadout.quantumEnforcement[].item`; the port name and the reverse list are missing. Serves snares and sc-telemetry. Join. **Built**: `quantumEnforcement[].stockPorts[]` as `{vehicle, port, uneditable?}`, joined from game-ships `loadout.quantumEnforcement[].ports[]` in the reverse-link pass, with `uneditable` from the port's `flags` (41 entries on LIVE, 40 on PTU). `stockOn[]` keeps its string form.
@@ -389,3 +389,16 @@ Jump: align within `alignmentAngle` 22.5° ± 10° inside `alignmentRange` 15,00
 - Ship mass, and ports for ships whose record has no `SItemPortDef` for the device, are in the vehicle XML, outside the DataCore.
 - Which system a jump point leads to: not in `StarMapObject`, `SJumpPointParams` or `SSolarSystem`.
 - What reads the PTU `starmappreset` records.
+
+## Related
+
+- [game-quantum](../datasets/game-quantum.md): global quantum rules and the `jump{}` block
+- [game-ship-components](../datasets/game-ship-components.md): quantum drives, interdiction devices, jump drives, thrusters, tanks and intakes
+- [game-ships](../datasets/game-ships.md): `flight`, `flight.boost` and `rules.atmosphericFlight`
+- [game-starmap](../datasets/game-starmap.md): `systems[]`, route flags and `minimumQuantumStartEstimate`
+- [game-bodies](../datasets/game-bodies.md): body radius and atmosphere pressure behind the quantum and air-flight limits
+- [item-resource-network](item-resource-network.md): quantum fuel, thruster fuel and heat through the network
+- [ordnance-sensors](ordnance-sensors.md): EMP generators and the radar side of a ship
+- [D6](../plans/specs/cross-dataset-derivations.md#d6-trip-quantum-and-fit-estimates-all-estimate): quantum start estimate and the full `spline*` drive set
+- [backlog](../plans/next/backlog.md): atmospheric flight leftovers; trip time still waits on a formula
+- [changelog 2026-11-27](../changelog.md#2026-11-27): interdiction, quantum drive and jump stats published

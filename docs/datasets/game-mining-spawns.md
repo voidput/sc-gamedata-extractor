@@ -33,7 +33,7 @@ Published size: 1,039,820 bytes minified (`jq -c . | wc -c`, `_schema` included;
   - Loot-area slot presets (through `item_sources::loot_areas`) give the `spots`.
 - Rust: [`crates/sc-gamedata/src/domains/mining_spawns.rs`](../../crates/sc-gamedata/src/domains/mining_spawns.rs).
   - `impl Domain` at line 702, filters at line 714, `parse` at 733.
-  - `describe_provider` at 74, `describe_rock` at 650, `rock_signature` at 643 (slot 4 of the radar `baseSignatureParams.signatures`), `kind_of` at 628, `cluster_of` at 176.
+  - `describe_provider` at 74, `describe_rock` at 650, `rock_signature` at 643 ([slot 4 of the radar](../datacore/ordnance-sensors.md#the-eight-signature-slots) `baseSignatureParams.signatures`), `kind_of` at 628, `cluster_of` at 176.
   - `system_name` at 433, `belt_place` at 466, `ore_belts` at 508, `ore_spots` at 555.
   - `mined_elements` at 423 (also used by [game-commodities](game-commodities.md) `minedAs`).
   - `ore_core` and `area_place` are in `src/query/mined.rs` at 115 and 136.
@@ -157,8 +157,21 @@ Nothing. `game-mining-spawns.json` is not in `PROSE_FIELDS`. `deposit` and `body
   - Rock `MineableParams.filledFactor` (1.0) and `SMineableHealthComponentParams.damageMapParamsCenter.laserDamageFullValue` (2500 on `MineableRock_AsteroidCommon_Iron`). What they change is not established.
 - **Joins with other datasets:**
   - `rocks[].ores[].element` → [game-mining](game-mining.md) `mineableElements` (by lower-cased `recordName` short name; every element matches) gives per-rock resistance and instability. The Mining tab grading in starorg `query/mining.rs` would use it. **Estimate** if reduced to one rock difficulty.
-  - `oreSpawns[].system` → [game-commodities](game-commodities.md) `resources[].quality.locationOverrides[].location` (`Pyro System`) gives which quality curve a belt rolls. The `qualityScale` effect on quality stays deferred (the files don't state how it applies; dump-enhancements item 6).
+  - `oreSpawns[].system` → [game-commodities](game-commodities.md) `resources[].quality.locationOverrides[].location` (`Pyro System`) gives which quality curve a belt rolls. The `qualityScale` effect on quality stays deferred (the files don't state how it applies; [dump-enhancements item 6](../plans/specs/dump-enhancements.md#6-quality-steps-and-share-estimates)).
   - `oreSpawns[].resource` → [game-refining](game-refining.md) `refinables[].raw` gives the refined product per belt.
 - **Rock mass:** the entity's `SEntityPhysicsControllerParams.PhysType.Mass` is 1.0 on the sampled rock, while `MiningGlobalParams.defaultMass` is 100 (ship). A size or SCU per rock would rest on `cSCUPerVolume` and a runtime volume, which is an **estimate** the records cannot finish.
 
 Related: [dump-enhancements](../plans/specs/dump-enhancements.md) items 4a, 5 and 6, and [dump-reuse](../plans/specs/dump-reuse.md).
+
+## Related
+
+- [game-mining](game-mining.md): resistance and instability per element
+- [game-starmap](game-starmap.md): locations, system and `bodySize`
+- [game-bodies](game-bodies.md): planet-file resource rows and exact radius
+- [game-item-sources](game-item-sources.md): loot areas behind the hand spots
+- [game-commodities](game-commodities.md): `minedAs` / `minedAt` from this file
+- [game-refining](game-refining.md): refined product per ore
+- [dump-enhancements item 5](../plans/specs/dump-enhancements.md#5-mining-one-ore-key-totals-per-belt-hand-spots): ore keys, belts and spots
+- [dump-enhancements item 4a](../plans/specs/dump-enhancements.md#4a-area-place-classification): area places for the spot join
+- [ordnance-sensors](../datacore/ordnance-sensors.md#the-eight-signature-slots): RS signature slot
+- [changelog 2026-11-30](../changelog.md#2026-11-30): planet-file locations (Nyx I)

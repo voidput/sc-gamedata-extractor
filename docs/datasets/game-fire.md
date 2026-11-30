@@ -14,8 +14,8 @@ The fire-hazard rules every fire obeys (ignition by damage type, oxygen window, 
   - `libs/foundry/records/roomsystem/firehazard/firehazardglobalparams.json` (`_Type_` `FireHazardGlobalParams`) → `rules`, `parse_fire_rules` (fire.rs:736).
   - Every `EntityClassDefinition` under `entities/scitem/ships/` → `items[]`, `parse_fire_item` (fire.rs:1352). Components read: `SAttachableComponentParams.AttachDef` (identity), `SHealthComponentParams` (`Health`, `DamageResistances`, `DeathExplosionParams`), `SInteractionStateMachineParams` (`FireHazardIgniteEvent` dispatchers, `ignite_events`, fire.rs:815), `EntityComponentMisfireParams` (`misfire_of`, fire.rs:855), `SEntityPhysicsControllerParams.PhysType.temperature` (`temperature_of`, fire.rs:902), and `SCItemMissileParams` / `SCItemBombParams` / `SCItemSpaceMineParams` `explosionParams` (`EXPLOSIVES`, fire.rs:1340).
 - Localization (`Data/Localization/english/global.ini`) for item names (`needs_localization`, fire.rs:1526).
-- Inclusion rule (`parse_fire_item`): an item is listed when it has an `EntityComponentFireIgniter` (since the DataCore pass; adds the 3 gravity generators), an ignite event, a death explosion with a thermal part, a misfire that can pick `SFireMisfireEffect`, a damaging hit explosion, or it is a `FuelTank` / `QuantumFuelTank` / `ExternalFuelTank` with health or a death explosion (`FUEL_TANK_TYPES`, fire.rs:1337).
-- Also read, for the joins: `roomsystem/gascompositiontemplates`, `gasparams`, `atmospherestatetemplates`, `entities/roomsystem` (room classes), `entities/scitem/weapons` (extinguishers), `entities/scitem/carryables` (cargo count) and `ammoparams` (ignition overrides). Only records under `entities/scitem/ships/` become `items[]`.
+- Inclusion rule (`parse_fire_item`): an item is listed when it has an `EntityComponentFireIgniter` (since the [DataCore pass](../changelog.md#2026-11-27); adds the 3 gravity generators), an ignite event, a death explosion with a thermal part, a misfire that can pick `SFireMisfireEffect`, a damaging hit explosion, or it is a `FuelTank` / `QuantumFuelTank` / `ExternalFuelTank` with health or a death explosion (`FUEL_TANK_TYPES`, fire.rs:1337).
+- Also read, for the joins: `roomsystem/gascompositiontemplates`, `gasparams`, `atmospherestatetemplates`, `entities/roomsystem` ([room classes](../datacore/rooms-atmosphere.md#rooms)), `entities/scitem/weapons` (extinguishers), `entities/scitem/carryables` (cargo count) and `ammoparams` (ignition overrides). Only records under `entities/scitem/ships/` become `items[]`.
 - Since the item-resource-network pass ([item-resource-network](../datacore/item-resource-network.md)): `itemresourcenetwork/itemresourcenetworkglobal.json` (`_Type_` `ItemResourceNetworkGlobal`, filter `**/itemresourcenetwork/**`) → `network`, `parse_network`; the temperature blocks of every ship record with `SCItemThrusterParams` → `thrusterDefaults`, `thruster_defaults`. An item is now also listed when its `EntityComponentMisfireParams` has at least one trigger condition, level or effect; on LIVE and PTU every such item was already listed by another path, so the item count does not change.
 - Derives from no other dataset. Items are sorted by type, then size, then record name (fire.rs:1546).
 
@@ -43,7 +43,7 @@ Per-damage-type maps use the six keys `physical`, `energy`, `distortion`, `therm
 | `maximumConvectionDistance` | number | Meaning not established | 10 | `propagation.maximumConvectionDistance` |
 | `standardConvectionTemperature` | number | Meaning not established | 900 | `propagation.standardConvectionTemperature` |
 | `roomConnectorIgniteThreshold` | number | Meaning not established (MCsim reads it as the door ignite threshold) | 200 | `roomConnector.igniteThreshold` |
-| `damageToPlayers` | object | `minimumDamageTemperature`, `baseDamage`, `referenceHealth`, `curveAngle`, `curveOffset`; always present. The curve's form is not in the records | 300, 12, 100, 7.3, 0.7 | `damageToHealth.*` |
+| `damageToPlayers` | object | `minimumDamageTemperature`, `baseDamage`, `referenceHealth`, `curveAngle`, `curveOffset`; always present. The [curve's form](../datacore/fire.md#damagetohealth-what-fire-does-to-a-person) is not in the records | 300, 12, 100, 7.3, 0.7 | `damageToHealth.*` |
 | `extinguishing` | object | `oxygenReduction`, `heatTransferMultiplier`, `radiationAbsorption`; always present | 0.21, 3000, 500 | `extinguishing.*` |
 | `radiativeFactor` | number | Inference: share of heat passed on by radiation | 0.3 | `propagation.radiativeFactor` |
 | `minimumHeatIntensityOutput` | number | Inference: floor on a burning cell's heat output | 5 | `propagation.minimumHeatIntensityOutput` |
@@ -51,7 +51,7 @@ Per-damage-type maps use the six keys `physical`, `energy`, `distortion`, `therm
 | `roomConnectorMaxVolumeRadius` | number | Radius lit on the far side of a connector | 1 | `roomConnector.maxVolumeRadius` |
 | `maxHeatReleaseRate` | number | Top of the heat-release scale (where fire light saturates) | 10000 | `lightParams.maxHeatReleaseRate` |
 | `maximumSmokeEmission` | number | Cap on smoke emission | 100 | `defaultEffects.maximumSmokeEmission` |
-| `smoke` | object? | What a fire adds to the air: `dynamicPart` (meaning not established), `gases[]` `{gas, parts, share}`, `particulate` `{gas, fogDensity}` | 100; CarbonDioxide 600, CarbonMonoxide 100, Methane 25, HydrogenCyanide 3; FineParticulateMatter 50 | `smoke.*`, joined to `roomsystem/gascompositiontemplates` and `gasparams` |
+| `smoke` | object? | [What a fire adds to the air](../datacore/rooms-atmosphere.md#gases-and-compositions): `dynamicPart` (meaning not established), `gases[]` `{gas, parts, share}`, `particulate` `{gas, fogDensity}` | 100; CarbonDioxide 600, CarbonMonoxide 100, Methane 25, HydrogenCyanide 3; FineParticulateMatter 50 | `smoke.*`, joined to `roomsystem/gascompositiontemplates` and `gasparams` |
 
 ### `items[]`
 
@@ -65,9 +65,9 @@ Per-damage-type maps use the six keys `physical`, `energy`, `distortion`, `therm
 | `type`, `subType` | string? | `AttachDef.Type` / `SubType` (`UNDEFINED` dropped) | `type` 526 (14 values, see `summary.byType`); `subType` 240 | `AttachDef` |
 | `size`, `grade` | number? | `AttachDef.Size` / `Grade` | 526 / 526 | `AttachDef` |
 | `manufacturer` | string? | Referenced manufacturer record name, upper case | 471 of 526 | `AttachDef.Manufacturer` |
-| `health` | number? | Item health pool | 25 – 420,000; absent on 2 | `SHealthComponentParams.Health` |
+| `health` | number? | Item [health pool](../datacore/damage-health.md#health-pool-shealthcomponentparams) | 25 – 420,000; absent on 2 | `SHealthComponentParams.Health` |
 | `damageMultipliers` | damage map? | `DamageResistances.<Type>Resistance.Multiplier`, all six kept (unlike [game-ship-components](game-ship-components.md), which keeps only values ≠ 1) | 524 items, six keys each | fire.rs:1315 |
-| `ignite[]` | array? | One entry per `FireHazardIgniteEvent` on entering a state | 401 items; every LIVE entry has `state` "Destroyed" | fire.rs:815 |
+| `ignite[]` | array? | One entry per `FireHazardIgniteEvent` [on entering a state](../datacore/fire.md#ignite-roll-on-destruction-firehazardigniteevent) | 401 items; every LIVE entry has `state` "Destroyed" | fire.rs:815 |
 | `ignite[].state` | string | `StateName` of the state the event fires on | "Destroyed" | |
 | `ignite[].belowHealthRatio` | number? | The state's `stateRanges.max` from the state modifiers | 0.01 on LIVE | |
 | `ignite[].chance` | number | `ignitionChance` ÷ 100 | 0.2 or 1 | converted |
@@ -108,7 +108,7 @@ Per-damage-type maps use the six keys `physical`, `energy`, `distortion`, `therm
 
 ### `rooms[]`
 
-The room classes that carry `EntityComponentFireArea` (8 on LIVE: `CarriageRoom`, `Room`, `RoomGravity`, `Room_EM_FPS_IR_FPS`, `Room_Interactable`, `Room_RN`, `Room_RN_Cockpit`, `Room_RN_WithSeparateVent`). Which rooms a ship has is in its object containers, not here.
+The [room classes](../datacore/rooms-atmosphere.md#rooms) that carry `EntityComponentFireArea` (8 on LIVE: `CarriageRoom`, `Room`, `RoomGravity`, `Room_EM_FPS_IR_FPS`, `Room_Interactable`, `Room_RN`, `Room_RN_Cockpit`, `Room_RN_WithSeparateVent`). Which rooms a ship has is in its object containers, not here.
 
 | Field | Type | Meaning | LIVE | Source |
 |---|---|---|---|---|
@@ -123,7 +123,7 @@ The room classes that carry `EntityComponentFireArea` (8 on LIVE: `CarriageRoom`
 
 ### `extinguishers[]`
 
-Every weapon with an `SWeaponActionFireExtinguisherParams` action (2: `kegr_fire_extinguisher_01` and its `_Igniter` twin, identical values).
+Every [weapon](../datacore/fire.md#hand-extinguisher) with an `SWeaponActionFireExtinguisherParams` action (2: `kegr_fire_extinguisher_01` and its `_Igniter` twin, identical values).
 
 | Field | Meaning | LIVE | Source |
 |---|---|---|---|
@@ -137,11 +137,11 @@ Every weapon with an `SWeaponActionFireExtinguisherParams` action (2: `kegr_fire
 
 ### `ignitionOverrides[]`
 
-Ammo whose `BulletProjectileParams.ignitionChanceOverride` is not −1: `{recordName, chance}`. Empty, and so absent, on both builds: no bullet can start a fire today. The key appearing in a diff is the signal that one can.
+Ammo whose `BulletProjectileParams.ignitionChanceOverride` is not −1: `{recordName, chance}`. Empty, and so absent, on both builds: no bullet can [start a fire](../datacore/fire.md#what-can-start-a-fire) today. The key appearing in a diff is the signal that one can.
 
 ### `network`
 
-`ItemResourceNetworkGlobal`, the resource network's constants, copied once. It sits in game-fire rather than game-ship-components because its gameplay fields (`misfireRepairGracePeriod`, the coolant ratio, the thruster coolant multiplier) belong with the heat and misfire data this dataset carries, and because game-ship-components' top level is one array per category, which consumers walk (MCsim `build_ordnance.py`, `build_fire.py` `comp_index`); a lone object there would be the only non-category key besides `summary`. It is not in `rules`, which is `FireHazardGlobalParams` only.
+`ItemResourceNetworkGlobal`, the [resource network's constants](../datacore/item-resource-network.md#network-constants-itemresourcenetworkglobal), copied once. It sits in game-fire rather than game-ship-components because its gameplay fields (`misfireRepairGracePeriod`, the coolant ratio, the thruster coolant multiplier) belong with the heat and misfire data this dataset carries, and because game-ship-components' top level is one array per category, which consumers walk (MCsim `build_ordnance.py`, `build_fire.py` `comp_index`); a lone object there would be the only non-category key besides `summary`. It is not in `rules`, which is `FireHazardGlobalParams` only.
 
 | Field | Type | Meaning | LIVE | PTU | Source (`ItemResourceNetworkGlobal.`) |
 |---|---|---|---|---|---|
@@ -155,7 +155,7 @@ Ammo whose `BulletProjectileParams.ignitionChanceOverride` is not −1: `{record
 
 ### `thrusterDefaults`
 
-Thrusters have no fire path and so are never `items[]`. Their temperature blocks are published here once instead of per row: `thrusters` is the number of ship records with `SCItemThrusterParams` and a temperature block, and `sets[]` lists each distinct block with `count`, most common first, sets of equal count in the order of their grouping key. Blocks are grouped on the whole raw temperature block (`_Pointer_` keys dropped, each heat entry's state pointer replaced by the state's name), not on the published fields only, so a patch that changes any field of one thruster's block, published or not, shows as a second set. A set publishes the fields below; a split on an unpublished field (for example `initialTemperature`, `internalTemperatureGeneration`, `signatureParams.temperatureToIR`) shows as two sets whose published fields are equal.
+Thrusters have no fire path and so are never `items[]`. Their [temperature blocks](../datacore/item-resource-network.md#temperature-cooling-and-overheat-entitytemperature) are published here once instead of per row: `thrusters` is the number of ship records with `SCItemThrusterParams` and a temperature block, and `sets[]` lists each distinct block with `count`, most common first, sets of equal count in the order of their grouping key. Blocks are grouped on the whole raw temperature block (`_Pointer_` keys dropped, each heat entry's state pointer replaced by the state's name), not on the published fields only, so a patch that changes any field of one thruster's block, published or not, shows as a second set. A set publishes the fields below; a split on an unpublished field (for example `initialTemperature`, `internalTemperatureGeneration`, `signatureParams.temperatureToIR`) shows as two sets whose published fields are equal.
 
 | Field | Type | Meaning | LIVE | PTU | Source (`SEntityPhysicsControllerParams.PhysType.temperature.`) |
 |---|---|---|---|---|---|
@@ -178,7 +178,7 @@ The system note counts 1,486 thruster temperature blocks; the 1,486th is a `Main
 
 ### `summary`
 
-Since the item-resource-network pass: `withMisfireParams` 418, `withDeathGas` 0 (both channels).
+Since the [item-resource-network](../datacore/item-resource-network.md) pass: `withMisfireParams` 418, `withDeathGas` 0 (both channels).
 
 New counts: `withIgniter` 493, `withCriticalExplosion` 89, `rooms` 8, `extinguishers` 2, `fireHazardOffByType` (ship items that track temperature with the fire flag off: MainThruster 429, ManneuverThruster 949, UNDEFINED 108; they are counted, not listed), `burnableCargo` 1339 (carryables of type `Cargo` with temperature and the fire flag on), `bulletIgnitionOverrides` 0.
 
@@ -211,7 +211,7 @@ No `Estimate` fields, no `_assumptions`, no curated sources. Values the domain c
 
 - `ignite[].chance`: the record's percentage divided by 100.
 - `ignite[].belowHealthRatio`: joined from the state machine's `StateModifiers[].stateRanges` by state pointer.
-- `misfire.fireByLevel`: a weight share, Σ weight of picks naming the fire effect ÷ Σ all weights, per level (fire.rs:865).
+- `misfire.fireByLevel`: a [weight share](../datacore/item-resource-network.md#misfires-entitycomponentmisfireparams), Σ weight of picks naming the fire effect ÷ Σ all weights, per level (fire.rs:865).
 - `temperature.heatGen`: the largest `stateHeatGenerationValues[].baselineTemperatureChange` across states (one per state, e.g. a quantum drive's Online and Travelling; the code assumes only one is active, fire.rs:923).
 - Explosion damage maps drop zero entries; `damageMultipliers` keeps all six.
 - `heatGenByState[].state`: the state pointer resolved to the state's `name` through `ItemResourceComponentParams.states[]._Pointer_`.
@@ -221,7 +221,7 @@ No `Estimate` fields, no `_assumptions`, no curated sources. Values the domain c
 
 ## Redaction
 
-Nothing. `game-fire.json` is not in `PROSE_FIELDS`. Items carry `nameKey` / `descriptionKey` only, no text beyond `name`.
+[Nothing](README.md#redaction). `game-fire.json` is not in `PROSE_FIELDS`. Items carry `nameKey` / `descriptionKey` only, no text beyond `name`.
 
 ## Consumers
 
@@ -232,7 +232,7 @@ Nothing. `game-fire.json` is not in `PROSE_FIELDS`. Items carry `nameKey` / `des
   - `fire_index()` `:121` keys items by lower-cased `recordName` stem.
   - `explosives()` `:143` reads `hitExplosion` (falling back to `game-weapons` missile damage), `deathExplosion` and `size`.
   - `ships()` `:163` joins game-ships loadout slots to these items; parts without `health` are skipped.
-- Contracts from [consumer-datasets](../plans/specs/consumer-datasets.md): `game-ships._build` must equal `game-fire._build` (publish writes one extract, so this holds). Sections 1 (fuel tanks) and 2 (`hitExplosion`) are built and in the LIVE data above; keep `hitExplosion` and the fuel-tank rows in that shape.
+- Contracts from [consumer-datasets](../plans/specs/consumer-datasets.md): `game-ships._build` must equal `game-fire._build` (publish writes one extract, so this holds). [Sections 1](../plans/specs/consumer-datasets.md#1-game-fire-fuel-tanks-mcsim) (fuel tanks) and [2](../plans/specs/consumer-datasets.md#2-game-fire-hit-detonation-for-explosives-mcsim) (`hitExplosion`) are built and in the LIVE data above; keep `hitExplosion` and the fuel-tank rows in that shape.
 - No other checked consumer reads this file.
 
 ## Derivable data
@@ -248,7 +248,7 @@ From `firehazardglobalparams.json` (`extracted-data`, dated 2026-11-23, build 4.
 - `damageToHealth.curveAngle` 7.3 and `damageToHealth.curveOffset` 0.7. They sit beside `baseDamage` / `referenceHealth`, which MCsim already reads for player damage; the curve shape they define is not established, but a player-damage model is incomplete without them.
 - `propagation.radiativeFactor` 0.3, `propagation.minimumHeatIntensityOutput` 5.0, `propagation.surfaceAreaBurnRateCurveVoxels` 1.0 and `surfaceAreaBurnRateCurveEntities` 1.0. Spread inputs next to the ones already read.
 - `extinguishing.radiationAbsorption` 500.0.
-- `smoke.dynamicPart` 100.0 and the gas records `smoke.defaultSmokeComposition` (`roomsystem/gascompositiontemplates/defaultsmoke.json`), `particulateMatter`, `waterVapor` (`roomsystem/gasparams/*`). Smoke composition is a join into `roomsystem` records the dataset does not read.
+- `smoke.dynamicPart` 100.0 and the gas records `smoke.defaultSmokeComposition` (`roomsystem/gascompositiontemplates/defaultsmoke.json`), `particulateMatter`, `waterVapor` (`roomsystem/gasparams/*`). [Smoke composition](../datacore/rooms-atmosphere.md#gases-and-compositions) is a join into `roomsystem` records the dataset does not read.
 - `lightParams.maxHeatReleaseRate` 10000.0. Possibly the heat-release ceiling, but it sits in the light block; meaning not established.
 
 Per item:
@@ -258,18 +258,31 @@ Per item:
 
 ### Values computable with other datasets
 
-- **Fire-relevant parts per ship** (reverse link): join [game-ships](game-ships.md) `loadout` slots (`powerPlants`, `coolers`, `shields`, `quantumDrives`, `jumpDrives`, `radars`, `lifeSupport`, `fuelTanks`, `quantumFuelTanks`, `missiles`) to `items[]` by record stem, with counts. MCsim builds exactly this in `build_fire.py:163`. Its `SLOTS` (`build_fire.py:39`) also asks for a `batteries` slot, which [game-ships](game-ships.md) never writes (`Battery` items have no arm in `parse_loadout`); no LIVE vehicle record references a `BATT_*` item, so nothing is lost today. Bombs (3 `Bomb` items here) are not in game-ships `loadout` either, see [game-ships](game-ships.md). Publishing the per-ship list upstream would let other tools show "what can burn on this ship" without the join.
-- **Hit vs death damage per explosive**: `hitExplosion` vs `deathExplosion` per missile, bomb and mine. MCsim computes both totals in `explosives()`; the 67 missile hit totals equal [game-weapons](game-weapons.md) `missiles[].damageTotal` (consumer-datasets section 2).
-- **Time to overheat** (estimate): `temperature.heatGen` with the cooling law (`coolingEqualizationRate`, `temperatureDifference`, `minCoolingTemperature`) and `overheat.at`. MCsim's comment at `build_fire.py:104` reads it as dT/dt = rate × (Tenv − T) / diff; that law is MCsim's reading, not stated by the record, so any time-to-overheat figure is an estimate.
+- **Fire-relevant parts per ship** ([reverse link](../plans/specs/cross-dataset-derivations.md#d5-per-ship-totals-from-loadout--components)): join [game-ships](game-ships.md) `loadout` slots (`powerPlants`, `coolers`, `shields`, `quantumDrives`, `jumpDrives`, `radars`, `lifeSupport`, `fuelTanks`, `quantumFuelTanks`, `missiles`) to `items[]` by record stem, with counts. MCsim builds exactly this in `build_fire.py:163`. Its `SLOTS` (`build_fire.py:39`) also asks for a `batteries` slot, which [game-ships](game-ships.md) never writes (`Battery` items have no arm in `parse_loadout`); no LIVE vehicle record references a `BATT_*` item, so nothing is lost today. Bombs (3 `Bomb` items here) are not in game-ships `loadout` either, see [game-ships](game-ships.md). Publishing the per-ship list upstream would let other tools show "what can burn on this ship" without the join.
+- **Hit vs death damage per explosive**: `hitExplosion` vs `deathExplosion` per missile, bomb and mine. MCsim computes both totals in `explosives()`; the 67 missile hit totals equal [game-weapons](game-weapons.md) `missiles[].damageTotal` ([consumer-datasets section 2](../plans/specs/consumer-datasets.md#2-game-fire-hit-detonation-for-explosives-mcsim)).
+- **Time to overheat** (estimate): `temperature.heatGen` with the [cooling law](../datacore/item-resource-network.md#what-the-records-say-about-the-cooling-law) (`coolingEqualizationRate`, `temperatureDifference`, `minCoolingTemperature`) and `overheat.at`. MCsim's comment at `build_fire.py:104` reads it as dT/dt = rate × (Tenv − T) / diff; that law is MCsim's reading, not stated by the record, so any time-to-overheat figure is an estimate.
 - **Self-repair after a fire**: [game-ship-components](game-ship-components.md) `durability.selfRepair` joined by record stem (MCsim already joins `selfRepair` and `distortionMax` at `build_fire.py:196-210`).
 
 ### Parse gaps
 
-- **Ship internal tanks.** 340 tanks (183 `FuelTank`, all 157 `QuantumFuelTank`, each ship's `HTNK_*` / `QTNK_*`) have no `SHealthComponentParams`, so they are not listed (consumer-datasets section 1). That is the records, not the parse: there is nothing to read.
+- **Ship internal tanks.** 340 tanks (183 `FuelTank`, all 157 `QuantumFuelTank`, each ship's `HTNK_*` / `QTNK_*`) have no `SHealthComponentParams`, so they are not listed ([consumer-datasets section 1](../plans/specs/consumer-datasets.md#1-game-fire-fuel-tanks-mcsim)). That is the records, not the parse: there is nothing to read.
 - **Placeholder names.** 61 of 526 items are `isTemplate` (the three gravity generators, `GRGN_S00/S01/S03_Template`, are all templates) (e.g. `MISC_FuelRefinery_L`, `BATT_AMRS_S00_FortCell`); MCsim falls back to its own `pretty()` names. game-ship-components or the string table may hold nothing better either.
 - **Only "Destroyed" ignites.** Every LIVE `ignite[]` entry is on the `Destroyed` state. The parser reads any state, so this reflects the records.
 - **Manufacturer missing** on 55 items, most of them placeholder-named templates.
 - **Multiplier-form rows have no `temperature`.** `temperature` exists only for the rate form of cooling, because MCsim reads `temperature.coolingEqualizationRate` unconditionally. The multiplier-form items (missiles, bombs, mines, tanks, jump drives) carry their form in `cooling` and the jump drives' heat entries (`Idle` → Power, 0.0) in `heatGenByState`; the multiplier form has no rate or temperature difference to publish.
-- **Empty misfire shells.** 17 ship records carry an `EntityComponentMisfireParams` with no condition, level or effect (15 relays, `Fuse_subItem_standard`, `ARGO_ATLS_Battery`), and the 3 gravity generators carry the same empty shell. They get no `misfireParams`, and the relays and fuse are not listed.
+- **Empty [misfire](../datacore/item-resource-network.md#misfires-entitycomponentmisfireparams) shells.** 17 ship records carry an `EntityComponentMisfireParams` with no condition, level or effect (15 relays, `Fuse_subItem_standard`, `ARGO_ATLS_Battery`), and the 3 gravity generators carry the same empty shell. They get no `misfireParams`, and the relays and fuse are not listed.
 
 Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md) sections 1–3, [tool-data-sync](../plans/specs/tool-data-sync.md) step 6, [rust-pipeline](../plans/specs/rust-pipeline.md).
+
+## Related
+
+- [fire](../datacore/fire.md): every fire struct in the DataCore, the record-level reference for this file
+- [item-resource-network](../datacore/item-resource-network.md): misfires, heat by state, the cooling law and the `network` constants
+- [rooms-atmosphere](../datacore/rooms-atmosphere.md): room classes, gases and the oxygen a fire needs
+- [damage-health](../datacore/damage-health.md): health pools, resistances and death explosions
+- [game-ships](game-ships.md): loadout slots joined to `items[]`, and `fireParts`
+- [game-ship-components](game-ship-components.md): the same ship items with their stats and `selfRepair`
+- [game-weapons](game-weapons.md): missile damage totals that `hitExplosion` matches
+- [game-ordnance](game-ordnance.md): missiles, bombs and mines with the same explosion block
+- [game-atmosphere](game-atmosphere.md): the published gas rules, compositions and room classes
+- [consumer-datasets](../plans/specs/consumer-datasets.md): sections 1 and 2, fuel tanks and `hitExplosion`

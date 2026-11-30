@@ -30,7 +30,7 @@ Units are as the records give them; the records never name a unit. Pressure read
 
 ### `gasRules`
 
-Every "meaning" is inference from the field name; the record states none.
+Every "meaning" is inference from the field name; [the record](../datacore/rooms-atmosphere.md#global-gas-and-heat-rates) states none.
 
 | Field | Type | Meaning | LIVE value | Source (`GlobalGasParams.`) |
 |---|---|---|---|---|
@@ -61,7 +61,7 @@ Keyed by `GasParams` short name (16 on both channels: `Ammonia`, `Argon`, `Carbo
 | `fogDensity` | number | How much the gas fogs a room (inference from the name; scale not established) | 0 on 14; 50 `FineParticulateMatter`; 20 `HydrogenDioxide` | `fogDensity` |
 | `fogColor` | `{r, g, b}` | Fog tint, channels 0..1 (inferred) | black on 14 | `fogColor` |
 
-A gas record has no toxicity, flammability, density or molar-mass field; none is published.
+A [gas record](../datacore/rooms-atmosphere.md#gases-and-compositions) has no toxicity, flammability, density or molar-mass field; none is published.
 
 ### `compositions`
 
@@ -73,7 +73,7 @@ Keyed by `AtmosphericCompositionTemplate` short name (30 LIVE, 33 PTU: PTU adds 
 | `totalParts` | number? | Sum of `parts`; left out for an empty list | 10001 `EarthAtmosphere`, 728 `DefaultSmoke`, 100 most planets | computed |
 | `gases[]` | `{gas, parts, share}` | Each gas by `gases` key, its raw `parts`, and `share` = parts / totalParts rounded to 6 places. Empty on `VacuumAtmosphere` and `Delamar` | `EarthAtmosphere`: Nitrogen 7809 (0.780822), Oxygen 2095 (0.209479), Argon 93, CarbonDioxide 4 | `composition.gases[].gasParams`, `.parts` |
 
-Whether `parts` are by mass or by volume is not established (`_assumptions`). No DataCore record references the planet templates under `system/`; which body uses which is decided outside DataCore.
+Whether `parts` are by mass or by volume is not established (`_assumptions`). No DataCore record references the planet templates under `system/`; [which body uses which](game-bodies.md) is decided outside DataCore.
 
 ### `states` and `stateProperties`
 
@@ -87,11 +87,11 @@ Whether `parts` are by mass or by volume is not established (`_assumptions`). No
 | `humidity` | number | Relative humidity fraction | 0 .. 1 | `humidity` |
 | `pressureMod`, `temperatureMod`, `humidityMod` | string | How the value combines with the enclosing room | `Override` on all 67 | `*Mod` |
 
-Named templates: `Default` 1 / 294.15 / 0.5, `Vacuum` 0 / 3 / 0, `Helmet` 0.25 / 288.15 / 0.5, `GasCloudDefault_AtmosphereState` 0 / 30 / 0.5.
+Named [templates](../datacore/rooms-atmosphere.md#atmosphere-state): `Default` 1 / 294.15 / 0.5, `Vacuum` 0 / 3 / 0, `Helmet` 0.25 / 288.15 / 0.5, `GasCloudDefault_AtmosphereState` 0 / 30 / 0.5.
 
 ### `roomClasses[]`
 
-One row per entity class with a room or atmosphere component that is not a helmet, sorted by `className`. 45 LIVE (`Area` 32, `AsteroidField` 7, `GasCloud` 3, `NavPoint` 1, `Planet` 1, no room component 1: `RoomGroup`); PTU adds `SecurityNetworkActionArea`.
+One row per entity class with a [room or atmosphere component](../datacore/rooms-atmosphere.md#rooms) that is not a helmet, sorted by `className`. 45 LIVE (`Area` 32, `AsteroidField` 7, `GasCloud` 3, `NavPoint` 1, `Planet` 1, no room component 1: `RoomGroup`); PTU adds `SecurityNetworkActionArea`.
 
 | Field | Type | Meaning | LIVE values | Source |
 |---|---|---|---|---|
@@ -109,7 +109,7 @@ One row per entity class with a room or atmosphere component that is not a helme
 
 ### `helmetRooms[]`
 
-Helmets are rooms (682 LIVE, 762 PTU with `roomType` `Helmet`, plus one helmet with an atmosphere and no room component). They collapse into one row per distinct room set, sorted by `count`.
+[Helmets are rooms](../datacore/rooms-atmosphere.md#suit-and-helmet) (682 LIVE, 762 PTU with `roomType` `Helmet`, plus one helmet with an atmosphere and no room component). They collapse into one row per distinct room set, sorted by `count`.
 
 | Field | Type | Meaning | LIVE values | Source |
 |---|---|---|---|---|
@@ -121,7 +121,7 @@ Helmets are rooms (682 LIVE, 762 PTU with `roomType` `Helmet`, plus one helmet w
 
 `connectorRules.audioSoundProofing` holds a connector field that has one value on every connector (−20 on all 694 LIVE and 697 PTU); when it varies it moves onto each set instead.
 
-`connectors[]` is one row per distinct `SEntityComponentRoomConnectorParams` set, sorted by `count` descending. 139 sets LIVE (140 PTU) over 694 classes (697). Without the bounds the sets collapse to six behaviours: 0.85 s / `AutoDetectWidest` / bridging on 133 sets, and five more over six sets: 4.0 s (Zeus ramp; Constellation Mk5 and Perseus cargo lifts), 3.8 s (Pisces C8R), 1.2 s (Zeus ladder gate), `RightLeft` (two Prowler utility cargo doors) and bridging off (two station docking doors).
+`connectors[]` is one row per distinct `SEntityComponentRoomConnectorParams` set, sorted by `count` descending. 139 sets LIVE (140 PTU) over 694 classes (697). Without the bounds the sets collapse to six [behaviours](../datacore/rooms-atmosphere.md#connectors-doors-airlocks-docking): 0.85 s / `AutoDetectWidest` / bridging on 133 sets, and five more over six sets: 4.0 s (Zeus ramp; Constellation Mk5 and Perseus cargo lifts), 3.8 s (Pisces C8R), 1.2 s (Zeus ladder gate), `RightLeft` (two Prowler utility cargo doors) and bridging off (two station docking doors).
 
 | Field | Type | Meaning | LIVE values | Source (`SEntityComponentRoomConnectorParams.`) |
 |---|---|---|---|---|
@@ -161,7 +161,7 @@ LIVE values (identical on PTU):
 | `BodyRadiation` | 0..10000, 0 | `RadiationSicknessMild` 1000..3299, `Moderate` 3300..6599, `Severe` 6600..10000 | `RadiationDamageHigh` 0.35 → 3.5 and 3.5 → 140; six `linkedStats` raising `WearHead` to 100 / 230 / 350 and `WearTorso` to 115 / 270 / 420 at 1000 / 3300 / 6600 |
 | `SuitRadiation` | 0..55000, 0 | none | |
 
-Profiles on LIVE: every NPC record (`PlayerStatusAI` and its boss, captain, elite, juggernaut, Vlk, Yormandi variants), `PlayerStatusCreature` and `PlayerStatusCorpse` lack `BodyTemperature` and `SuitTemperature`, which suggests NPCs do not take temperature effects; that is not established, since game code may handle a missing stat in other ways. `PlayerStatusEA` and `PlayerStatus` have only `Pressure` and `GasSaturationO2`. `PlayerStatusAI_Vanduul` differs on `Pressure` and `GasSaturationO2` (ranges 0..150 and 0..37). `PlayerStatusAI_VlkApex_irridatated` adds a different `BodyTemperature` (initial −300). `PlayerStatusAI_Unconscious_RescueMission` matches the player. `PowerSuitStatus`, `PowerSuitStatus_Combat` and `TransportStatus` have none. That the damage figures are per second is inferred, not stated (`_assumptions`).
+[Profiles](../datacore/rooms-atmosphere.md#actor-side-status-records) on LIVE: every NPC record (`PlayerStatusAI` and its boss, captain, elite, juggernaut, Vlk, Yormandi variants), `PlayerStatusCreature` and `PlayerStatusCorpse` lack `BodyTemperature` and `SuitTemperature`, which suggests NPCs do not take temperature effects; that is not established, since game code may handle a missing stat in other ways. `PlayerStatusEA` and `PlayerStatus` have only `Pressure` and `GasSaturationO2`. `PlayerStatusAI_Vanduul` differs on `Pressure` and `GasSaturationO2` (ranges 0..150 and 0..37). `PlayerStatusAI_VlkApex_irridatated` adds a different `BodyTemperature` (initial −300). `PlayerStatusAI_Unconscious_RescueMission` matches the player. `PowerSuitStatus`, `PowerSuitStatus_Combat` and `TransportStatus` have none. That the damage figures are per second is inferred, not stated (`_assumptions`).
 
 ### `summary`
 
@@ -180,14 +180,25 @@ No curated sources.
 
 ## Redaction
 
-Nothing. The file carries no prose; `chemicalSymbol` is a short symbol string.
+[Nothing](README.md#redaction). The file carries no prose; `chemicalSymbol` is a short symbol string.
 
 ## Consumers
 
-None yet. Proposed in the system note for the MCsim fire page (how fast a room vents, equalises and recovers; what smoke, vacuum and heat do to crew) and for a starmap consumer (planet air).
+None yet. Proposed in the [system note](../datacore/rooms-atmosphere.md#dataset-gaps) for the MCsim fire page (how fast a room vents, equalises and recovers; what smoke, vacuum and heat do to crew) and for a starmap consumer (planet air).
 
 ## Not built
 
-- System-note gap 10, `radiation` (the one hazardous room template, the 14 radiation emitters and the `HazardComponentParams` rows): skipped. The emitters and hazards sit on entities spread across `entities/vfx`, props and mission entities, which would widen the scope well past the room system for a low-priority reference.
+- [System-note gap 10](../datacore/rooms-atmosphere.md#dataset-gaps), `radiation` (the one hazardous room template, the 14 radiation emitters and the `HazardComponentParams` rows): skipped. The emitters and hazards sit on entities spread across `entities/vfx`, props and mission entities, which would widen the scope well past the room system for a low-priority reference.
 - Gaps 6 to 9 and 11 belong to other datasets ([game-ship-components](game-ship-components.md), [game-armor](game-armor.md), [game-fire](game-fire.md)) or to `socpak.rs` (room volumes and the door graph). `connectors[]` here covers the connector half of gap 6; door breach fields (`SCItemDoorParams`) and airlock timers (`SCItemAirlockParams`) are not read.
 - `AtmosphereBehavior` (presentation), `GlobalRoomStateParams`, `RadiationStateTemplate` and room radiation volumes are not read.
+
+## Related
+
+- [rooms-atmosphere](../datacore/rooms-atmosphere.md): the room-system records, units and gaps this file publishes
+- [fire](../datacore/fire.md): how fire uses room oxygen, smoke and connectors
+- [game-fire](game-fire.md): its own `rooms[]` for the 8 burnable room classes, and smoke
+- [game-bodies](game-bodies.md): planet atmospheres and gas mixes from the planet files
+- [game-armor](game-armor.md): suit and helmet protection against the actor thresholds
+- [game-ship-components](game-ship-components.md): life support generators that feed rooms
+- [dump-enhancements](../plans/specs/dump-enhancements.md): decision that no codex port is expected for this file
+- [changelog](../changelog.md): new on 2026-11-27 in the DataCore pass

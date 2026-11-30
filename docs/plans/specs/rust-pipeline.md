@@ -20,12 +20,12 @@ and the starorg-codex app run the same code and parity checks stop being needed.
   same lockfile.
 - `target/release/gamedata-port extract --channel LIVE` reads Data.p4k directly in about 48 s
   (no StarBreaker CLI, no `extracted-data/`). It matches the TS golden on 23 of 28 datasets;
-  ships, fps-weapons, item-tags and search-index differ only by stale 2026-11-01 records the
+  [ships](../../datasets/game-ships.md), [fps-weapons](../../datasets/game-fps-weapons.md), [item-tags](../../datasets/game-item-tags.md) and [search-index](../../datasets/game-search-index.md) differ only by stale 2026-11-01 records the
   TS parse still picks up from `extracted-data/`. There are 302 tests and clippy is clean.
 - 2026-11-24: [game-fire](../../datasets/game-fire.md) (persim handoff, `src/domains/fire.ts`) was ported as
   `domains/fire.rs` in both crates, and `roomsystem/firehazard` was added to
   `GOLDEN_EXTRACTION_FILTERS`.
-  - The TS now carries `nameKey`/`descriptionKey`/`nameStatus` (item 1).
+  - The TS now carries `nameKey`/`descriptionKey`/`nameStatus` ([item 1](dump-enhancements.md#1-localisation-key-refs-on-every-named-record)).
   - The LIVE 4.10.201.48085 output is byte-identical to the TS, with 490 items.
 - 2026-11-25: clean-extract parity for LIVE 4.10.201.48085 (fresh `EXTRACT_DIR`, `make all`
   vs `sc-gamedata all`): 29 of 29 `game-*.json` byte-identical apart from `_extracted`.
@@ -53,7 +53,7 @@ and the starorg-codex app run the same code and parity checks stop being needed.
 3. **Publish**: done. `src/publish.rs` + `sc-gamedata publish`. The dry run is byte-identical
    to the script; the push path was tested on a scratch bare repo; instead of calling `gh` it
    prints the `gh release` command for the user to run. 391 tests pass. This replaced
-   `publish-dump.mjs` and `redact.mjs`; the prose and strings redaction reuse
+   `publish-dump.mjs` and `redact.mjs`; the [prose and strings redaction](../../datasets/README.md#redaction) reuse
    `localization::redaction`.
    - Port the dry run and the git commit/tag/push only.
    - The GitHub release step (`gh release`) stays in the TS script, or a Makefile line, so no
@@ -101,3 +101,16 @@ and the starorg-codex app run the same code and parity checks stop being needed.
 
 - Since step 4 the Rust crate is the only producer. A dataset change goes into both copies
   of the crate (this one and starorg-codex's `starorg-gamedata`, step 6).
+
+## Related
+
+- [game-fire](../../datasets/game-fire.md): ported to `domains/fire.rs` on 2026-11-24
+- [game-starmap](../../datasets/game-starmap.md): `system_level_placements` for Nyx's ring-segment containers
+- [game-ships](../../datasets/game-ships.md), [game-fps-weapons](../../datasets/game-fps-weapons.md), [game-item-tags](../../datasets/game-item-tags.md), [game-search-index](../../datasets/game-search-index.md): the datasets that differed from the TS golden only by stale records
+- [data pack](../../datasets/README.md#what-a-published-tag-contains): what `sc-gamedata publish` writes
+- [dump-enhancements](dump-enhancements.md): items 1, 2, 7, 6 and 10 came with the crate copy
+- [tool-data-sync](tool-data-sync.md#build-trigger-launcher-post-exit-hook): the post-exit hook runs `make publish`, so it publishes with Rust
+- [dump-reuse](dump-reuse.md): A, B and C built Rust only after the switch-over
+- [cross-dataset-derivations](cross-dataset-derivations.md#rules): Rust only, the same as every dataset since the switch-over
+- [changelog](../../changelog.md#2026-11-25): the switch-over entry
+- [now](../now/todo.md): steps 5–6 open

@@ -6,7 +6,7 @@ updated: 2026-11-30
 
 # game-cargo (game-cargo.json)
 
-What NPC and mission ships spawn carrying (`CargoManifest` records), and the freight elevator and auto-loading timings (`GlobalCargoLoadingParams`). On LIVE 4.10.201.48085 it has 82 manifests in 10 categories and one loading block. Size: 52,442 bytes minified (`jq -c . | wc -c`, `_schema` included; `_schema` since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`). Publish strips nothing here, so the parse output and the published file are the same size (`build.json` of LIVE r8: 52,441 bytes, without the trailing newline).
+What NPC and mission ships spawn carrying (`CargoManifest` records), and the freight elevator and auto-loading timings (`GlobalCargoLoadingParams`). On LIVE 4.10.201.48085 it has 82 manifests in 10 categories and one loading block. Size: 52,442 bytes minified (`jq -c . | wc -c`, `_schema` included; `_schema` [since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset), commit `b9e3700d0`). [Publish strips nothing](README.md#redaction) here, so the parse output and the published file are the same size (`build.json` of LIVE r8: 52,441 bytes, without the trailing newline).
 
 ## Source
 
@@ -18,7 +18,7 @@ What NPC and mission ships spawn carrying (`CargoManifest` records), and the fre
   - `parse_cargo_manifest` at 151, `parse_manifest_resource` at 106, `parse_spawn_rule` at 127.
   - `parse_cargo_loading` at 217, `box_sizes` at 47 (shared with [game-shops](game-shops.md)).
   - `entity_name` (spawn-rule entities) comes from `crate::helpers_ships`.
-- No other dataset is read. Resource names are short names of `ResourceType` references; they are not joined to [game-commodities](game-commodities.md) here. The reverse link is: the [game-commodities](game-commodities.md) resource chain (`resource_chain.rs`) reads this file and writes `inManifests[]` on each resource.
+- No other dataset is read. Resource names are short names of `ResourceType` references; they are not joined to [game-commodities](game-commodities.md) here. The reverse link is: the [game-commodities](game-commodities.md) [resource chain](../plans/specs/cross-dataset-derivations.md#d4-the-resource--ore--refinery--blueprint-chain) (`resource_chain.rs`) reads this file and writes `inManifests[]` on each resource.
 
 ## Shape
 
@@ -78,7 +78,7 @@ Nothing. `game-cargo.json` is not in `PROSE_FIELDS`, and the file holds no prose
 - **SCMCP:** not in `src/versions.ts` `DATASETS`. It is reachable through the generic `src/localdata.ts` listing and search.
 - **sc-gamedata itself:** `crates/sc-gamedata/src/resource_chain.rs` (`CARGO`, line 41) reads `manifests[].name` and `resources[].resource` for [game-commodities](game-commodities.md) `inManifests`.
 - No reads in snares, MCsim, Bindscape or sc-telemetry. sc-telemetry's `cargo`/`cargo_scu` come from [game-ships](game-ships.md), not this file.
-- Contracts to keep: only the general ones from [consumer-datasets](../plans/specs/consumer-datasets.md) (`_build` equals the tag) and the starorg `needs` keys above. `_schema: "game-cargo@1"` (since tags 4.10.201.48085 / 5.0.202.35026), and `build.json` `extractor` plus `files[]` hashes (same tags).
+- Contracts to keep: only the general ones from [consumer-datasets](../plans/specs/consumer-datasets.md#contracts-to-keep-no-change-never-break) (`_build` equals the tag) and the starorg `needs` keys above. `_schema: "game-cargo@1"` (since tags 4.10.201.48085 / 5.0.202.35026), and `build.json` `extractor` plus `files[]` hashes (same tags).
 
 ## Derivable data
 
@@ -96,4 +96,13 @@ Nothing. `game-cargo.json` is not in `PROSE_FIELDS`, and the file holds no prose
   - 7 manifests have no resources (`CargoTest`, `LegalCargo_CleanAir`, `LegalCargo_TSG`, `MixedCargo_Template`, `Security_10_Medium_001`, `Security_25_Medium_001`, `ShipHeist_Freelancer`). Test and template manifests could be flagged (`isTemplate`) instead of being listed as cargo.
   - Repeated allocation rows (`ShipHeist_Freelancer_Medium`: 46 Gold rows) are kept one by one. A grouped form, `{resource, probability, minShare, maxShare, count}`, would be smaller and loses nothing.
 
-Related: [tool-data-sync](../plans/specs/tool-data-sync.md) and [dump-reuse](../plans/specs/dump-reuse.md) (cargo is "compatible as-is").
+Related: [tool-data-sync](../plans/specs/tool-data-sync.md) and [dump-reuse](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25) (cargo is "compatible as-is").
+
+## Related
+
+- [game-commodities](game-commodities.md): the resources the manifests name; `inManifests[]` built from this file
+- [game-shops](game-shops.md): shares `box_sizes`; auto-loading box prices beside the times here
+- [game-ships](game-ships.md): `totals.cargoScu` for the elevator-time estimate
+- [cross-dataset-derivations D4](../plans/specs/cross-dataset-derivations.md#d4-the-resource--ore--refinery--blueprint-chain): built `inManifests[]` on commodities
+- [data pack relations](README.md#how-the-datasets-relate): the `box_sizes` code shared with game-shops
+- [datacore README](../datacore/README.md#folders-a-dataset-reads): the `cargomanifest` and `globalcargoloadingparams` folders

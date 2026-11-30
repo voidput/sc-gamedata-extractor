@@ -6,7 +6,7 @@ updated: 2026-11-30
 
 # game-commodities (game-commodities.json)
 
-Every resource type the economy knows (metals, gases, processed goods and the placeholder groups for heat, power and life support), the cargo entities under `entities/commodities` that hold them, and the impact and explosion rules for mined and volatile cargo. On LIVE 4.10.201.48085 it has 207 resources, 135 cargo items and 3 damage configurations (PTU 5.0.202.46035: 213 resources). The file in `data/`, after the resource-chain join (see Source), is 571,821 bytes minified (`jq -c . | wc -c`, `_schema` included; `_schema` since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`). The published file drops `description` (see Redaction); `build.json` of LIVE r8 lists it at 503,355 bytes.
+Every resource type the economy knows (metals, gases, processed goods and the placeholder groups for heat, power and life support), the cargo entities under `entities/commodities` that hold them, and the impact and [explosion rules](../datacore/damage-health.md#explosions-explosionparams) for mined and volatile cargo. On LIVE 4.10.201.48085 it has 207 resources, 135 cargo items and 3 damage configurations (PTU 5.0.202.46035: 213 resources). The file in `data/`, after the [resource-chain join](../plans/specs/cross-dataset-derivations.md#d4-the-resource--ore--refinery--blueprint-chain) (see Source), is 571,821 bytes minified (`jq -c . | wc -c`, `_schema` included; `_schema` since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`). The published file drops `description` (see Redaction); `build.json` of LIVE r8 lists it at 503,355 bytes.
 
 ## Source
 
@@ -144,7 +144,7 @@ Records the game already ships, and what more could be derived from them:
   - `ResourceType.defaultCargoContainers`: the carryable box entity per box size. Example for `ResourceType.Gold`: `oneSCU` → `entities/scitem/carryables/tractorbeamonly/carryable_tbo_fl_1scu_commodity_metal_gold.json`, and `one_eighthSCU` → `carryable_2h_fl_eighthscu_commodity_metal_gold.json`. 194 of 207 resources name boxes for 1-32 SCU, and 26 also name a 1/8 SCU box. Today `cargo[]` covers only `entities/commodities` (131 resources), so the boxes players actually move are missing. `validateDefaultCargoBox` (true on 200, false on 7) comes with it.
   - `ResourceType.rttThumbnailEntityClass`: the thumbnail entity, set on 49 resources (e.g. `thumbnailentity_resource_rock_gold.json`). `defaultThumbnailPath` is an asset path, which the house rule against assets probably excludes.
   - `ResourceContainer` on cargo items: `immutable`, `generateRandomQuality` and the composition `weight` (`gold_ore`: `immutable: true`, `generateRandomQuality: false`, `weight: 1.0`). What `generateRandomQuality` changes is not established.
-  - `CommodityDamageConfiguration.defaultExplosionParams`: `damage.damageMacro` (`damagemacro.highexplosivedamage.json`), `minPhysRadius` 2.5, `maxPhysRadius` 5.0, `friendlyFire` `Team`, and `volatilityParticleStrengthFactor` 1.0. The macro names the damage type, which [game-fire](game-fire.md) could join.
+  - `CommodityDamageConfiguration.defaultExplosionParams`: `damage.damageMacro` (`damagemacro.highexplosivedamage.json`), `minPhysRadius` 2.5, `maxPhysRadius` 5.0, `friendlyFire` `Team`, and `volatilityParticleStrengthFactor` 1.0. The macro names the [damage type](../datacore/damage-health.md#damage-types-damageinfo), which [game-fire](game-fire.md) could join.
 - **Joins with other datasets:**
   - Built (resource chain, see Source): `usedByBlueprints` (26 resources), `inManifests` (29, every distinct [game-cargo](game-cargo.md) manifest resource), `qualityOverrideBelts` (which belts roll the override curve), `minedAt` and `refinedBy`. The cargo dataset still holds names only, so `displayName` and `volatile` per manifest row are not joined there.
   - The per-rock `qualityScale` effect stays out: [dump-enhancements](../plans/specs/dump-enhancements.md) item 6 deferred it because the files don't say how it applies.
@@ -156,3 +156,16 @@ Records the game already ships, and what more could be derived from them:
   - `tradable` only checks the group name. `LifeSupportPlaceholder` is caught because it ends in `placeholder`, but a future placeholder group with another name would not be.
 
 Related: [dump-enhancements](../plans/specs/dump-enhancements.md) items 6 and 7, and [dump-reuse](../plans/specs/dump-reuse.md).
+
+## Related
+
+- [game-mining-spawns](game-mining-spawns.md): `minedAs` and `minedAt` sources
+- [game-refining](game-refining.md): same resource database; `refinedBy`
+- [game-blueprints](game-blueprints.md): cost trees behind `usedByBlueprints`
+- [game-cargo](game-cargo.md): manifests behind `inManifests`
+- [game-mining](game-mining.md): mineable elements by resource
+- [cross-dataset-derivations D4](../plans/specs/cross-dataset-derivations.md#d4-the-resource--ore--refinery--blueprint-chain): the resource chain
+- [dump-enhancements item 6](../plans/specs/dump-enhancements.md#6-quality-steps-and-share-estimates): quality steps and `shareEstimate`
+- [dump-enhancements item 7](../plans/specs/dump-enhancements.md#7-commodity-derived-flags-and-reverse-links): derived flags and reverse links
+- [damage-health](../datacore/damage-health.md#explosions-explosionparams): explosion records behind `damage[]`
+- [fire](../datacore/fire.md#dataset-gaps): proposed burnable-cargo flag

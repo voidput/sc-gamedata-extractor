@@ -17,7 +17,7 @@ Every reputation rank (`SReputationStandingParams` record): its display name, th
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `standings[]`, `byOrganisation{}`, `summary{}`. `_schema: "game-reputation@1"` follows `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys: `_source`, `_extracted`, `_build`, `standings[]`, `byOrganisation{}`, `summary{}`. `_schema: "game-reputation@1"` follows `_build` ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset)).
 
 `summary`: `standings` 380, `organisations` 239.
 
@@ -75,7 +75,7 @@ Records the game ships under `libs/foundry/records/reputation` (530 files) that 
 
 Values computable by combining datasets:
 
-- Reputation per mission and outcome: built in [game-missions](game-missions.md) (`repRewardsSets[]`, amounts resolved). Joined with the scope ladders, it would give contracts per rank-up. Consumer: starorg-codex.
+- [Reputation per mission and outcome](../plans/specs/cross-dataset-derivations.md#d2-missions-joined-to-reputation-starmap-and-law): built in [game-missions](game-missions.md) (`repRewardsSets[]`, amounts resolved). Joined with the scope ladders, it would give contracts per rank-up. Consumer: starorg-codex.
 - Rank required per mission: built in [game-missions](game-missions.md) (`requiresSets[].standing`, a `standings[].recordName`).
 - Wikelo rep per trade: built in [game-wikelo-trades](game-wikelo-trades.md) (`repRewards[]`, on 61 trades).
 
@@ -87,3 +87,13 @@ Parse gaps:
 - 25 standings are in no scope ladder. Whether they are unused is not established.
 
 Related specs: [dump-reuse](../plans/specs/dump-reuse.md), [consumer-datasets](../plans/specs/consumer-datasets.md).
+
+## Related
+
+- [game-missions](game-missions.md): `requiresSets[].standing` names these standings; resolves the reward amounts this file skips
+- [game-wikelo-trades](game-wikelo-trades.md): Wikelo reputation per trade (`repRewards[]`)
+- [datacore README](../datacore/README.md#folders-a-dataset-reads): the `reputation` folder and its root struct types
+- [live-vs-ptu](../datacore/live-vs-ptu.md#fields-added-or-removed): PTU adds `SReputationStandingParams.missionBoardIcon`
+- [cross-dataset-derivations D2](../plans/specs/cross-dataset-derivations.md#d2-missions-joined-to-reputation-starmap-and-law): the mission joins built on these standings
+- [dump-reuse E](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25): reputation listed as compatible as-is with the codex reader
+- [consumer-datasets](../plans/specs/consumer-datasets.md#contracts-to-keep-no-change-never-break): the `_build` and `_schema` contracts

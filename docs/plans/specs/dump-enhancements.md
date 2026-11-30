@@ -47,7 +47,7 @@ of this plan: a read-only gap analysis of both repos on 2026-11-23 (sc-gamedata 
 
 ## Decisions (settled 2026-11-23)
 
-1. **Short mission titles stay.** Item 2 keeps `title` when it is under 120 characters (it reads
+1. **Short mission titles stay.** [Item 2](#2-strip-prose-at-publish) keeps `title` when it is under 120 characters (it reads
    as a name) beside `titleKey`; longer mission text and every `description` go.
 2. **`description` is stripped at once, no deprecation release.** SCMCP's only dump read is the
    vendored ship preview (`src/vendor/sc-gamedata/fuzzy.ts` line 249, from this repo's
@@ -67,7 +67,7 @@ item-tags and search-index differ only by stale 2026-11-01 records left in sc-ga
 **Codex side, checked 2026-11-27** (reported by the starorg-codex session, verified in `~/git/starorg-codex`):
 
 - The Rust parity for items 1, 2, 7, 6 and 10 is still uncommitted on `feat/dump-loc-keys`, now fast-forwarded to `dev` (18 files, compiles, starorg-gamedata tests pass). `dev` itself has no `nameKey` / `nameStatus` yet.
-- Item 4a: the app's `area_place_name` fix for contested zones is done on codex `dev` (`crates/starorg-mcp/src/hints.rs`, with a test).
+- [Item 4a](#4a-area-place-classification): the app's `area_place_name` fix for contested zones is done on codex `dev` (`crates/starorg-mcp/src/hints.rs`, with a test).
 - [game-fire](../../datasets/game-fire.md) will not be ported into the codex (`crates/starorg-gamedata`); decided by the user on 2026-11-27. The Rust parity rule in this spec does not expect a codex side for `game-fire`, nor for [game-ordnance](../../datasets/game-ordnance.md) and [game-atmosphere](../../datasets/game-atmosphere.md) unless decided otherwise. The consumer matrix shows no codex reader for them.
 
 **Open:** the app's Diff (`starorg-core/src/dev/diff.rs`) has no redaction alignment, for
@@ -152,7 +152,7 @@ Built Rust-only (the TS parse is being retired on `feat/rust-switchover`), measu
     maxResults, contents, size, rarity` and `raritySource: "name"` (the fallback from the
     config name).
   - The other fields: `eligibility`, `areasTotal`, `contractAwards[]`, `wikelo[]{trade, amount,
-    source: award|inferred}` (from the resolved `trades[].rewards[]` of item 10), and
+    source: award|inferred}` (from the resolved `trades[].rewards[]` of [item 10](#10-wikelo-reward-resolved-at-parse-time)), and
     `blueprints[]{recordName, rewardContracts}`.
   - `_assumptions` holds the even-pick note. Odds are rounded to 4 significant digits.
   - LIVE: 5,930 items, 44,677 loot rows and 2,513 spawns. Cost: +3.45 MB minified (8.5 MB
@@ -181,7 +181,7 @@ Built Rust-only (the TS parse is being retired on `feat/rust-switchover`), measu
     - Rows point at `spawns[]` by position, so one new spawn point shifts the indexes after it
       and a build diff shows every such row as changed. The patch-notes summary has to resolve
       the indexes before comparing.
-    - The patch-notes summary (decision 3) is not built.
+    - The patch-notes summary ([decision 3](#decisions-settled-2026-11-23)) is not built.
     - The starorg-codex Rust parity does not apply, since the dataset is already built from
       the shared query code.
     - The golden compare flags item-sources (new fields) and item-obtain (no golden) until the
@@ -230,7 +230,7 @@ to 35,890), +2.7 KB on commodities.
   `system` comes from.
 - **Open:**
   - `spots[].place` uses only the app's rock-cracker rule, so the other area places wait
-    on 4a (join `spots[].area` to `game-item-sources` `areas[].name`).
+    on [4a](#4a-area-place-classification) (join `spots[].area` to `game-item-sources` `areas[].name`).
   - The starorg-codex Rust parity change is not done.
 
 ### Progress 2026-11-30: 10 and 5 extended (`f453fcefc`, published LIVE r8, PTU r4)
@@ -269,8 +269,8 @@ to 35,890), +2.7 KB on commodities.
 ### 1. Localisation key refs on every named record
 
 - **Add:** `nameKey`, `descriptionKey` and `nameStatus: real | placeholder | unresolved | empty`.
-- **Where:** item-tags, ships, ship-components, weapons, commodities (resources and items),
-  missions (title, giver, description), starmap, manufacturers and blueprints.
+- **Where:** item-tags, [ships](../../datasets/game-ships.md), [ship-components](../../datasets/game-ship-components.md), [weapons](../../datasets/game-weapons.md), [commodities](../../datasets/game-commodities.md) (resources and items),
+  [missions](../../datasets/game-missions.md) (title, giver, description), [starmap](../../datasets/game-starmap.md), [manufacturers](../../datasets/game-manufacturers.md) and [blueprints](../../datasets/game-blueprints.md).
 - **Port from:**
   - `crates/starorg-data/src/gamedata/mod.rs` pass 6 (`item_names`, `item_descs`,
     `resource_descs`, including the rule that a resource owns its key);
@@ -283,15 +283,15 @@ to 35,890), +2.7 KB on commodities.
 ### 2. Strip prose at publish
 
 - **Change:** extend `redactStrings` in `scripts/publish-dump.mjs` to drop `description` (and
-  long mission text) from missions, ships, starmap, commodities, manufacturers and refining.
+  long mission text) from missions, ships, starmap, commodities, manufacturers and [refining](../../datasets/game-refining.md).
   - Keep `descriptionKey`.
   - Stamp `_redacted: [fields]` in each file.
   - The local `data/` copy stays full.
-- **Depends on:** 1.
+- **Depends on:** [1](#1-localisation-key-refs-on-every-named-record).
 - **Accept when:**
   - a test publishes a fixture and finds no `description` string in any published dataset;
   - the dry run shows the size drop;
-  - the README's redaction paragraph states exactly what is removed.
+  - the README's [redaction paragraph](../../datasets/README.md#redaction) states exactly what is removed.
 
 ### 7. Commodity derived flags and reverse links
 
@@ -351,13 +351,13 @@ to 35,890), +2.7 KB on commodities.
   - a fixed `system`;
   - `oreLocations[ore].belts[]`, summed per (location, rock);
   - `spots[]{area, rock, slotShare}` from loot-area slots.
-- **Add to commodity resources:** a reverse `minedAs[]`.
+- **Add to [commodity resources](../../datasets/game-commodities.md):** a reverse `minedAs[]`.
 - **Port from:** `crates/starorg-gamedata/src/query/mined.rs` (`ore_core`, `ores_for`, belt
   summing, spots) and `crates/starorg-mcp/src/hints.rs` (`belt_place`, `system_name`).
 - **Rules:**
   - `spawnShare` is not comparable across mining kinds: document that and do not normalise it;
   - the last-word fallback in `ores_for` stays in queries, not in the dump.
-- **Depends on:** 4a, for the spot place names.
+- **Depends on:** [4a](#4a-area-place-classification), for the spot place names.
 - **Accept when:** Sadaryx appears with a spot (the Rock Cracker in Nyx) and no belt.
 
 ### 3. `game-item-obtain`: loot odds per item
@@ -378,7 +378,7 @@ to 35,890), +2.7 KB on commodities.
 
   TypeScript has only the per-item path (`src/query/obtain.ts`); port the bulk path, and memoise
   it, since Rust takes 0.6 s with rayon.
-- **Depends on:** 4a.
+- **Depends on:** [4a](#4a-area-place-classification).
 - **Accept when:**
   - output for 20 sample items matches the app's WHERE TO GET data for the same build
     (`obtain-hints.json`, game-only parts) within rounding;
@@ -387,7 +387,7 @@ to 35,890), +2.7 KB on commodities.
 ### 8. Generated-name fallback
 
 - **Add:** `nameGenerated` and `nameRule: variant | base | description | readable`, on item-tags
-  and search-index rows whose `nameStatus` is not `real`. Never overwrite `name`.
+  and [search-index](../../datasets/game-search-index.md) rows whose `nameStatus` is not `real`. Never overwrite `name`.
 - **Port from:** `crates/starorg-core/src/enhance/names.rs` (`Resolver`, `readable`,
   `variant_base`, `maker_codes`, `HIDDEN_TYPES`).
   - Port only the strict rules (exactly one match).
@@ -451,3 +451,27 @@ A new session in `~/git/sc-gamedata` can start with:
 > each with its matching starorg-codex Rust parity change. Use workflows. Do not publish.
 
 Flip `status` to `active` when work starts and to `done` when the last item merges.
+
+## Related
+
+- [game-item-tags](../../datasets/game-item-tags.md): item 1 keys and `nameStatus`; item 8 generated names (open)
+- [game-ships](../../datasets/game-ships.md): item 1 keys; item 2 strips `description`
+- [game-ship-components](../../datasets/game-ship-components.md): item 1 keys
+- [game-weapons](../../datasets/game-weapons.md): item 1 keys
+- [game-commodities](../../datasets/game-commodities.md): items 1, 2, 7 and 6; `minedAs[]` from item 5
+- [game-missions](../../datasets/game-missions.md): items 1 and 2; item 9 item links and givers
+- [game-starmap](../../datasets/game-starmap.md): items 1 and 2
+- [game-manufacturers](../../datasets/game-manufacturers.md): items 1 and 2
+- [game-blueprints](../../datasets/game-blueprints.md): item 1 (no keys: placeholder names); `rewardPools` for the app's hints
+- [game-refining](../../datasets/game-refining.md): item 2 strips its descriptions
+- [game-wikelo-trades](../../datasets/game-wikelo-trades.md): item 10 rewards and the 2026-11-30 contract trades
+- [game-item-sources](../../datasets/game-item-sources.md): item 4a area places; item 4b placement (open)
+- [game-mining-spawns](../../datasets/game-mining-spawns.md): item 5 ore keys, belts and spots
+- [game-bodies](../../datasets/game-bodies.md): item 5 planet-file resources
+- [game-item-obtain](../../datasets/game-item-obtain.md): item 3, the derived loot odds per item
+- [game-search-index](../../datasets/game-search-index.md): item 8 generated names (open)
+- [data pack conventions](../../datasets/README.md#conventions): the `Estimate`, `placeSource` and loc-key rules this spec set
+- [cross-dataset-derivations D2](cross-dataset-derivations.md#d2-missions-joined-to-reputation-starmap-and-law): built together with item 9's item links and giver resolution
+- [dump-reuse](dump-reuse.md): the closed codex reuse spec that sends further asks here
+- [rust-pipeline](rust-pipeline.md): the crate copy that took items 1, 2, 7, 6 and 10
+- [now](../now/todo.md) and [backlog](../next/backlog.md): the open items

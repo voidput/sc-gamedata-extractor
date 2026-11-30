@@ -118,3 +118,14 @@ Parse gaps:
 
 - V3 `selector.entityClasses` entries (64 objects, 26 classes) name items directly. They are kept here, and the obtain query now matches only the named classes (`selects_sel`, `crates/sc-gamedata/src/query/obtain.rs:215`; see the `game-item-obtain` note).
 - `summary.tags` is the tag index size (18,960), not a count of tags these records use.
+
+## Related
+
+- [game-item-tags](game-item-tags.md): expands tag selectors to items
+- [game-tag-index](game-tag-index.md): tag path → archetypes and secondary choices
+- [game-item-sources](game-item-sources.md): spawn slots that roll these tables
+- [game-npc-loadouts](game-npc-loadouts.md): actor body tables (`byLootTable`)
+- [game-item-obtain](game-item-obtain.md): per-item odds computed over these tables
+- [live-vs-ptu](../datacore/live-vs-ptu.md): PTU loot themes, multi-layer choices removed
+- [dump-reuse E](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25): E.5, compatible as-is
+- [changelog 2026-11-01](../changelog.md#2026-11-01): loot dataset added

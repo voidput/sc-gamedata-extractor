@@ -59,15 +59,15 @@ snares / MCsim / scsticks  .github/workflows/data-sync.yml
 
 ### Hub (`sc-gamedata-dumps`)
 
-- Publish writes `build.json` at the repo root, beside `data/` and `notes/`:
+- [Publish writes `build.json`](dump-reuse.md#a-buildjson-as-the-per-tag-manifest) at the repo root, beside `data/` and `notes/`:
   `{ build, channel, patch, branch }` (two-space JSON, `null` when unknown). It has no
   timestamp, so republishing an identical build still reads as "nothing to republish". The
   fan-out reads it instead of parsing the release title. Built: `build_manifest` in
   `crates/sc-gamedata/src/publish.rs` (byte-identical to the former `publish-dump.mjs`
   `buildManifest`, removed 2026-11-25). Publish
   always refreshes the template's `.github/`; README and NOTICE are copied only when missing.
-- `fanout.yml`, kept in `scripts/dump-repo-template/.github/workflows/` so that publish
-  installs it:
+- `fanout.yml`, kept in `scripts/dump-repo-template/.github/workflows/` so that [publish
+  installs it](../../datasets/README.md#what-a-published-tag-contains):
   - `on: release: types: [published, edited]`. `edited` covers `--republish`, which refreshes
     the notes. Also `workflow_dispatch` with a `tag` input, for backfill or a retry.
   - The job checks out the tag, reads `build.json`, and sends one
@@ -218,7 +218,7 @@ use, and 310 GB on `local-path`. See [ideas](../later/ideas.md).
    - The guard reads `_build`, which the import scripts copy from the dataset.
    - Labels survive redaction: redacted feat-branch data fed through both importers gives
      byte-identical output. Labels are resolved inline, not looked up in the string table.
-   - **Keep unredacted** in game-keybinds and game-attributes (never add them to
+   - **[Keep unredacted](../../datasets/README.md#redaction)** in game-keybinds and game-attributes (never add them to
      `PROSE_FIELDS`, nor to the Rust redaction list): `label`, `labelKey`, `optionTrees`
      (`showInvert`, `showCurve`, `invert`, `exponent`, `parent`), `optionGroup`, `platform`,
      `confirmation`, `version`.
@@ -235,7 +235,7 @@ use, and 310 GB on `local-path`. See [ideas](../later/ideas.md).
    - The committed fire files stay on the old bake until
      [consumer-datasets](consumer-datasets.md) items 1 and 2 land (fuel tanks, explosive
      `hitExplosion`).
-7. **MCsim, ordnance.** The field list is in [consumer-datasets](consumer-datasets.md) item 3. Move the raw-record reads of `build_ordnance.py` and
+7. **MCsim, ordnance.** The field list is in [consumer-datasets](consumer-datasets.md#3-game-ordnance-mcsim-new-dataset) item 3. Move the raw-record reads of `build_ordnance.py` and
    `missile_controllers.py` into a sc-gamedata [game-ordnance](../../datasets/game-ordnance.md) domain. Follow the `game-fire`
    handoff precedent. Since the TS parse was removed (2026-11-25, see
    [rust-pipeline](rust-pipeline.md)) a new domain is written in Rust only, in this crate and
@@ -262,3 +262,16 @@ use, and 310 GB on `local-path`. See [ideas](../later/ideas.md).
 - Should HOTFIX sync as LIVE? It is published `--latest=false` and is not a prerelease.
 - Combining the three sites into one is out of scope here. They already share `starorg.tools`
   subdomains.
+
+## Related
+
+- [game-starmap](../../datasets/game-starmap.md), [game-ship-components](../../datasets/game-ship-components.md), [game-quantum](../../datasets/game-quantum.md), [game-ships](../../datasets/game-ships.md): what snares bakes
+- [game-weapons](../../datasets/game-weapons.md), [game-fire](../../datasets/game-fire.md): with ships and components, what MCsim's fire bake reads
+- [game-ordnance](../../datasets/game-ordnance.md): the dataset that replaces MCsim's raw-record ordnance reads (step 7)
+- [game-keybinds](../../datasets/game-keybinds.md), [game-attributes](../../datasets/game-attributes.md): what Bindscape bakes (step 5)
+- [data pack](../../datasets/README.md#fan-out): fan-out and the `build.json` fields as built
+- [consumer-datasets](consumer-datasets.md): the dataset changes the tools asked for while moving onto the hub
+- [dump-reuse](dump-reuse.md#f-revisions-instead-of-silent-tag-moves-2026-11-25): the `revision` field snares may compare
+- [rust-pipeline](rust-pipeline.md): the Rust `publish` the hook and `make publish` run
+- [ideas](../later/ideas.md): the unattended launcher option
+- [backlog](../next/backlog.md): steps 4–7 on the consumer side

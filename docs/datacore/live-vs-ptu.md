@@ -6,9 +6,9 @@ updated: 2026-11-27
 
 # LIVE 4.10.201.48085 vs PTU 5.0.202.46035
 
-What differs between the two installed builds across the whole DataCore, from `scripts/dcb_census.py diff`. It compares structure and value sets, not individual records: a field appears in the last table when the set of values it takes (or, for a field with many values, its numeric range) is different on PTU. A balance change that moves one item inside an unchanged range does not show here; `make changes` and `make notes` cover per-item changes for the published datasets.
+What differs between the two installed builds across the whole DataCore, from `scripts/dcb_census.py diff`. It compares structure and value sets, not individual records: a field appears in the last table when the set of values it takes (or, for a field with many values, its numeric range) is different on PTU. A balance change that moves one item inside an unchanged range does not show here; `make changes` and `make notes` cover [per-item changes for the published datasets](../datasets/README.md#what-a-published-tag-contains).
 
-Reading the last table: for a field with few distinct values the columns list the values found on one build only (so "—" on the LIVE side means PTU only added values). Presentation structs (audio, UI canvases, cameras, animation, colours), pointers, GUIDs and paths are left out of that table; 230 such rows were dropped. Fire-relevant differences are called out in [fire](fire.md), and each system note has its own LIVE vs PTU section.
+Reading the last table: for a field with few distinct values the columns list the values found on one build only (so "—" on the LIVE side means PTU only added values). Presentation structs (audio, UI canvases, cameras, animation, colours), pointers, GUIDs and paths are left out of that table; 230 such rows were dropped. Fire-relevant differences are called out in [fire](fire.md), and each [system note](README.md#system-notes) has its own LIVE vs PTU section.
 
 ## Headlines
 
@@ -19,9 +19,9 @@ Reading the last table: for a field with few distinct values the columns list th
 - Item recovery (claim, delivery, repair timers and costs) is restructured: thirteen flat fields on `ItemRecoveryEconomyParams` are replaced by `cooldownParams`, `deliveryParams`, `repairParams`.
 - Crafting gains time modifiers (`CrafterComponentParams.baseCraftingTime`, `modifiers`, `CraftingModifierType_Time`).
 - Mining gains `MiningGlobalParams.compositionMassMultiplier`.
-- Rooms: `SEntityComponentRoomConnectorParams.rotation` is new, hazard area shapes gain `positionParams`, and every thruster's temperature block switches `useParentRoomOccupant` to true (1,486 records).
-- Flight: `SCOptionalThrustParams` is gone.
-- Explosions reach further: `ExplosionParams` radii top out at 2,000 m on PTU against 250 m on LIVE.
+- [Rooms](rooms-atmosphere.md#live-vs-ptu): `SEntityComponentRoomConnectorParams.rotation` is new, hazard area shapes gain `positionParams`, and every [thruster's temperature block](item-resource-network.md#thrusters) switches `useParentRoomOccupant` to true (1,486 records).
+- [Flight](quantum-flight.md#live-vs-ptu): `SCOptionalThrustParams` is gone.
+- [Explosions reach further](damage-health.md#live-vs-ptu): `ExplosionParams` radii top out at 2,000 m on PTU against 250 m on LIVE.
 
 ## Record folders
 
@@ -537,3 +537,15 @@ Reading the last table: for a field with few distinct values the columns list th
 | `VehicleComponentParams.typesToHitWithExplosions` | — | AttachedPart, GroundVehicleMissileLauncher |
 | `WakeMFXEntityParams.sizeScaleMultiplier` | — | 1.0 |
 | `WeatherEffects_Atmosphere_PropertyValue.propertyType` | Humidity | — |
+
+## Related
+
+- [DataCore record map](README.md): both builds' record, folder and struct counts, and which folders the datasets read
+- [fire](fire.md#live-vs-ptu): fire rules identical; PTU adds missile templates with igniters
+- [item-resource-network](item-resource-network.md#live-vs-ptu): power distribution 0.5 → 0.2, shield generation, fuel resource rename
+- [damage-health](damage-health.md#live-vs-ptu): shield, armour and turret rebalance, explosion radii to 2,000 m
+- [ordnance-sensors](ordnance-sensors.md#live-vs-ptu): 13 new missile records, radar contact types, bomb racks
+- [quantum-flight](quantum-flight.md#live-vs-ptu): EVA thrust, star map presets and route flags, flight controller changes
+- [rooms-atmosphere](rooms-atmosphere.md#live-vs-ptu): suit oxygen, helmets, connectors, hazard areas, Nyx templates
+- [The data pack](../datasets/README.md): published PTU tags built from 5.0.202.46035
+- [changelog 2026-11-27](../changelog.md#2026-11-27): the DataCore pass this diff belongs to

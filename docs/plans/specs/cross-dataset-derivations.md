@@ -78,7 +78,7 @@ Then join them:
 - Wikelo: rep per trade from `ContractResult_LegacyReputation`
   ([game-wikelo-trades](../../datasets/game-wikelo-trades.md)).
 
-Overlaps [dump-enhancements](dump-enhancements.md) item 9 (mission item links) and the giver
+Overlaps [dump-enhancements](dump-enhancements.md#9-mission-and-quest-item-links) item 9 (mission item links) and the giver
 resolution there. Do both in one pass.
 
 Consumers: codex (missions tab, MCP), SCMCP.
@@ -89,7 +89,7 @@ Per mission: `module` (`missionModule` without `libs/subsumption/missions/` and 
 
 Two departures from the wording above. Reputation needs and rewards are indices into top-level `requiresSets[]` (169 sets of `{faction, scope, comparison, standing}`) and `repRewardsSets[]` (269 sets), because inline they cost about 870 KB against about 230 KB; `partialPayouts[]` (2 tables of `{minPercent, maxPercent, rewardMultiplier}`) works the same way. Hauling is resources, not items: `missionbroker` records have no `haulingOrderContent`, their orders are `HaulingOrder_Resource` (2010 orders on 853 missions). A `HaulingOrder_EntityClass` branch exists for `item`, but the type has no instance on LIVE, so its field name is unverified.
 
-`repRewardsSets[]` follows Decision 1: 5 slots in record order, entries `{faction, scope, amount}`, with an `_assumptions` entry saying the outcome per slot is not stated. `standing` is spelled as `game-reputation.standings[].recordName`; all 67 used are present there. Only And and parentheses appear in `reputationRequirements`; any other operator warns. One mission (`pu_delivery_local_legal_outpost_pyro`) has a requirement with no terms, hence 1570 not 1571.
+`repRewardsSets[]` follows [Decision 1](#decisions-2026-11-25): 5 slots in record order, entries `{faction, scope, amount}`, with an `_assumptions` entry saying the outcome per slot is not stated. `standing` is spelled as `game-reputation.standings[].recordName`; all 67 used are present there. Only And and parentheses appear in `reputationRequirements`; any other operator warns. One mission (`pu_delivery_local_legal_outpost_pyro`) has a requirement with no terms, hence 1570 not 1571.
 
 New top-level tables: `givers{}` (21 rows of `{name, nameKey, faction}`), `factions{}` (24 rows of `{name, nameKey}`), `places{}` (98 rows of `{name, system, jurisdiction | jurisdictionEstimate}`), `localities{}` (9, each a list of place record names), `usedByMissions{items, resources}` (11 items, 32 resources, each `{missions[≤20, live first], total}`), `summary.links` (per-join counts) and `_assumptions` (2 entries).
 
@@ -115,7 +115,7 @@ Consumers: codex (missions tab, MCP), SCMCP.
   - **V3 `entityClasses` selectors** are read as "anything" (`query/obtain.rs:176/196`): 64 loot
     objects name 26 classes. This is a correctness fix for `game-item-obtain`.
   - **Classes with no [game-item-tags](../../datasets/game-item-tags.md) row:** 214 blueprint products and 55 NPC gear classes.
-    Give them minimal identity rows, so that D1 `wornBy` and blueprint sources have somewhere
+    Give them minimal identity rows, so that [D1](#d1-reverse-links-where-it-is-used--where-it-comes-from) `wornBy` and blueprint sources have somewhere
     to live. The codex doesn't need these (it said so 2026-11-25), so this is for SCMCP and
     completeness. **Open:** do we want it?
 - V3 `optionalData` (`choiceLimit`, `chanceToExist`, `stackSize`, …), spawn-with rules (111
@@ -125,7 +125,7 @@ Consumers: codex (missions tab, MCP), SCMCP.
 **Built (2026-11-25, merged to main).** LIVE 4.10.201.48085. No `_schema` bumps: fields and rows are added, nothing is renamed or retyped.
 
 - **V3 `entityClasses` selectors** (`query/obtain.rs`): a selector naming classes now picks only those classes. 32 selectors (64 `entityClasses` objects) name 26 classes, all tagged CanGenerateAsLoot and all class-only (no tags beside them). In `game-item-obtain`, `withOtherTables` goes 3,856 → 1,724; from this fix alone `withLoot` goes 4,033 → 3,888 and `lootRows` 10,508 → 9,468. Example: `Carryable_1H_CY_Physical_Currency_Scrip_Council_1` is 0.08333 per roll (1 of weights 10+1+1) on the 9 CouncilScrip actor tables, where it was 0.00002138.
-- **Identity rows in `game-item-tags`** (decision 2): 229 rows with empty `tags`, `size` and `grade` from `AttachDef`, and `source`: 214 `blueprint` (all really named) and 15 `npcGear` (all placeholder-named, `isTemplate`). All 229 match their item records on id, type, subType, size and grade. The 12,894 existing rows are byte-identical and in the same order; `summary.items` is 13,123 and `summary.identityRows{blueprint, npcGear}` is new. The other 40 of the 55 NPC gear classes have no item record anywhere in the DataCore (e.g. `basl_undersuit_01_01_01`, `brunt_outfit_04`, `klwe_pistol_ballistic_01`), so they get no row.
+- **Identity rows in `game-item-tags`** ([decision 2](#decisions-2026-11-25)): 229 rows with empty `tags`, `size` and `grade` from `AttachDef`, and `source`: 214 `blueprint` (all really named) and 15 `npcGear` (all placeholder-named, `isTemplate`). All 229 match their item records on id, type, subType, size and grade. The 12,894 existing rows are byte-identical and in the same order; `summary.items` is 13,123 and `summary.identityRows{blueprint, npcGear}` is new. The other 40 of the 55 NPC gear classes have no item record anywhere in the DataCore (e.g. `basl_undersuit_01_01_01`, `brunt_outfit_04`, `klwe_pistol_ballistic_01`), so they get no row.
 - **`game-tag-index`** (`game-tag-index@1`, 1,052,503 bytes minified): `classes[]` (the 12,894 tagged classes, in `game-item-tags` order) and `tags{<path>: {items[], matchCount, archetypes[], secondaryChoices[]}}`. `items` are indices into `classes` of items carrying the path itself; `matchCount` counts items carrying it or a path below it, which is how a loot selector matches. `archetypes` are the `game-loot` archetypes whose primary entries or secondary groups (weight above 0) name the path as a positive tag, with inline V3 table archetypes named `<table>:<entry>`; `secondaryChoices` are the single-layer choice records (the 15 multi-layer records only name those). Summary: 1,680 tags, 1,404 with items, 168 selected, 394 archetypes, 10 choice records. Exact matches only, no estimates.
 - **`wornBy` in `game-item-obtain`** (D1): `wornBy[[actors[], chanceEstimate]]` with `wornByColumns` and a top-level `actors[]` (2,004 names, sorted); top 12 actors per item, `wornByTotal` when there are more. The chance is the actor's best `game-npc-loadouts` `items[].chance` for the item; the 1 unlootable actor is left out. 2,407 items, 4,720 rows, 14,286 actor references, 480 with `wornByTotal`. A sixth `_assumptions` entry covers it, including that a loadout row's `requires` condition is not carried (4 items on LIVE). A template item is now listed when an NPC wears it (44 on LIVE).
 - **Resulting `game-item-obtain`:** items 5,930 → 6,194, `withBlueprints` 1,416 → 1,630, `withWikelo` 65 → 66, `bestFixed` 105 → 110, `bestLoose` 178 → 193, `withLoot` 3,904, `lootRows` 9,492. Of the 90 gear-only classes, 50 gain a row; the other 40 are the record-less ones above. 1,630 of 1,633 blueprint products carry `blueprints`; the 3 left are unnamed templates no NPC wears (`COOL_AEGS_S04_Javelin_SCItem`, `RADR_GNRP_S03_Idris_TEMP`, `RADR_RSI_S04_Polaris`).
@@ -148,7 +148,7 @@ Per [game-commodities](../../datasets/game-commodities.md) resource:
 Also emit `descriptionKey` / `rawDescriptionKey` / `refinedDescriptionKey` and a per-process
 `nameKey` in `game-refining`. Today the published file has no keys for its redacted prose, so
 the codex's local `global.ini` fill can't work for it.
-[dump-reuse](dump-reuse.md) decision 2 depends on this, so it is the most urgent part of D4.
+[dump-reuse](dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25) decision 2 depends on this, so it is the most urgent part of D4.
 
 Consumers: codex commodity detail and mining tab, SCMCP.
 
@@ -170,7 +170,7 @@ Consumers: codex commodity detail and mining tab, SCMCP.
     `CRUS_Spirit_A1`'s bomb is missing.
   - `DynamicPowerPool.maxItemCount` entries are skipped, so `powerPools` is only `WeaponGun`.
 - **Then per vehicle:**
-  - `totals.coolantDraw`, `powerDraw` by state, and `signature{em, ir}` from the stock
+  - `totals.coolantDraw`, `powerDraw` [by state](../../datacore/item-resource-network.md#state-to-power-coolant-and-fuel-per-item-type), and `signature{em, ir}` from the stock
     components;
   - `salvage{heads, modifiers, storageScu}` (Reclaimer 448 SCU);
   - `fireParts[]`, the item ids from [game-fire](../../datasets/game-fire.md).
@@ -181,13 +181,13 @@ Consumers: codex commodity detail and mining tab, SCMCP.
 - Consumers: sc-telemetry (salvage gating), MCsim (`build_fire.py` builds `fireParts` itself
   today), codex.
 
-**Built (2026-11-25, merged to main).** `parse_loadout` now files `Bomb`, `Battery`, `SalvageHead`, `SalvageModifier` and `SalvageInternalStorage` items: `loadout.bombs[]` (`item`, `name`, `size`, `rack`, `damage` from `SCItemBombParams`, `count`), `loadout.batteries[]`, `loadout.salvageHeads[]` (`mount`), `loadout.salvageModifiers[]` (`head`) and `loadout.salvageStorage[]` (`scu` = the record's `ResourceContainer.capacity.standardCargoUnits`). `totals` gains `bombs`, `bombDamage`, `salvage{heads, modifiers, storageScu}` and `byStateEstimate{<state>: {powerDraw, coolantDraw, em, ir}}`; `missiles`, `missileDamage` and `totals.weapons` keep their meaning (bombs are counted apart). `capabilities.salvage` is now the role or a stock salvage head, and `game-salvage` gains `vehicles[]` (sorted record names, the shape sc-telemetry's `salvage_classes` reads) and `summary.vehicles`. Each vehicle also gets `dynamicPowerPools{itemType: maxItemCount}` (a sibling of `powerPools`, -1 kept as recorded, so `powerPools` stays pool sizes only) and `fireParts[]` (stock item ids that `game-fire` lists with nonzero health, over MCsim `build_fire.py`'s slots plus bombs). `game-ships` gets a top-level `_assumptions` (2 entries). Two deviations from the text above: Decision 3's `totals.byState` is published as `totals.byStateEstimate` (Rules' Estimate suffix), and a state other than `Online` gets a row only when its sums differ from Online's. LIVE 4.10.201.48085, 1104 vehicles: salvage lists and `totals.salvage` on 34 (Reclaimer 2 heads / 4 modifiers / 448 SCU, `GAMA_Hyun` 2 / 2 / 40); bombs on 15 (`CRUS_Spirit_A1`: 10 × `BOMB_S05_FSKI`, 46702 each, `bombDamage` 467020); batteries on 0 (no stock `Battery` item); `byStateEstimate` on 1088, `Online` only, because no ship item record has two states that differ in Power or Coolant consumption or EM / IR signature (a quantum drive's `Travelling` differs only in `QuantumFuel`); `coolantDraw` is 0 on 1085 and 87 on 3; `dynamicPowerPools` on 1104 (1064 carry the same six entries); `fireParts` on 1088 (8513 ids). `game-salvage.vehicles` has 34 names, equal to the vehicles with `loadout.salvageHeads`; `capabilities.salvage` is true on 35 (those plus `RSI_Salvation_Template`, by role), and `GAMA_Hyun` is the only vehicle whose capabilities changed (`salvage` false → true). Review recomputed every new field for all 1104 vehicles from the raw records and from `game-fire` / `game-ship-components`: 0 mismatches. Against the published baseline, 31 of 33 datasets are identical; `game-ships` grows 3926173 → 4447884 bytes minified (+521711, +13.3%: `fireParts` 266 KB, `dynamicPowerPools` 136 KB, `byStateEstimate` 93 KB, salvage ~22 KB, bombs ~4 KB) and `game-salvage` 406 → 2082. All new fields are optional: no `_schema` bump, no registry change, capability key names unchanged. `cargo test`: 448 + 8 + 3 passed, 0 failed; clippy `--all-targets`: 0 warnings.
+**Built (2026-11-25, merged to main).** `parse_loadout` now files `Bomb`, `Battery`, `SalvageHead`, `SalvageModifier` and `SalvageInternalStorage` items: `loadout.bombs[]` (`item`, `name`, `size`, `rack`, `damage` from `SCItemBombParams`, `count`), `loadout.batteries[]`, `loadout.salvageHeads[]` (`mount`), `loadout.salvageModifiers[]` (`head`) and `loadout.salvageStorage[]` (`scu` = the record's `ResourceContainer.capacity.standardCargoUnits`). `totals` gains `bombs`, `bombDamage`, `salvage{heads, modifiers, storageScu}` and `byStateEstimate{<state>: {powerDraw, coolantDraw, em, ir}}`; `missiles`, `missileDamage` and `totals.weapons` keep their meaning (bombs are counted apart). `capabilities.salvage` is now the role or a stock salvage head, and `game-salvage` gains `vehicles[]` (sorted record names, the shape sc-telemetry's `salvage_classes` reads) and `summary.vehicles`. Each vehicle also gets `dynamicPowerPools{itemType: maxItemCount}` (a sibling of `powerPools`, -1 kept as recorded, so `powerPools` stays pool sizes only) and `fireParts[]` (stock item ids that `game-fire` lists with nonzero health, over MCsim `build_fire.py`'s slots plus bombs). `game-ships` gets a top-level `_assumptions` (2 entries). Two deviations from the text above: [Decision 3](#decisions-2026-11-25)'s `totals.byState` is published as `totals.byStateEstimate` (Rules' Estimate suffix), and a state other than `Online` gets a row only when its sums differ from Online's. LIVE 4.10.201.48085, 1104 vehicles: salvage lists and `totals.salvage` on 34 (Reclaimer 2 heads / 4 modifiers / 448 SCU, `GAMA_Hyun` 2 / 2 / 40); bombs on 15 (`CRUS_Spirit_A1`: 10 × `BOMB_S05_FSKI`, 46702 each, `bombDamage` 467020); batteries on 0 (no stock `Battery` item); `byStateEstimate` on 1088, `Online` only, because no ship item record has two states that differ in Power or Coolant consumption or EM / IR signature (a quantum drive's `Travelling` differs only in `QuantumFuel`); `coolantDraw` is 0 on 1085 and 87 on 3; `dynamicPowerPools` on 1104 (1064 carry the same six entries); `fireParts` on 1088 (8513 ids). `game-salvage.vehicles` has 34 names, equal to the vehicles with `loadout.salvageHeads`; `capabilities.salvage` is true on 35 (those plus `RSI_Salvation_Template`, by role), and `GAMA_Hyun` is the only vehicle whose capabilities changed (`salvage` false → true). Review recomputed every new field for all 1104 vehicles from the raw records and from `game-fire` / `game-ship-components`: 0 mismatches. Against the published baseline, 31 of 33 datasets are identical; `game-ships` grows 3926173 → 4447884 bytes minified (+521711, +13.3%: `fireParts` 266 KB, `dynamicPowerPools` 136 KB, `byStateEstimate` 93 KB, salvage ~22 KB, bombs ~4 KB) and `game-salvage` 406 → 2082. All new fields are optional: no `_schema` bump, no registry change, capability key names unchanged. `cargo test`: 448 + 8 + 3 passed, 0 failed; clippy `--all-targets`: 0 warnings.
 
 ### D6. Trip, quantum and fit estimates (all `Estimate`)
 
 - `minimumQuantumStartEstimate` per body: from [game-quantum](../../datasets/game-quantum.md) `minimumAltitudeForQuantum` and
   `game-starmap` body `size`. "`size` is a radius" is snares' reading, not stated by the record.
-- Route time and fuel: starmap positions plus drive `splineJumpParams` (read the full set;
+- [Route time and fuel](../../datacore/quantum-flight.md#quantum-drive): starmap positions plus drive `splineJumpParams` (read the full set;
   only `driveSpeed` is read today). The acceleration model is not stated, so this stays an
   estimate, or waits until the records state it.
 - "What fits": a container's `maxPermittedItemSize` / capacity against an item's
@@ -211,7 +211,7 @@ Consumers: codex commodity detail and mining tab, SCMCP.
 
 ### D8. More search-index entry kinds
 
-- Add commodities and places to `game-search-index`: 958 visible starmap locations, 871 with a
+- Add [commodities](../../datasets/game-commodities.md) and [places](../../datasets/game-starmap.md) to `game-search-index`: 958 visible starmap locations, 871 with a
   real `displayName`.
 - Add a `nameKey` column, so clients can show names from the player's own `global.ini`.
 - Same pass, two fixes: `_source` still names the deleted `src/search-index.ts`, and the file has
@@ -221,7 +221,7 @@ Consumers: codex commodity detail and mining tab, SCMCP.
 **Built (2026-11-25, merged to main, covers D7 and D8).** Built (Rust, branch feat/d7d8-makers-search; worktree /home/zedwil/git/worktrees/sc-gamedata-d7d8-makers-search; not committed; docs/ untouched). Verified on LIVE 4.10.201.48085.
 
 D7 — manufacturers
-- [game-manufacturers](../../datasets/game-manufacturers.md): `manufacturers[].recordCode` is the record's own `Code`, or `null` when empty. Set on 126 of 131 rows; differs from `code` on 23 (`AEGS`→`AEG`, `MISC`→`MIS`, `GREY`→`GLSN`, ...); null on `Paint_Test_01`, `Paint_Test_02`, `XIAN`, `QRT`, `STOR`. `code` stays the key (Decision 4).
+- [game-manufacturers](../../datasets/game-manufacturers.md): `manufacturers[].recordCode` is the record's own `Code`, or `null` when empty. Set on 126 of 131 rows; differs from `code` on 23 (`AEGS`→`AEG`, `MISC`→`MIS`, `GREY`→`GLSN`, ...); null on `Paint_Test_01`, `Paint_Test_02`, `XIAN`, `QRT`, `STOR`. `code` stays the key ([Decision 4](#decisions-2026-11-25)).
 - game-ships: `vehicles[].manufacturerCode` (the `byCode` key, e.g. `AEGS` for `aegs`) and `manufacturerName`, inserted right after `manufacturer`, matched to `byCode` ignoring case. 1103 of 1103 vehicles with a manufacturer resolve.
 - game-item-tags: `items[].manufacturerCode` and `manufacturerName`, same placement. 6738 of 6921 items with a manufacturer resolve; the code differs from `manufacturer` on 41 (`CRLF_MEDGUN`→`CRLF_Medgun`, `GRIN_WEAPONS`→`GRIN_Weapons`). 183 stay unresolved because their code is not in `byCode`: VOLT 70, UNKN 52, LBCO 30, MICROTECH 14, UILO_C 6, UILO_C_2 2, PLACEHOLDER 2, SHOP_KLESCHER 2, TRAVELER 2, FTA 1, GRIMHEX 1, NYX_A 1.
 - Implementation: `Vehicle` and `ItemTags` structs are untouched; the fields are inserted into the serialized rows by new helpers in `domains/manufacturers.rs` (`MANUFACTURER_FILTER`, `names_by_code`, `add_manufacturer_names`). Each domain gets one appended filter entry and two lines in `parse()`.
@@ -283,3 +283,23 @@ Files changed
 4. **D7 manufacturer code: keep the short name, add `Code`.** `manufacturerCode` stays the short
    name every consumer keys on today (`AEGS`). The record's own `Code` is published beside it as
    `recordCode` (`AEG`, or `null` when empty). No ids change and there's no `_schema` bump.
+
+## Related
+
+- [game-ship-components](../../datasets/game-ship-components.md): D1 `stockOn[]`; D6 `spline*` drive stats
+- [game-weapons](../../datasets/game-weapons.md), [game-ammo](../../datasets/game-ammo.md): D1 `mountedOn[]` and `firedBy[]`
+- [game-item-obtain](../../datasets/game-item-obtain.md): D1 `wornBy`; D3 selector fix and identity-row sources
+- [game-npc-loadouts](../../datasets/game-npc-loadouts.md): the actor chances behind `wornBy`
+- [game-missions](../../datasets/game-missions.md): D2 joins
+- [game-reputation](../../datasets/game-reputation.md), [game-law](../../datasets/game-law.md): the standings and jurisdictions D2 names
+- [game-wikelo-trades](../../datasets/game-wikelo-trades.md): D2 `repRewards[]`
+- [game-tag-index](../../datasets/game-tag-index.md), [game-loot](../../datasets/game-loot.md), [game-item-tags](../../datasets/game-item-tags.md): D3 index, archetypes and identity rows; D7 maker fields
+- [game-commodities](../../datasets/game-commodities.md), [game-mining-spawns](../../datasets/game-mining-spawns.md), [game-refining](../../datasets/game-refining.md), [game-blueprints](../../datasets/game-blueprints.md), [game-cargo](../../datasets/game-cargo.md): the D4 chain
+- [game-ships](../../datasets/game-ships.md), [game-salvage](../../datasets/game-salvage.md), [game-fire](../../datasets/game-fire.md): D5 totals, salvage and `fireParts[]`
+- [game-starmap](../../datasets/game-starmap.md), [game-quantum](../../datasets/game-quantum.md): D6 quantum start estimate; D8 places
+- [game-manufacturers](../../datasets/game-manufacturers.md), [game-search-index](../../datasets/game-search-index.md): D7 and D8
+- [item-resource-network](../../datacore/item-resource-network.md): the power and coolant states behind D5 `byStateEstimate`
+- [quantum-flight](../../datacore/quantum-flight.md): the drive and global quantum fields behind D6
+- [dump-enhancements](dump-enhancements.md): item 9 done together with D2
+- [dump-reuse](dump-reuse.md): decision 2, which the D4 keys unblock
+- [changelog](../../changelog.md#2026-11-25): D1–D8 landed

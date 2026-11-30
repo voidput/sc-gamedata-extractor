@@ -14,11 +14,11 @@ status: done
 
 Changes to the published datasets that the tool repos asked for while moving onto the dumps
 hub ([tool-data-sync](tool-data-sync.md)), collected 2026-11-25. They land after the Rust
-switch-over ([rust-pipeline](rust-pipeline.md) step 4, branch `feat/rust-switchover`). If the TS
+switch-over ([rust-pipeline](rust-pipeline.md#steps) step 4, branch `feat/rust-switchover`). If the TS
 parse is gone by then, they are Rust-only; if not, the TS + Rust rule applies. The
 starorg-codex app's asks are in [dump-reuse](dump-reuse.md).
 
-Rules, as in [dump-enhancements](dump-enhancements.md):
+Rules, as in [dump-enhancements](dump-enhancements.md#rules-for-every-item):
 - Values come from extracted records.
 - Fields that rest on an assumption are marked as estimates.
 - No prose.
@@ -54,14 +54,14 @@ Rules, as in [dump-enhancements](dump-enhancements.md):
 
 ## 1. `game-fire`: fuel tanks (MCsim)
 
-`items[]` has no `FuelTank` / `QuantumFuelTank` entries, so 10 parts are lost:
+[`items[]`](../../datasets/game-fire.md) has no `FuelTank` / `QuantumFuelTank` entries, so 10 parts are lost:
 `fuelpod_misc_standard`, `fuelpod_stor_secure`, `misc_fuelrefinery_l` and `misc_fuelrefinery_r`
 (on the Starfarer, Starfarer Gemini, Starfarer Teach's and Starlite). Add them in the same shape
 as the other items: `health`, `damageMultipliers`, `ignite`, `deathExplosion`, and so on.
 
 **Built (Rust, branch `feat/rust-fire-caps`).** Items whose `AttachDef.Type` is `FuelTank`,
 `QuantumFuelTank` or `ExternalFuelTank` are listed whatever their fire path, when the record
-has a health pool or a death explosion. The fuel pods (`fuelpod_misc_standard`,
+has a [health pool](../../datacore/damage-health.md#health-pool-shealthcomponentparams) or a [death explosion](../../datacore/damage-health.md#explosions-explosionparams). The fuel pods (`fuelpod_misc_standard`,
 `fuelpod_stor_secure`) are `ExternalFuelTank`, so that type is included too. LIVE
 4.10.201.48085: 33 tanks added (31 `ExternalFuelTank`, 2 `FuelTank`), items 490 → 523. All four
 named parts are present, e.g. `misc_fuelrefinery_l`: health 10000, `deathExplosion` physical
@@ -72,7 +72,7 @@ them would hold a name and nothing else, and `build_fire.py` skips parts without
 ## 2. `game-fire`: hit detonation for explosives (MCsim)
 
 For Missile, Bomb and SpaceMine items, add
-`hitExplosion: { damage: {…}, minRadius, maxRadius }` from the item's missile component
+`hitExplosion: { damage: {…}, minRadius, maxRadius }` from the item's [missile component](../../datacore/ordnance-sensors.md#missile-scitemmissileparams)
 `explosionParams`.
 
 Bombs are not in `game-weapons.missiles`, so today `bomb_s03_fski_thunderball`, `bomb_s05_fski`
@@ -91,7 +91,7 @@ Size with item 1 (extract, not `publish-dry`): `game-fire.json` 597885 → 63440
 ## 3. `game-ordnance` (MCsim, new dataset)
 
 MCsim's ordnance bake (`build_ordnance.py`, `missile_controllers.py`) stays local until this
-lands. These are the raw fields it reads today:
+lands. These are the [raw fields it reads today](../../datacore/ordnance-sensors.md#game-ordnance-spec-field-by-field):
 
 - **Missiles**
   - Source: `entities/scitem/ships/weapons/missiles/misl_*.json`. Skip templates and any record
@@ -218,3 +218,20 @@ Re-check on each new build once `game-keybinds` is published.
 ## Order
 
 After the switch-over: 1 and 2 (small, and unblock MCsim's fire publish) → 4 → 3.
+
+## Related
+
+- [game-fire](../../datasets/game-fire.md): items 1 and 2, fuel tanks and `hitExplosion`
+- [game-ordnance](../../datasets/game-ordnance.md): item 3, the new dataset
+- [game-ships](../../datasets/game-ships.md): item 4 `capabilities`; the `_build` and capability-key contracts
+- [game-salvage](../../datasets/game-salvage.md): the vehicle list behind `capabilities.salvage`
+- [game-keybinds](../../datasets/game-keybinds.md): item 5 and the Bindscape and sc-telemetry contracts
+- [game-attributes](../../datasets/game-attributes.md): the Bindscape contract
+- [game-starmap](../../datasets/game-starmap.md): the snares `_build` contract
+- [game-weapons](../../datasets/game-weapons.md): missile damage totals that `hitExplosion` matches
+- [fire](../../datacore/fire.md): the fire records behind game-fire items 1 and 2
+- [damage-health](../../datacore/damage-health.md): health pools and explosions on the fire items
+- [ordnance-sensors](../../datacore/ordnance-sensors.md): missiles, racks, controllers and countermeasures behind item 3
+- [data pack consumers](../../datasets/README.md#consumers): who reads which file today
+- [tool-data-sync](tool-data-sync.md): the hub move these asks came from
+- [backlog](../next/backlog.md): MCsim's `build_ordnance.py` onto game-ordnance

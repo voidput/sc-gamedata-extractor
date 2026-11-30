@@ -271,9 +271,9 @@ That the same order applies to `baseSignatureParams.signatures`, `SCItemRadarCom
 | Weapon and thruster spikes | `SSCSignatureEmitterParams` (`activeSignature` 20, 50 or 100; `fullDecayTime` 1 or 2 s) on the fire action of 7 guns and on 13 thrusters | | no |
 | Fixed base signature | `radarProperties.baseSignatureParams.signatures[8]` | null on vehicles; on ship items only EM 10 on shields, quantum drives and power plants | [game-mining-spawns](../datasets/game-mining-spawns.md) reads index 4 for mineables |
 
-The vehicle record itself holds only the cross section. `baseSignatureParams` is null on `aegs_gladius`. IR and EM are sums over fitted items (stated by where the numbers are; the summing rule is inference). `EntityTemperatureSignature` reads as: IR = `temperatureToIR` × (temperature − `minimumTemperatureForIR`) above the minimum (inference from the two names; the default pair on the 20127 disabled instances is 250 K and 6.0). `globalDBFactor` and `globalAmbientIRFactor` are 1.0.
+The vehicle record itself holds only the cross section. `baseSignatureParams` is null on `aegs_gladius`. IR and EM are [sums over fitted items](../plans/specs/cross-dataset-derivations.md#d5-per-ship-totals-from-loadout--components) (stated by where the numbers are; the summing rule is inference). `EntityTemperatureSignature` reads as: IR = `temperatureToIR` × (temperature − `minimumTemperatureForIR`) above the minimum (inference from the two names; the default pair on the 20127 disabled instances is 250 K and 6.0). `globalDBFactor` and `globalAmbientIRFactor` are 1.0.
 
-`SSCRadarContactProperites.emissionModifierParams` is null on all 7117 LIVE instances, and `deathParams` is null on all. `ItemSuitArmorSignatureParams` (3347) is the FPS equivalent and is read by the armour dataset.
+`SSCRadarContactProperites.emissionModifierParams` is null on all 7117 LIVE instances, and `deathParams` is null on all. `ItemSuitArmorSignatureParams` (3347) is the FPS equivalent and is read by [the armour dataset](../datasets/game-armor.md).
 
 ## Radar
 
@@ -351,7 +351,7 @@ Gun-side lock parameters are in `vehiclecombat` (`SAimableTargetAuto.trackingAng
 
 The three `transponder/` records are entities of `AttachDef.Type` Transponder whose `SSCSignatureSystemParams.radarProperties` is null. The names (`trns_transponder_em_100`, `_em_3000`) suggest an EM value, but no number in the record carries it. Meaning not established.
 
-`SCItemEMPParams` (7 records under `ships/weapons/emp/`): `chargeTime` 12 – 26 s, `unleashTime` 0.75 or 1.5 s, `cooldownTime` 6 – 40 s, `distortionDamage` 1000 – 3300, `empRadius` 400 – 1100 m, `minEmpRadius` 150 or 250 m, `physRadius` 250 – 1201, `pressure` 0 on 7. [game-ship-components](../datasets/game-ship-components.md) `emp` reads every numeric field. The receiving side is `SDistortionParams` on each item (`Maximum`, `DecayDelay`, `DecayRate`, `RecoveryRatio`), also already read.
+`SCItemEMPParams` (7 records under `ships/weapons/emp/`): `chargeTime` 12 – 26 s, `unleashTime` 0.75 or 1.5 s, `cooldownTime` 6 – 40 s, `distortionDamage` 1000 – 3300, `empRadius` 400 – 1100 m, `minEmpRadius` 150 or 250 m, `physRadius` 250 – 1201, `pressure` 0 on 7. [game-ship-components](../datasets/game-ship-components.md) `emp` reads every numeric field. The [receiving side](damage-health.md#distortion-sdistortionparams) is `SDistortionParams` on each item (`Maximum`, `DecayDelay`, `DecayRate`, `RecoveryRatio`), also already read.
 
 ## How the pieces chain
 
@@ -394,16 +394,16 @@ Other PTU changes in this area:
 - `vehicle_combat.json` and `vehicle_scanning.json` targetable types gain `Creature_Large`.
 - `entities/scitem/suit/fps_defaultradar.json`: `signatureDetection[3].permitPassiveDetection` true → false (DB, FPS only).
 - Bomb racks 15 → 13: `bmbrck_crus_starl_s03_left` and `_right` are removed. `rackTag` "slot_01" (2 LIVE records) no longer occurs.
-- `EntityTemperature.useParentRoomOccupant`: false on all LIVE, true on 1486 of 21338 in PTU. This affects item temperature and therefore heat-to-IR; it belongs to the heat system.
+- `EntityTemperature.useParentRoomOccupant`: false on all LIVE, true on 1486 of 21338 in PTU. This affects item temperature and therefore heat-to-IR; it belongs to the [heat system](item-resource-network.md#temperature-cooling-and-overheat-entitytemperature).
 - Every item `AttachDef` gains `attachAxesToAlign`, and `attachCheckCenterOfMass` flips to true; missile `inventoryOccupancy*` bounds change on 69 records. No gameplay effect on ordnance.
 - Ammo records gain `impactAIStimulusDistance` (20 on the countermeasure ammo).
 
 ## Dataset gaps
 
-Ranked by value to MCsim.
+Ranked by value to [MCsim](../datasets/README.md#consumers).
 
 1. **Missile seeker and fuse fields** — `SCItemMissileParams.targetingParams.{trackingSignalMin, lockSignalAmplifier, minRatioForLock, lockIncreaseRate, lockDecreaseRate, lockResolutionRadius, lockResolutionFalloffPower, signalResilienceMin, signalResilienceMax, maxTimesCanMiss}` and `SCItemMissileParams.{armTime, igniteTime, collisionDelayTime, explosionSafetyDistance, projectileProximity}` → `game-ordnance.missiles[]` under the same names. MCsim reads all of these raw today. **copy** **Built:** `game-ordnance.missiles[]` `trackingSignalMin`, `lockSignalAmplifier`, `minRatioForLock`, `lockIncreaseRate`, `lockDecreaseRate`, `lockResolutionRadius`, `lockResolutionFalloffPower`, `signalResilienceMin`, `signalResilienceMax`, `maxTimesCanMiss`, `armTime`, `igniteTime`, `collisionDelayTime`, `explosionSafetyDistance`, `projectileProximity` (with the rest of `targetingParams` and `enableLifetime`, `maxLifetime`, `health`).
-2. **Missile flight phases** — `GCSParams.{terminalPhaseEngagementTime, terminalPhaseEngagementAngle, fuelTankSize}` and `GCSParams.{boostPhase, interceptPhase, terminalPhase}.{angularSpeed, maxLinearAccelerationPositive, maxLinearAccelerationNegative, maxRotationAccel}` → `game-ordnance.missiles[].phases.{boost, intercept, terminal}`. The spec asks only for two angular speeds; the acceleration limits are what a flight model needs to compute time to speed and turn radius. **copy** **Built:** `game-ordnance.missiles[].terminalPhaseEngagementTime`, `terminalPhaseEngagementAngle`, `fuelTankSize`, `linearSpeed`, `boostPhaseDuration`, `pid`, and `phases.{boost, intercept, terminal}.{angularSpeed, maxLinearAccelerationPositive, maxLinearAccelerationNegative, maxRotationAccel, pidAggression}`.
+2. **Missile flight phases** — `GCSParams.{terminalPhaseEngagementTime, terminalPhaseEngagementAngle, fuelTankSize}` and `GCSParams.{boostPhase, interceptPhase, terminalPhase}.{angularSpeed, maxLinearAccelerationPositive, maxLinearAccelerationNegative, maxRotationAccel}` → `game-ordnance.missiles[].phases.{boost, intercept, terminal}`. The [spec](../plans/specs/consumer-datasets.md#3-game-ordnance-mcsim-new-dataset) asks only for two angular speeds; the acceleration limits are what a flight model needs to compute time to speed and turn radius. **copy** **Built:** `game-ordnance.missiles[].terminalPhaseEngagementTime`, `terminalPhaseEngagementAngle`, `fuelTankSize`, `linearSpeed`, `boostPhaseDuration`, `pid`, and `phases.{boost, intercept, terminal}.{angularSpeed, maxLinearAccelerationPositive, maxLinearAccelerationNegative, maxRotationAccel, pidAggression}`.
 3. **Missile own emission** — `SCItemMissileParams.emissionsParams[active]` → `game-ordnance.missiles[].emission {signature, min, max, riseRate, decayRate}` with `signature` resolved from the index. Needed to model a missile being detected or decoyed. **copy** (index → name is a **join** against `signatureTypeParams`) **Built:** `game-ordnance.missiles[].emission {index, signature, min, max, riseRate, decayRate}`, also on `bombs[]` and `mines[]`; the names are in `game-ordnance.rules.signatureTypes`.
 4. **Explosion inner radius** — `explosionParams.minRadius` → `game-ordnance.missiles[].explosionMinRadius` ([game-weapons](../datasets/game-weapons.md) has only the max). **copy** **Built:** `game-ordnance.missiles[].explosion {damage, minRadius, maxRadius}` (one object, not a flat `explosionMinRadius`).
 5. **Bombs** — `SCItemBombParams` records → `game-ordnance.bombs[]` with `armTime`, `explosionSafetyDistance`, `projectileProximity`, `dragAreaRadius`, `centreOfPressureOffsetY`, `maxLifetime`, damage, radii. Bombs are in no dataset except [game-fire](../datasets/game-fire.md) `hitExplosion`, and the spec's "skip any record with no `targetingParams`" drops them. **copy** **Built:** `game-ordnance.bombs[]` (with `maximumDropAngleFromFlatFlight`, `emission` and the fuse block); the two mines are in `game-ordnance.mines[]`.
@@ -419,7 +419,7 @@ Ranked by value to MCsim.
 
 ### `game-ordnance` spec, field by field
 
-Source: `docs/plans/specs/consumer-datasets.md` section 3. "Yes" means the field is present on every record the rule selects, in both channels.
+Source: `docs/plans/specs/consumer-datasets.md` [section 3](../plans/specs/consumer-datasets.md#3-game-ordnance-mcsim-new-dataset). "Yes" means the field is present on every record the rule selects, in both channels.
 
 | Spec item | Records satisfy it? |
 |---|---|
@@ -464,3 +464,16 @@ What MCsim guesses today (`~/git/persim/scripts/build_ordnance.py`): which of th
 - How cross section is reduced to one number from the three-axis Vec3 for a given aspect, and how `SSCSignatureSystemSDFCrossSectionParams` (no fields) computes it.
 - The submunition of the two cluster missiles: `clusterParams` holds timing and angles but no reference to what detaches.
 - The transponder records carry no value; their role is not established.
+
+## Related
+
+- [game-ordnance](../datasets/game-ordnance.md): missiles, bombs, mines, racks, controllers and countermeasures built from these records
+- [game-ship-components](../datasets/game-ship-components.md): radar `signatureDetection`, item EM and IR, EMP stats
+- [game-ships](../datasets/game-ships.md): loadout racks and countermeasures, cross section, armour signal multipliers
+- [game-weapons](../datasets/game-weapons.md): missile speed, lock time, angle and range
+- [damage-health](damage-health.md): `ExplosionParams` warheads and the distortion pool an EMP fills
+- [item-resource-network](item-resource-network.md): state EM and IR signatures and the temperature behind heat-to-IR
+- [consumer-datasets item 3](../plans/specs/consumer-datasets.md#3-game-ordnance-mcsim-new-dataset): the spec game-ordnance was built from
+- [D5](../plans/specs/cross-dataset-derivations.md#d5-per-ship-totals-from-loadout--components): per-ship EM and IR sums from stock components
+- [backlog](../plans/next/backlog.md): radar ping factors, heat-to-IR and signature spikes (gaps 11–13) still open
+- [changelog 2026-11-27](../changelog.md#2026-11-27): game-ordnance and named radar signature slots published

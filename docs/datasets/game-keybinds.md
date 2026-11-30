@@ -6,18 +6,18 @@ updated: 2026-11-30
 
 # game-keybinds (game-keybinds.json)
 
-The game's default control bindings: every action map and action in `defaultProfile.xml`, with the default inputs per device (keyboard, mouse, gamepad, joystick), activation mode, labels resolved from the string table, the activation-mode presets, the modifier inputs, the action categories and the option trees (invert, curve, sensitivity groups). On LIVE 4.10.201.48085 it holds 50 action maps with 1104 actions. The published file is 394,136 bytes (revision 8 `build.json`). PTU 5.0.202.46035 (revision 4): 50 maps, 1096 actions, 391,101 bytes.
+The game's default control bindings: every action map and action in `defaultProfile.xml`, with the default inputs per device (keyboard, mouse, gamepad, joystick), activation mode, labels resolved from the string table, the activation-mode presets, the modifier inputs, the action categories and the option trees (invert, curve, sensitivity groups). On LIVE 4.10.201.48085 it holds 50 action maps with 1104 actions. The published file is 394,136 bytes ([revision 8](../plans/specs/dump-reuse.md#f-revisions-instead-of-silent-tag-moves-2026-11-25) `build.json`). PTU 5.0.202.46035 (revision 4): 50 maps, 1096 actions, 391,101 bytes.
 
 ## Source
 
-- Not a DataCore record. The archive file `Data/Libs/Config/defaultProfile.xml` (binary CryXmlB), declared under `Domain::files` (`crates/sc-gamedata/src/domains/keybinds.rs:653`, glob `**/Libs/Config/defaultProfile.xml`).
+- [Not a DataCore record](../datacore/README.md#what-the-datacore-does-not-hold). The archive file `Data/Libs/Config/defaultProfile.xml` (binary CryXmlB), declared under `Domain::files` (`crates/sc-gamedata/src/domains/keybinds.rs:653`, glob `**/Libs/Config/defaultProfile.xml`).
 - String table for `UILabel`/`UICategory` keys. `LabelResolver` (keybinds.rs:162) matches keys case-insensitively and tries the `,P` suffix (about 13,000 keys carry it). An unresolved key comes out as the raw `@token` and is counted.
 - Code: `device_binding` (keybinds.rs:248), `parse_activation_modes` (keybinds.rs:274), `parse_modifiers` (keybinds.rs:290), `parse_categories` (keybinds.rs:304), `parse_action` (keybinds.rs:340), `parse_action_map` (keybinds.rs:448), `parse_option_trees` (keybinds.rs:488), `parse_default_profile` (keybinds.rs:571), `Domain::parse` (keybinds.rs:661).
 - Derives from no other dataset.
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `activationModes[]`, `modifiers[]`, `categories[]`, `optionTrees[]`, `actionmaps[]`, `summary{}`. `_schema: "game-keybinds@1"` follows `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys: `_source`, `_extracted`, `_build`, `activationModes[]`, `modifiers[]`, `categories[]`, `optionTrees[]`, `actionmaps[]`, `summary{}`. `_schema: "game-keybinds@1"` follows `_build` ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset)).
 
 `summary` (LIVE): `actionmaps` 50, `actions` 1104, `boundByDevice` {keyboard 519, mouse 133, gamepad 249, joystick 67} (actions with at least one default input), `unlabelledActions` 350 (no `UILabel`), `unresolvedLabels` 10, `unresolvedLabelKeys` (the 10 keys, e.g. `@ui_CCEVAZGT`, `@ui_CCFlightModes`, `@ui_CIFPSIncreaseMiningThrottle`).
 
@@ -92,14 +92,14 @@ Example (real):
 
 ## Redaction
 
-Nothing is removed from this file: `label`, `labelKey`, `defaults`, `optionGroup`, `optionTrees` and `version` stay unredacted (keybinds.rs:31), and descriptions were never included (keys only). The published string table drops every keybind `labelKey` (0 of 754 match the name-key rule), so `label` in this file is the only published label text.
+Nothing is removed from this file: `label`, `labelKey`, `defaults`, `optionGroup`, `optionTrees` and `version` stay unredacted (keybinds.rs:31), and descriptions were never included (keys only). The [published string table](game-strings-english.md#redaction) drops every keybind `labelKey` (0 of 754 match the name-key rule), so `label` in this file is the only published label text.
 
 ## Consumers
 
 - **Bindscape** (`scsticks/scripts/import_sc_keybinds.js`): requires `actionmaps` (`:28`); per map `name`, `label` (dev-only maps dropped, `:58`, `:69`); per action `defaults[kind]` (`:75`), `label` (`:79`), `optionGroup` (`:82`), `category` (`:83`), `activationMode` (`:85`), `perDeviceActivation` (`:86`), `flags.noModifiers` (`:88`), `states` (`:89`); per option tree group `showInvert`, `showCurve`, `label`, `parent`, `invert`, `exponent` (`:100-113`).
 - **sc-telemetry** (`sctelemetry/keybinds.py:42`, branch `feat/gamedata-hub`): builds `{action name: label, activation_mode, actionmaps[], defaults}` from `actionmaps[].actions[]` (`name`, `label`, `activationMode`, `defaults`); `sctelemetry/gamedata_hub.py:36` fetches the file from the hub and checks `_build` against the tag (`:123`).
 - **sc-gamedata**: not read by any other domain.
-- Contracts ([consumer-datasets](../plans/specs/consumer-datasets.md)): never redact `label`, `labelKey`, `optionTrees` (`showInvert`, `showCurve`, `invert`, `exponent`, `parent`), `optionGroup`, `version`; keep `defaults` per device kind and `label` even when descriptions are redacted; publish it in every tag at `data/game-keybinds.json`; `_build` equals the tag; `_schema` stem `game-keybinds`. Action names used by sc-telemetry's `ListTriggerableActions` must keep matching `name` (section 5 of that spec).
+- Contracts ([consumer-datasets](../plans/specs/consumer-datasets.md)): never redact `label`, `labelKey`, `optionTrees` (`showInvert`, `showCurve`, `invert`, `exponent`, `parent`), `optionGroup`, `version`; keep `defaults` per device kind and `label` even when descriptions are redacted; publish it in every tag at `data/game-keybinds.json`; `_build` equals the tag; `_schema` stem `game-keybinds`. Action names used by sc-telemetry's `ListTriggerableActions` must keep matching `name` ([section 5 of that spec](../plans/specs/consumer-datasets.md#5-telemetry-action-names--game-keybinds-sc-telemetry-no-change-needed)).
 
 ## Derivable data
 
@@ -123,3 +123,15 @@ Parse gaps:
 - `activationMode` is unset on 350 actions; which mode the game then uses is not stated.
 
 Related specs: [tool-data-sync](../plans/specs/tool-data-sync.md) (Bindscape step), [consumer-datasets](../plans/specs/consumer-datasets.md) (section 5).
+
+## Related
+
+- [game-attributes](game-attributes.md): the other profile XML, read with the same `read_profile_file`; option values beside these option trees
+- [game-strings-english](game-strings-english.md): the label keys, none of which survive publish
+- [data pack redaction](README.md#redaction): the fields never redacted, per the Bindscape contract
+- [data pack relations](README.md#how-the-datasets-relate): the profile reader shared with game-attributes
+- [datacore README](../datacore/README.md#what-the-datacore-does-not-hold): default keybinds live outside the DataCore
+- [consumer-datasets contracts](../plans/specs/consumer-datasets.md#contracts-to-keep-no-change-never-break): Bindscape and sc-telemetry contracts on this file
+- [consumer-datasets item 5](../plans/specs/consumer-datasets.md#5-telemetry-action-names--game-keybinds-sc-telemetry-no-change-needed): telemetry action names checked against `name`
+- [tool-data-sync steps](../plans/specs/tool-data-sync.md#steps): the Bindscape step (5)
+- [changelog](../changelog.md#2026-11-25): dataset added

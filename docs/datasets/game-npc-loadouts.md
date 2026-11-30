@@ -71,7 +71,7 @@ Loot table → actor classes whose body rolls it. 19 tables on LIVE, e.g. `milit
 
 ## Derived, estimated and curated values
 
-- `items[].chance` is an estimate. The `_assumptions` note (`PICK_ASSUMPTIONS`, :70) says so: each pick among a group's options is assumed even (1/n, a repeated option counting as weight), compounded through nesting; of same-named groups, gated ones whose requirement holds are the pick and ungated ones the fallback, which is inferred from the data, not stated by it. The field keeps the codex name `chance` instead of `chanceEstimate`, because the app reads it as is ([dump-reuse](../plans/specs/dump-reuse.md) C).
+- `items[].chance` is [an estimate](README.md#conventions). The `_assumptions` note (`PICK_ASSUMPTIONS`, :70) says so: each pick among a group's options is assumed even (1/n, a repeated option counting as weight), compounded through nesting; of same-named groups, gated ones whose requirement holds are the pick and ungated ones the fallback, which is inferred from the data, not stated by it. The field keeps the codex name `chance` instead of `chanceEstimate`, because the app reads it as is ([dump-reuse](../plans/specs/dump-reuse.md) C).
 - `slot` is this code's classification (item type, else port name).
 - `name` (actor) and the `requires` labels are text this code writes.
 - Left out by rule: body, head, hair, skin and mobiGlas ports (`COSMETIC_PORTS` :287, `COSMETIC_TYPES` :305), items tagged `Item/Inventory/Unlootable` (698 dropped), and items that are no personal gear.
@@ -113,3 +113,14 @@ Parse gaps:
 - Creature trophies held in ports (`Harvestable_Trophy_1H_KopionHorn`, Valakkar fangs, Quasigrazer eggs; 36 entries of type `Misc/Harvestable`) are left out as no personal gear ([dump-reuse](../plans/specs/dump-reuse.md) C, known gaps).
 - 40 gear classes have no `game-item-tags` row (`basl_undersuit_01_01_01`, `brunt_outfit_02`, ...), so their tags and loot flags are unknown to readers; 15 others (`bautista_outfit_01`, ...) have an identity row with empty `tags`.
 - `chance` is not rounded (29 values just under 1), as in the codex.
+
+## Related
+
+- [game-loot](game-loot.md): the body loot tables `lootTable` names
+- [game-item-obtain](game-item-obtain.md): `wornBy`, the item → actors reverse index
+- [game-item-tags](game-item-tags.md): tags for gear classes, identity rows for untagged gear
+- [dump-reuse C](../plans/specs/dump-reuse.md#c-game-npc-loadouts): port from starorg-codex and known gaps
+- [dump-reuse E](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25): E.4 shape contract
+- [cross-dataset-derivations D1](../plans/specs/cross-dataset-derivations.md#d1-reverse-links-where-it-is-used--where-it-comes-from): `wornBy` built from `actors[].items[]`
+- [live-vs-ptu](../datacore/live-vs-ptu.md): PTU moves NPC population onto archetypes and pools
+- [changelog 2026-11-25](../changelog.md#2026-11-25): added as a new dataset

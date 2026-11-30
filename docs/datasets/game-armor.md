@@ -12,7 +12,7 @@ Personal armour and clothing: what a character wears, and what it protects again
 
 - **Records** (filters, `crates/sc-gamedata/src/domains/armor.rs:226`):
   - `**/entities/scitem/characters/human/armor/**`, `.../starwear/**` and `.../clothing/**`: the worn items.
-  - `**/damage/**`: `DamageResistanceMacro` records.
+  - `**/damage/**`: `DamageResistanceMacro` [records](../datacore/damage-health.md#the-damage-folder).
   - `**/inventorycontainers/**`: storage capacity.
 - **Prune** (`armor.rs:241`): worn-item records keep only `SAttachableComponentParams.AttachDef`, `SCItemClothingParams`, `SCItemSuitArmorParams`, `SCItemInventoryContainerComponentParams` and `SEntityPhysicsControllerParams.PhysType`. Whole, they would take 3.0 GB on LIVE. `SCItemClothingParams`, `SCItemSuitArmorParams` and `SCItemInventoryContainerComponentParams` are kept whole. Any other component on these records cannot be read without widening the prune.
 - **Split** (`Armor::parse`, `armor.rs:259`):
@@ -51,7 +51,7 @@ Order: `slot`, then `name` (`compare_names`).
 | `gForceResistance` | number | `Flight.gForceResistance` | −0.875..1; −0.5..0 | clothing params |
 | `storageMicroScu` | number? | Capacity of the referenced inventory container | micro-SCU. 2000..180000 (1150 rows); 400..33800 (894 rows) | inventory container |
 | `resistanceProfile` | string? | Short name of the resistance macro, or the referenced name when it does not resolve | armor: LightArmor 782, HeavyArmor 620, MediumArmor 579, UndersuitArmor 256, HeavyArmorUtility 51, CombatFlightsuitArmor 41, SuperHeavyArmor 8, `HeavyArmor_ai_exclusive` 3. Clothing: 34 rows | `SCItemSuitArmorParams.damageResistance` |
-| `resistances` | object? | Per damage type (`physical`, `energy`, `distortion`, `thermal`, `biochemical`, `stun`): `{multiplier, threshold?, damageCap?}`. `threshold` and `damageCap` are kept only when non-zero. `threshold` never appears on LIVE. `damageCap` appears on the 8 `SuperHeavyArmor` rows: 45 for every type except `biochemical`, which is 10 | multiplier 0.125..0.95 | macro `damageResistance.<Type>Resistance` |
+| `resistances` | object? | [Per damage type](../datacore/damage-health.md#resistance-entries-damageresistanceentry) (`physical`, `energy`, `distortion`, `thermal`, `biochemical`, `stun`): `{multiplier, threshold?, damageCap?}`. `threshold` and `damageCap` are kept only when non-zero. `threshold` never appears on LIVE. `damageCap` appears on the 8 `SuperHeavyArmor` rows: 45 for every type except `biochemical`, which is 10 | multiplier 0.125..0.95 | macro `damageResistance.<Type>Resistance` |
 | `impactForceResistance` | number? | Macro `impactForceResistance.impactForceResistance` | 0.125..1; clothing 0.65..0.9 (34 rows) | macro |
 | `emSignature` | number? | `signatureEmission` of the `Electromagnetic` entry in `SCItemSuitArmorParams.signatureParams` | 0..50; clothing 2..30 (10 rows) | suit armor params |
 
@@ -79,7 +79,7 @@ The domain computes `nameKey`, `descriptionKey`, `size` and `type` through `item
 
 ## Redaction
 
-Nothing. The file is not in `PROSE_FIELDS` and has no `_redacted` key. One row carries the game's own unfinished string as its name: `DYL - jacket - name`. The shared placeholder rule does not catch it (see [dump-reuse](../plans/specs/dump-reuse.md)).
+[Nothing](README.md#redaction). The file is not in `PROSE_FIELDS` and has no `_redacted` key. One row carries the game's own unfinished string as its name: `DYL - jacket - name`. The shared placeholder rule does not catch it (see [dump-reuse](../plans/specs/dump-reuse.md)).
 
 ## Consumers
 
@@ -109,7 +109,7 @@ These come from records the game already ships. Nothing here adds to CIG's data.
   - These counts show how much a kit carries.
 - **Other suit-armor fields:** `SCItemSuitArmorParams` also has `actorAimLimits` and `restrictedMoveViewPenalty` (record references, for example `aimlimits_armor_heavy` and `moveviewrestriction_armor_heavy` on the ADP Core), `integrityMilestoneToBreak` (0.1 on every record that has the component), and `wearMovementMultipliers`. What they do in play is not established. They are references and numbers, not prose.
 - **EVA thrust:** `SCItemSuitThrusterPackParams.LegacyThrustParams` appears on 489 `Char_Armor_Torso`, 222 `Char_Armor_Undersuit` and 2 `Char_Clothing_Torso_1` records. `MaxLinearVelocity` is 6.0 on all 713, so the value adds little today.
-- **Identity:** `nameKey`, `descriptionKey` and `size` are already computed through `item_identity` and then discarded. Emitting them costs no parsing.
+- **[Identity](README.md#conventions):** `nameKey`, `descriptionKey` and `size` are already computed through `item_identity` and then discarded. Emitting them costs no parsing.
 
 **Values computable by joining with other datasets**
 
@@ -122,3 +122,15 @@ These come from records the game already ships. Nothing here adds to CIG's data.
 - **Backpacks without resistances:** 157 armor rows have no `resistances` or `resistanceProfile`, and all of them are `Backpack`. Backpacks carry no `SCItemSuitArmorParams`, so this is expected, not a loss.
 - **`weight` holds non-weight values:** 128 `Helmet` and 149 `Personal` rows, because the field is simply `AttachDef.SubType`. The 7 `LightArmor` rows are backpacks too, so a consumer that filters on Light/Medium/Heavy must decide how to treat them.
 - **Duplicate body parts:** one record lists the full body twice in `protectedBodyParts` (`torso+leftarm+rightarm+leftleg+rightleg+leftarm+rightarm+leftleg+rightleg`). Deduplicate it if coverage is added.
+
+## Related
+
+- [damage-health](../datacore/damage-health.md): `DamageResistanceMacro` records and how resistance entries read
+- [rooms-atmosphere](../datacore/rooms-atmosphere.md): what temperature and radiation do to a person, and the clothing resistances that extend it
+- [game-ammo](game-ammo.md): per-type damage the resistance multipliers apply to
+- [game-atmosphere](game-atmosphere.md): the actor thresholds for pressure, oxygen, temperature and radiation
+- [game-item-obtain](game-item-obtain.md): where each piece comes from
+- [game-npc-loadouts](game-npc-loadouts.md): NPC gear that wears these items
+- [game-paints](game-paints.md): shares the template-drop rule
+- [dump-reuse](../plans/specs/dump-reuse.md): starorg-codex reader and the unfinished-name row
+- [changelog](../changelog.md): armour dataset added on 2026-11-01

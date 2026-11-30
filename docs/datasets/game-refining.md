@@ -74,7 +74,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `processes[9]`, `r
 
 ## Redaction
 
-`PROSE_FIELDS` (`crates/sc-gamedata/src/localization.rs`, `redaction` module) lists `description`, `rawDescription` and `refinedDescription` for `game-refining.json`. Publish removes them at any depth and writes `_redacted: ["description","rawDescription","refinedDescription"]`. `workloadTiers[].text` is not listed and stays in the published file. `descriptionKey`, `rawDescriptionKey` and `refinedDescriptionKey` stay, so each stripped text is one string-table lookup away.
+`PROSE_FIELDS` (`crates/sc-gamedata/src/localization.rs`, `redaction` module) lists `description`, `rawDescription` and `refinedDescription` for `game-refining.json`. [Publish removes them](README.md#redaction) at any depth and writes `_redacted: ["description","rawDescription","refinedDescription"]`. `workloadTiers[].text` is not listed and stays in the published file. `descriptionKey`, `rawDescriptionKey` and `refinedDescriptionKey` stay, so each stripped text is one string-table lookup away.
 
 ## Consumers
 
@@ -99,3 +99,13 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `processes[9]`, `r
   - `refinables` reads only top-level resources. Refined forms that exist only inline under `refinedVersion` are looked up by name, and all 30 resolve on LIVE (`refinedDisplayName` is present on every pair).
 
 Related: [dump-reuse](../plans/specs/dump-reuse.md) (decision 2 and the redaction notes) and [dump-enhancements](../plans/specs/dump-enhancements.md) item 2.
+
+## Related
+
+- [game-commodities](game-commodities.md): same resource database; `refinedBy` from this file
+- [game-mining-spawns](game-mining-spawns.md): where each raw ore is mined
+- [game-blueprints](game-blueprints.md): recipes that consume refined resources
+- [game-starmap](game-starmap.md): places with the `Refinery` amenity
+- [cross-dataset-derivations D4](../plans/specs/cross-dataset-derivations.md#d4-the-resource--ore--refinery--blueprint-chain): resource chain and process keys
+- [dump-reuse E](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25): E.2, prose stays stripped
+- [dump-enhancements item 2](../plans/specs/dump-enhancements.md#2-strip-prose-at-publish): strip prose at publish

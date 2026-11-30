@@ -10,13 +10,13 @@ Medpens, pills, food and drink, and what taking one does. Each item's contents (
 
 ## Source
 
-- **Records** (filters, `crates/sc-gamedata/src/domains/consumables.rs:324`):
+- **[Records](../datacore/README.md#folders-a-dataset-reads)** (filters, `crates/sc-gamedata/src/domains/consumables.rs:324`):
   - `**/entities/scitem/consumables/**`: medical items.
   - `**/entities/scitem/carryables/1h/**`: food and drink.
   - `**/consumabletypesdatabase/**`: the single `ConsumableTypeDatabase` record (`consumabletypes.json`).
 - **Subtypes** (`parse_consumable_types`, `consumables.rs:99`): `types[].subtypes[]`, keyed by `_RecordName_`. Each gets `name` (from `typeName`), `type` (the parent type's `typeName`) and `effectsPerMicroScu` (each effect's `_Type_` minus `ConsumableEffect`, then its raw fields, without `effectDescription`).
 - **Items** (`parse_consumable`, `consumables.rs:206`):
-  - Any record with `SCItemConsumableParams` is read. Two kinds are dropped: templates (placeholder name), and records whose record name contains `template`. In the local extract 296 records under the two item filters carry the component, and 231 are published.
+  - Any record with `SCItemConsumableParams` is read. Two kinds are dropped: [templates](README.md#conventions) (placeholder name), and records whose record name contains `template`. In the local extract 296 records under the two item filters carry the component, and 231 are published.
   - `consumableVolume.microSCU` gives the volume.
   - `defaultContents[]` is a list of `{consumableSubtype, ratio}`.
   - Each effect is scaled by `volume × ratio` (`ratio` defaults to 1).
@@ -44,7 +44,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `consumables[]`, `subtypes[]`
 | `health` | number? | Σ `healthChange × volume × ratio`, to 3 decimals, kept when non-zero | 3 rows: MedPen (Hemozal) 112.5, Treat Injuries 112.5, DeconPen Xtra 100 | derived |
 | `stats` | object? | Per `statType`: Σ `statPointChange × volume × ratio` | Hunger 6..300 (133 rows), Thirst 6..300 (69), BloodDrugLevel 3..79.5 (23), Stun 1500 (1), BodyRadiation 0 (1) | derived |
 | `buffs[]` | array? | `{buff, duration?, value?}` from `AddBuffEffect`: `buffType`, `buffDurationOverride.durationOverride` and `buffValueOverride.valueOverride` | 341 buffs: 173 with a duration, 5 with a value | subtype effects |
-| `gases` | object? | Per gas (the file stem of `gasMass.Gas`): Σ `Mass × volume × ratio` | 1 row: OxyPen `{oxygen: 0.09}` | derived |
+| `gases` | object? | [Per gas](../datacore/rooms-atmosphere.md#suit-and-helmet) (the file stem of `gasMass.Gas`): Σ `Mass × volume × ratio` | 1 row: OxyPen `{oxygen: 0.09}` | derived |
 | `resources` | object? | Per `consumableResourceType`: Σ `amount × volume × ratio` | **0 rows on LIVE** | derived |
 | `oneShot` | boolean | `oneShotConsume` | true on 149 | consumable params |
 | `discardWhenConsumed` | boolean | `discardWhenConsumed` | true on 31 | consumable params |
@@ -92,7 +92,7 @@ One subtype:
 
 ## Redaction
 
-Nothing. The file is not in `PROSE_FIELDS` and has no `_redacted` key. `effectDescription` is dropped by the parser itself (`consumables.rs:78`), so the file carries no effect prose.
+[Nothing](README.md#redaction). The file is not in `PROSE_FIELDS` and has no `_redacted` key. `effectDescription` is dropped by the parser itself (`consumables.rs:78`), so the file carries no effect prose.
 
 ## Consumers
 
@@ -112,7 +112,7 @@ These come from records the game already ships. Nothing here adds to CIG's data.
 
 - **`statCooldownChange`:**
   - Every `ModifyActorStatus` effect carries `statCooldownChange` next to `statPointChange`, but only the latter is totaled.
-  - For DeconPen (Canoiodide), subtype `RadiationBlocker` has `BodyRadiation` with `statPointChange` 0 and `statCooldownChange` 300. The item therefore shows `stats.BodyRadiation: 0`, and its only radiation effect is lost.
+  - For DeconPen (Canoiodide), subtype `RadiationBlocker` has `BodyRadiation` with `statPointChange` 0 and `statCooldownChange` 300. The item therefore shows `stats.BodyRadiation: 0`, and its only [radiation effect](../datacore/rooms-atmosphere.md#actor-side-temperature-and-radiation) is lost.
   - On most food the two values are equal (Coffee 0.04 / 0.04). The RadiationBlocker effect is the only one where `statCooldownChange` is non-zero and differs from `statPointChange`.
   - What the cooldown change does in play is not established. It should be totaled alongside as its own figure.
 - **Consumable items outside the filters:** `SCItemConsumableParams` also appears under `entities/scitem/human/un/` (10 records), `entities/scitem/prop/` (1 record) and `entities/scitem/usables/` (1 record, `CleaningSpot_Janitor_CleanUp_Puddle`, with empty contents), which the filters do not cover. Three of them have real contents:
@@ -137,3 +137,13 @@ These come from records the game already ships. Nothing here adds to CIG's data.
   - The JavaScript-compatible `js_string` turns this into `subtype: "undefined"`, with `type: ""` (`consumables.rs:238`).
   - Such a content should be skipped, or kept as `null`.
 - **Buffs keep only two override fields:** a buff keeps only its two overrides. A buff without a duration override (168 of 341) has no length in the dataset.
+
+## Related
+
+- [rooms-atmosphere](../datacore/rooms-atmosphere.md): the actor status stats, suit oxygen and radiation these effects change
+- [game-atmosphere](game-atmosphere.md): published actor thresholds for the same status stats
+- [game-loot](game-loot.md): where consumables drop
+- [game-item-obtain](game-item-obtain.md): every way to get each item
+- [game-shops](game-shops.md): sell-back percent per item type
+- [game-paints](game-paints.md): shares the `template` record-name rule
+- [changelog](../changelog.md): consumables dataset added on 2026-11-01

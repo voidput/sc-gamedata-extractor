@@ -6,7 +6,7 @@ updated: 2026-11-30
 
 # game-paints (game-paints.json)
 
-Every ship and ground-vehicle paint (livery) item, and the vehicle records it fits, worked out with the game's own item-port tag rule rather than from the paint's title. It holds 1042 paints, 1060 vehicles with a paint port, a `byVehicle` index and the ports themselves (`paintPorts`), on LIVE 4.10.201.48085. Published since LIVE revision 4: 1,997,824 bytes (revision 8 `build.json`). PTU 5.0.202.46035 (revision 4): 1,044 paints, 1,064 vehicles with a paint port, 2,005,155 bytes. Names, keys and tags only: no texture, material or icon paths, and no description prose.
+Every ship and ground-vehicle paint (livery) item, and the vehicle records it fits, worked out with the game's own item-port tag rule rather than from the paint's title. It holds 1042 paints, 1060 vehicles with a paint port, a `byVehicle` index and the ports themselves (`paintPorts`), on LIVE 4.10.201.48085. [Published](../changelog.md#2026-11-25) since LIVE revision 4: 1,997,824 bytes (revision 8 `build.json`). PTU 5.0.202.46035 (revision 4): 1,044 paints, 1,064 vehicles with a paint port, 2,005,155 bytes. Names, keys and tags only: no texture, material or icon paths, and no description prose.
 
 ## Source
 
@@ -34,7 +34,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema` (`"game-paints@1"`)
 | `name` | string | Display name, or `className` when the name is a placeholder | 1042 | `AttachDef.Localization.Name` |
 | `nameKey`, `descriptionKey` | string? | String-table keys | 1042 / 1042 | `loc_refs` |
 | `nameStatus` | string? | Absent when the name is real | 0 | `loc_refs` |
-| `manufacturer` | string? | Manufacturer code (`ORIG`, `DRAK`) when exactly one manufacturer record has the logo's name key | 482 | see `_assumptions` |
+| `manufacturer` | string? | Manufacturer code (`ORIG`, `DRAK`) when exactly one [manufacturer record](game-manufacturers.md) has the logo's name key | 482 | see `_assumptions` |
 | `manufacturerName` | string? | The logo record's localised name | 1014 | paintcolorlogos `Localization.Name` |
 | `type` | string | Always `Paints` | 1042 | `AttachDef.Type` |
 | `subType` | string? | Absent for `UNDEFINED` | 0 | `AttachDef.SubType` |
@@ -97,7 +97,7 @@ What the rule rests on, from the records:
 
 ## Redaction
 
-Nothing to strip: no prose is emitted (`descriptionKey` only), so the file is not in `PROSE_FIELDS` (`crates/sc-gamedata/src/localization.rs`, redaction module).
+[Nothing to strip](README.md#redaction): no prose is emitted (`descriptionKey` only), so the file is not in `PROSE_FIELDS` (`crates/sc-gamedata/src/localization.rs`, redaction module).
 
 ## Consumers
 
@@ -108,7 +108,7 @@ Nothing to strip: no prose is emitted (`descriptionKey` only), so the file is no
 
 ### Fields the records carry that the dataset does not read
 
-- **Port flags.** Ports carry `flags` (`$editable`, `uneditable`, `invisible`). The Mustang Omega's modification sets its paint port `uneditable`. Whether a player can change the paint is not in the output.
+- **[Port flags](game-ships.md#loadout).** Ports carry `flags` (`$editable`, `uneditable`, `invisible`). The Mustang Omega's modification sets its paint port `uneditable`. Whether a player can change the paint is not in the output.
 - **Paint geometry tags.** The vehicle's `SGeometryResourceParams.Geometry.SubGeometry[].Tags` list one entry per paint (`Paint_400i_Black_Gold` on the 400i), matching the paint's `@` tag. That is a second, asset-side listing of which paints a hull renders. Not read, by the no-assets rule.
 - **Default paint.** `SEntityComponentDefaultLoadoutParams` names the stock paint in `hardpoint_paint` on some vehicles (empty on the 400i).
 
@@ -121,3 +121,13 @@ Nothing to strip: no prose is emitted (`descriptionKey` only), so the file is no
 - **Missing files**: `VNCL_Hunter_AI_VAN` names a definition the archive lacks; the three `MISC_Starfarer_Wreck*` modifications name a patch file that is not there (base definition used). `ANVL_Hornet` lists `Modifications/ANVL_Hornet_F7A` and `ANVL_Hornet_F7X` patch files that do not exist either, but no vehicle record picks those modifications through `ANVL_Hornet.xml`.
 
 Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md), [dump-enhancements](../plans/specs/dump-enhancements.md).
+
+## Related
+
+- [game-ships](game-ships.md): the same vehicle records and names, and the port flags from the vehicle XML
+- [game-manufacturers](game-manufacturers.md): manufacturer codes and names the paint logos resolve to
+- [game-item-tags](game-item-tags.md): item tags, the words the fit rule compares
+- [game-armor](game-armor.md): the template rule this file shares
+- [game-consumables](game-consumables.md): the `template` record-name rule this file shares
+- [datasets README](README.md#how-the-datasets-relate): which parse code this file shares with game-ships and game-manufacturers
+- [changelog](../changelog.md): new on 2026-11-25

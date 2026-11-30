@@ -6,7 +6,7 @@ updated: 2026-11-30
 
 # game-containers (game-containers.json)
 
-Every `InventoryContainer` record: cargo grids, personal storage, lockers, backpacks, armour pockets and loot boxes, with their interior dimensions and a volume and SCU figure computed from them. A record whose dimensions are a stand-in for "unbounded" (the landing zone's 999 × 999 × 999) is flagged instead of reported as capacity. On LIVE 4.10.201.48085: 596 containers, 581 with a volume, 1 unbounded, largest 21,952 SCU (by this file's formula); 165,712 bytes published (revision 8 `build.json`). PTU 5.0.202.46035 (revision 4): 594 containers, 579 with a volume, 165,224 bytes.
+Every `InventoryContainer` record: cargo grids, personal storage, lockers, backpacks, armour pockets and loot boxes, with their interior dimensions and a volume and SCU figure computed from them. A record whose dimensions are a stand-in for "unbounded" (the landing zone's 999 × 999 × 999) is flagged instead of reported as capacity. On LIVE 4.10.201.48085: 596 containers, 581 with a volume, 1 unbounded, largest 21,952 SCU (by this file's formula); 165,712 bytes published ([revision 8](../plans/specs/dump-reuse.md#f-revisions-instead-of-silent-tag-moves-2026-11-25) `build.json`). PTU 5.0.202.46035 (revision 4): 594 containers, 579 with a volume, 165,224 bytes.
 
 ## Source
 
@@ -16,7 +16,7 @@ Every `InventoryContainer` record: cargo grids, personal storage, lockers, backp
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `containers[]`, `summary{}`. `_schema: "game-containers@1"` sits after `_build` (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`) and is counted in the byte sizes above. `build.json` has an `extractor` and a `files[]` entry with the file's hash (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `containers[]`, `summary{}`. `_schema: "game-containers@1"` sits after `_build` ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset), commit `b9e3700d0`) and is counted in the byte sizes above. `build.json` has an `extractor` and a `files[]` entry with the file's hash ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#a-buildjson-as-the-per-tag-manifest)).
 
 ### `containers[]` (largest `volumeCubicMetres` first, stable)
 
@@ -52,7 +52,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `containers[]`, `s
 
 ## Derived, estimated and curated values
 
-- `volumeCubicMetres` and `approxScu` are computed by this code, not read. `approxScu` is an **estimate** that does not carry the `Estimate` suffix: it assumes capacity equals interior volume over the SCU cube, and the records state a different capacity (see Parse gaps).
+- `volumeCubicMetres` and `approxScu` are computed by this code, not read. `approxScu` is an **estimate** that does not carry the [`Estimate` suffix](README.md#conventions): it assumes capacity equals interior volume over the SCU cube, and the records state a different capacity (see Parse gaps).
 - `unbounded` rests on a threshold this code picked (900 m), not on a record field.
 
 ## Redaction
@@ -64,7 +64,7 @@ Nothing. Not in `PROSE_FIELDS`.
 - **SCMCP:** `src/versions.ts:41`, generic dataset access, collection `containers`. No field-level reader.
 - **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:210` needs `containers` and `summary` (no typed reader); verified on 4.10.200.58746. Its Developer-mode fixtures (`crates/starorg-core/tests/fixtures/dev-shapes/game-containers.json`) use `interiorDimensions`, `volumeCubicMetres`, `approxScu`.
 - Not read by snares, MCsim, Bindscape or sc-telemetry.
-- Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md). [dump-reuse](../plans/specs/dump-reuse.md) E.5 lists containers as compatible as-is.
+- Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md). [dump-reuse](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25) E.5 lists containers as compatible as-is.
 
 ## Derivable data
 
@@ -77,9 +77,21 @@ Fields the records carry that this dataset does not read (raw values from `sc-ga
 Values computable by joining:
 
 - **Owner → container.** In the mixed extract 2,517 item entity records reference a container through `SCItemInventoryContainerComponentParams.containerParams` (272 distinct containers; for example `rrs_combat_heavy_backpack_01_01_03` → `armor/backpack/backpack_combat_heavy`), and 1,112 vehicle records (`entities/spaceships` 1,075, `entities/groundvehicles` 37) through `VehicleComponentParams.inventoryContainerParams` (for example `spaceship_template` → `ships/ship_snub`). Together 400 distinct container paths are referenced (the counts include stale files). A reverse `usedBy[]` (items, ships, loot boxes) would say what each grid or locker belongs to, and would let [game-item-sources](game-item-sources.md) spawns carry box capacity.
-- **What fits:** with [game-item-tags](game-item-tags.md) once it carries `inventoryOccupancyVolume` (rifle: 13,000 µSCU), capacity ÷ item volume gives an upper bound on items per container. It is an estimate: grid packing and `excludedItemSubTypes` are not modelled by such a ratio.
+- **[What fits](../plans/specs/cross-dataset-derivations.md#d6-trip-quantum-and-fit-estimates-all-estimate):** with [game-item-tags](game-item-tags.md) once it carries `inventoryOccupancyVolume` (rifle: 13,000 µSCU), capacity ÷ item volume gives an upper bound on items per container. It is an estimate: grid packing and `excludedItemSubTypes` are not modelled by such a ratio.
 
 Parse gaps:
 
 - 14 containers have no volume because a side is 0 (12 ship `*_PersonalStorage` records such as `AEGS_Avenger_PersonalStorage` at 0 × 0 × 0, plus `PersonalStorage_Locker` and `PersonalStorage_Template`); the 15th row without a volume is the unbounded `landingZone`. For these, `inventoryType.capacity` is the only size the records give (0 SCU on the Avenger).
 - `excludedSubTypes` is empty on every LIVE record, so the field never appears.
+
+## Related
+
+- [game-armor](game-armor.md): reads the record's own capacity for backpacks and pockets, so the two disagree today
+- [game-ships](game-ships.md): cargo grids per vehicle through `inventorycontainers`
+- [game-ship-components](game-ship-components.md): cargo grids through `parse_container`
+- [game-item-sources](game-item-sources.md): loot spawns that could carry box capacity
+- [game-item-tags](game-item-tags.md): item volume for a "what fits" estimate
+- [data pack relations](README.md#how-the-datasets-relate): the container parse shared with ships and ship components
+- [cross-dataset-derivations D6](../plans/specs/cross-dataset-derivations.md#d6-trip-quantum-and-fit-estimates-all-estimate): "what fits" waits for a consumer
+- [datacore README](../datacore/README.md#folders-a-dataset-reads): the `inventorycontainers` folder
+- [live-vs-ptu](../datacore/live-vs-ptu.md#record-folders): `inventorycontainers` 600 records on LIVE, 598 on PTU

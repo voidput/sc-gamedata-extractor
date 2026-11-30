@@ -68,7 +68,7 @@ The whole file is derived. The curated parts are code rules:
 - The weapon-family rule (`weapon_family`, search_index.rs:135: depth 5 under `Stocked`, depth 4 otherwise).
 - The `(unnamed: …)` names for template items.
 
-`makerNamesEstimate` is an estimate (`maker_names`, search_index.rs:292): no record links a tag-derived maker name to a manufacturer, and an item's own manufacturer can differ from its tag; the `_assumptions` entry says so.
+`makerNamesEstimate` is [an estimate](README.md#conventions) (`maker_names`, search_index.rs:292): no record links a tag-derived maker name to a manufacturer, and an item's own manufacturer can differ from its tag; the `_assumptions` entry says so.
 
 ## Redaction
 
@@ -83,7 +83,7 @@ Nothing (no `PROSE_FIELDS` entry). Publish takes every `game-*.json` in `data/` 
 
 ## Derivable data
 
-Everything here comes from other datasets, so "more" means more columns or rows from datasets the build already has. Maker names (`makerNames`, `makerNamesEstimate`), the `nameKey` column and the commodity and place rows are built.
+Everything here comes from other datasets, so "more" means more columns or rows from datasets the build already has. Maker names (`makerNames`, `makerNamesEstimate`), the `nameKey` column and [the commodity and place rows](../plans/specs/cross-dataset-derivations.md#d8-more-search-index-entry-kinds) are built.
 
 - **Component class/size/grade** from [game-ship-components](game-ship-components.md) as extra columns for ship parts. Consumer: SCMCP.
 
@@ -93,3 +93,15 @@ Parse gaps:
 - `makers` mixes two vocabularies (codes and tag names) for the same companies: 102 of the 163 are `byCode` codes (`AEGS`), 61 are not (`AlejoBrothers`, `MICROTECH`, `Shubin`); `makerNamesEstimate` names 36 of those 61 (not `Shubin`).
 
 Related specs: [rust-pipeline](../plans/specs/rust-pipeline.md), [dump-reuse](../plans/specs/dump-reuse.md), [dump-enhancements](../plans/specs/dump-enhancements.md).
+
+## Related
+
+- [game-item-tags](game-item-tags.md): source of the item rows
+- [game-ships](game-ships.md): source of the ship rows
+- [game-manufacturers](game-manufacturers.md): `makerNames` from `byCode`
+- [game-commodities](game-commodities.md): source of the commodity rows
+- [game-starmap](game-starmap.md): source of the place rows
+- [game-ship-components](game-ship-components.md): planned class/size/grade columns
+- [cross-dataset-derivations D7](../plans/specs/cross-dataset-derivations.md#d7-manufacturer-resolution-everywhere): maker names
+- [cross-dataset-derivations D8](../plans/specs/cross-dataset-derivations.md#d8-more-search-index-entry-kinds): commodity and place rows
+- [datasets README](README.md#how-the-datasets-relate): derived datasets and their inputs

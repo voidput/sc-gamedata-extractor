@@ -23,8 +23,8 @@ starorg-codex session (branch `feat/dataset-reuse`) and confirmed by the user on
 - `build.json` at the dumps root ([tool-data-sync](tool-data-sync.md)). Only `build` and
   `channel` are required. Every other field is optional, and unknown keys are ignored.
 - Until `_schema` exists, the app checks compatibility by shape and skips any dataset that
-  doesn't match. It also skips a dataset whose redaction removed fields it reads. Redaction
-  stays as it is (`scripts/redact.mjs`: string table limited to name keys, `PROSE_FIELDS`
+  doesn't match. It also skips a dataset whose redaction removed fields it reads. [Redaction
+  stays as it is](../../datasets/README.md#redaction) (`scripts/redact.mjs`: string table limited to name keys, `PROSE_FIELDS`
   stripped per file, `descriptionKey` kept), and no unredacted variant is planned.
 
 ## Items
@@ -48,7 +48,7 @@ Extend the existing file; there is no separate `manifest.json`.
 
 - `files` is sorted by `name` and covers every `data/game-*.json` that is written. The
   `sha256` and `bytes` are computed from the exact bytes on disk, after redaction. `schema`
-  copies the dataset's `_schema` once item B lands, and is absent before then.
+  copies the dataset's `_schema` once [item B](#b-_schema-per-dataset) lands, and is absent before then.
 - `extractor.commit` is `git rev-parse HEAD` of the checkout that publishes. The hook always
   publishes from the clean release worktree, so this is a real commit on `main`. A publish from
   a dirty tree gets `"dirty": true` as well.
@@ -194,7 +194,7 @@ loot-table pockets.
 
 ### D. Publish LIVE 4.10.201.48085
 
-- The post-exit hook was installed on 2026-11-25 with `SC_AUTO_PUBLISH=0`. On the next game exit
+- The [post-exit hook](tool-data-sync.md#build-trigger-launcher-post-exit-hook) was installed on 2026-11-25 with `SC_AUTO_PUBLISH=0`. On the next game exit
   it extracts and dry-runs from `~/git/worktrees/sc-gamedata-release` (`origin/main`). After the dry run
   looks right, publish with `make -C ~/git/worktrees/sc-gamedata-release publish CHANNEL=LIVE`.
 - The release worktree runs `origin/main`. Until this repo's working changes (per-channel
@@ -215,14 +215,14 @@ following.
      release worktree. The 4.10.200 tag can't be republished, because that build is no longer
      installed, so it stays partly refused.
 2. **`description` redaction. Decided 2026-11-25: option b.**
-   - Problem: `PROSE_FIELDS` strips `description` from commodities, manufacturers, missions,
-     refining (`description`, `rawDescription`, `refinedDescription`), ships and starmap. The
+   - Problem: `PROSE_FIELDS` strips `description` from [commodities](../../datasets/game-commodities.md), [manufacturers](../../datasets/game-manufacturers.md), [missions](../../datasets/game-missions.md),
+     [refining](../../datasets/game-refining.md) (`description`, `rawDescription`, `refinedDescription`), ships and [starmap](../../datasets/game-starmap.md). The
      app shows descriptions (commodity detail; MCP and Developer mode show whole records), so
      those six files are unusable for it today.
    - Option a: keep `description` in those files. It reverses the reason for the strip: prose
      is the most copyrightable content in the dumps and the part nothing else reads.
    - Option b (**chosen by the user**): keep the strip. The app fills the text from `descriptionKey`
-     using the player's own local `global.ini`. It already reads the local `Data.p4k`, so it has
+     using the player's own local [`global.ini`](../../datasets/game-strings-english.md). It already reads the local `Data.p4k`, so it has
      the file.
 3. **Reader rules.** Publish must keep these true:
    - `build.json` `build` and `channel` must match the tag and channel. A build published as
@@ -236,9 +236,9 @@ following.
    codex's `npc_loadouts.rs` on `origin/dev`. The Rust port is running on
    `feat/rust-npc-loadouts`.
 5. **Compatible as-is**, the same shape as the app's 4.10.201 output:
-   - ammo, armor, blueprints, cargo, consumables, containers, item-sources, law, loot,
-     mining, mining-spawns, quantum, reputation, salvage, ship-components, shops, weapons,
-     wikelo-trades;
+   - [ammo](../../datasets/game-ammo.md), [armor](../../datasets/game-armor.md), [blueprints](../../datasets/game-blueprints.md), [cargo](../../datasets/game-cargo.md), [consumables](../../datasets/game-consumables.md), [containers](../../datasets/game-containers.md), [item-sources](../../datasets/game-item-sources.md), [law](../../datasets/game-law.md), [loot](../../datasets/game-loot.md),
+     [mining](../../datasets/game-mining.md), [mining-spawns](../../datasets/game-mining-spawns.md), [quantum](../../datasets/game-quantum.md), [reputation](../../datasets/game-reputation.md), [salvage](../../datasets/game-salvage.md), [ship-components](../../datasets/game-ship-components.md), [shops](../../datasets/game-shops.md), [weapons](../../datasets/game-weapons.md),
+     [wikelo-trades](../../datasets/game-wikelo-trades.md);
    - also commodities, manufacturers, missions, refining and starmap, which are blocked only
      by point 2.
 
@@ -256,7 +256,7 @@ republish still moves `<build>`, but:
   revision stays addressable. The tool readers' tag pattern (`^\d+(\.\d+){2,3}$`) and the
   notes' previous-build lookup skip it.
 - `build.json` hashes are always computed from the bytes written in the same publish.
-  sc-telemetry relies on that: it treats a local file as current only when its sha256 matches.
+  [sc-telemetry relies on that](consumer-datasets.md#contracts-to-keep-no-change-never-break): it treats a local file as current only when its sha256 matches.
 - Built in `publish.rs` (`revision_tag`, `published_revision`); the sandbox test republishes and
   checks that `-r1` stays put while `-r2` and the build tag share the new commit.
 
@@ -264,3 +264,16 @@ republish still moves `<build>`, but:
 
 D (after merge) → A → B → C. The app works from D alone, by shape. A lets it verify each file.
 B lets it skip a dataset without parsing it. C is new data.
+
+## Related
+
+- [game-npc-loadouts](../../datasets/game-npc-loadouts.md): item C, built here
+- [data pack](../../datasets/README.md#what-a-published-tag-contains): `build.json`, `files[]` and revision tags as published (items A and F)
+- [data pack header fields](../../datasets/README.md#common-header-fields): `_schema` on every dataset (item B)
+- [data pack redaction](../../datasets/README.md#redaction): the prose strip kept by decision E.2
+- [game-strings-english](../../datasets/game-strings-english.md): the name-key-only table the app replaces with its own `global.ini`
+- [dump-enhancements](dump-enhancements.md): where further codex asks go
+- [tool-data-sync](tool-data-sync.md): the hub and the post-exit hook behind item D
+- [consumer-datasets](consumer-datasets.md#contracts-to-keep-no-change-never-break): the reader contracts the other tools hold publish to
+- [rust-pipeline](rust-pipeline.md): A, B and C were built Rust only after the switch-over
+- [changelog](../../changelog.md#2026-11-25): `_schema`, `build.json` hashes and revision tags landed

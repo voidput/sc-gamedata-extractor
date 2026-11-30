@@ -6,18 +6,18 @@ updated: 2026-11-30
 
 # game-attributes (game-attributes.json)
 
-The game's default option values (graphics, audio, camera, flight, HUD, input), one row per `<Attr>` in the defaults `attributes.xml` that the in-game Options screen reads and writes, with the console variable each drives, its platforms and UI flags, and a label where the string table has a matching `pause_` key. On LIVE 4.10.201.48085 it holds 345 rows for 334 option names, file version 35. The published file is 76,700 bytes (revision 8 `build.json`). PTU 5.0.202.46035 (revision 4): 320 rows for 309 names, version 35, 71,869 bytes.
+The game's default option values (graphics, audio, camera, flight, HUD, input), one row per `<Attr>` in the defaults `attributes.xml` that the in-game Options screen reads and writes, with the console variable each drives, its platforms and UI flags, and a label where the string table has a matching `pause_` key. On LIVE 4.10.201.48085 it holds 345 rows for 334 option names, file version 35. The published file is 76,700 bytes ([revision 8](../plans/specs/dump-reuse.md#f-revisions-instead-of-silent-tag-moves-2026-11-25) `build.json`). PTU 5.0.202.46035 (revision 4): 320 rows for 309 names, version 35, 71,869 bytes.
 
 ## Source
 
-- Not a DataCore record. The archive file `Data/Libs/Config/Profiles/default/attributes.xml` (binary CryXmlB), declared under `Domain::files` (`crates/sc-gamedata/src/domains/attributes.rs:194`, glob `**/Libs/Config/Profiles/default/attributes.xml`). It is read like [game-keybinds](game-keybinds.md) (`read_profile_file` from `domains/keybinds.rs`).
+- [Not a DataCore record](../datacore/README.md#what-the-datacore-does-not-hold). The archive file `Data/Libs/Config/Profiles/default/attributes.xml` (binary CryXmlB), declared under `Domain::files` (`crates/sc-gamedata/src/domains/attributes.rs:194`, glob `**/Libs/Config/Profiles/default/attributes.xml`). It is read like [game-keybinds](game-keybinds.md) (`read_profile_file` from `domains/keybinds.rs`).
 - String table, only to look up `pause_Options<Name>` then `pause_<Name>` (case-insensitive, `,P` tolerated) (`attribute_label`, attributes.rs:98; `index_table`, attributes.rs:79).
 - Code: `parse_attributes` (attributes.rs:111), `Domain::parse` (attributes.rs:202).
 - Derives from no other dataset.
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `version`, `attributes[]`, `summary{}`. `_schema: "game-attributes@1"` follows `_build` (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys: `_source`, `_extracted`, `_build`, `version`, `attributes[]`, `summary{}`. `_schema: "game-attributes@1"` follows `_build` ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset)).
 
 - `version`: the root `Version` attribute as a number (35), `null` when absent.
 - `summary`: `rows` 345, `names` 334, `withCvar` 339, `platformSpecific` 48, `labelled` 77 (distinct names with a label).
@@ -52,7 +52,7 @@ Example (real, the three `Height` rows):
 
 ## Redaction
 
-Nothing. `label`, `labelKey`, `platform`, `confirmation` and `version` stay unredacted (attributes.rs:30). The published string table drops every `pause_…` label key (0 of 78 match the name-key rule), so `label` here is the only published label text.
+Nothing. `label`, `labelKey`, `platform`, `confirmation` and `version` stay unredacted (attributes.rs:30). The [published string table](game-strings-english.md#redaction) drops every `pause_…` label key (0 of 78 match the name-key rule), so `label` here is the only published label text.
 
 ## Consumers
 
@@ -81,3 +81,14 @@ Parse gaps:
 - 6 rows have no `cvar` (listed above); how the game applies them is not in the file.
 
 Related specs: [tool-data-sync](../plans/specs/tool-data-sync.md) (Bindscape step), [consumer-datasets](../plans/specs/consumer-datasets.md).
+
+## Related
+
+- [game-keybinds](game-keybinds.md): the other profile XML, read with the same `read_profile_file`; invert and curve option trees
+- [game-strings-english](game-strings-english.md): the `pause_` label keys, none of which survive publish
+- [data pack redaction](README.md#redaction): the fields never redacted, per the Bindscape contract
+- [data pack relations](README.md#how-the-datasets-relate): the profile reader shared with game-keybinds
+- [datacore README](../datacore/README.md#what-the-datacore-does-not-hold): default options live outside the DataCore
+- [consumer-datasets contracts](../plans/specs/consumer-datasets.md#contracts-to-keep-no-change-never-break): the Bindscape contract on this file
+- [tool-data-sync steps](../plans/specs/tool-data-sync.md#steps): the Bindscape step (5)
+- [changelog](../changelog.md#2026-11-25): dataset added
