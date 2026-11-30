@@ -19,10 +19,12 @@
 //! `capabilities` flags what the stock loadout and role let a vehicle do (mine, salvage,
 //! refuel, ...), by sc-telemetry's `derive_caps` rules (`sctelemetry/shipcaps.py`).
 //!
-//! Hull health on `SHealthComponentParams` reads 1.0 (normalised; the real figure is in
-//! the vehicle XML, not DataCore), so no hull HP is invented; the normalisation value and
-//! the hull's damage multipliers are surfaced instead. Flight numbers come from the stock
-//! flight controller's `IFCSParams`.
+//! Hull health on `SHealthComponentParams` reads 1.0 (normalised); the real figures are
+//! the `<Part damageMax>` values of the vehicle XML definition, read into `hullDefinitions`
+//! with `hull.health` (the top vital part) and `hull.vitalHealthMin` per vehicle (see
+//! [`ASSUMPTIONS`]). The same XML gives each gun's `stations[]` their `controllableTags`
+//! and `defaultWeaponGroup`, and `loadout.seats`. Flight numbers come from the stock flight
+//! controller's `IFCSParams`.
 //!
 //! Since the DataCore pass (`docs/datacore/damage-health.md`, `quantum-flight.md`):
 //! `damageModel` copies the vehicle's damage settings, `shieldEmitter` the stock shield
@@ -71,6 +73,8 @@ pub const ASSUMPTIONS: &[&str] = &[
     "totals.byStateEstimate: per power state, the sum over the stock loadout's components (items in game-ship-components) of the resource-network Power and Coolant consumption (powerDraw, coolantDraw) and the EM / IR nominalSignature (em, ir). Every stock part is assumed to be in that state at once: Online is every part in its Online state (its first state when it has no Online, e.g. Idle); another key (Travelling, Transiting, ...) switches the parts that record that state to it and keeps the rest as in Online, and is left out when its sums equal Online's. How the game combines the parts (power allocation, signature falloff) is not stated.",
     "fireParts: the stock radars, power plants, coolers, shields, quantum and jump drives, life support, batteries, fuel and quantum fuel tanks, missiles and bombs that game-fire lists with a health pool (MCsim build_fire.py's slots).",
     "flight.boost.durationEstimate: seconds a full boost capacitor lasts, afterburnerNew.capacitorMax / capacitorAfterburnerIdleCost. Assumes the idle cost is the whole drain (capacitorAfterburnerLinearCost and AngularCost are 0 on nearly every controller and are not added), that the capacitor does not regenerate while boosting, and that boosting stops at an empty capacitor rather than at afterburnerCapacitorThresholdRatio.",
+    "hull.health / hull.vitalHealthMin / hullDefinitions: from the vehicle XML definition, not DataCore. A part is vital when one of its damage behaviours is a Group naming the Destroy damages group (damageRatioMin 1 on every one found). That a vital part reaching its damageMax destroys the vehicle is an inference from that XML; the game-mode ship destruction thresholds (rules.gameModes) are not applied. health is the first vital part with no vital ancestor, in document order; vitalHealthMin the weakest vital part.",
+    "loadout.weapons[].stations[].control: pilot | manned | remote | ai, read off the nearest Turret / TurretBase item above the gun (TurretBase = manned; Turret with SCItemTurretRemoteParams = remote; a Turret without it, a gimbalMount tag, a port named for the pilot or no turret at all = pilot; an _AI_Turret item = ai). A rule of thumb from item records: the vehicle XML words for the port (stations[].controllableTags, defaultWeaponGroup) and the seats that share them (loadout.seats) are published beside it as written. Point-defence guns are not in the loadout entries read here, so none appears.",
 ];
 
 /// The top-level `GameMode` records (not their subfolders), for `rules.gameModes`.
@@ -221,6 +225,234 @@ pub struct Hull {
     pub damage_normalization: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resistances: Option<Map<String, Value>>,
+    /// Health of the main vital part: the first part, in document order, that destroys the
+    /// vehicle and has no vital ancestor (the body on most ships). See [`hull_health`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub health: Option<f64>,
+    /// The lowest health among the vital parts: several ships die from a part weaker than
+    /// the body (a nose, a tail). Equal to `health` when there is one vital part.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vital_health_min: Option<f64>,
+    /// Key into the top-level `hullDefinitions`: the vehicle XML definition, plus
+    /// `#modification` when the record names one. Variants that share a definition share
+    /// the parts list, so it is published once.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub definition: Option<String>,
+}
+
+/// `(health, vitalHealthMin)` of a parts list: the first vital part with no vital ancestor,
+/// and the weakest vital part. `None` when no part is vital.
+pub fn hull_health(parts: &[HullPart]) -> Option<(f64, f64)> {
+    let vital_ancestor = |p: &HullPart| {
+        let mut up = p.parent.as_deref();
+        let mut hops = 0;
+        while let Some(name) = up {
+            let Some(parent) = parts.iter().find(|x| x.name == name) else { break };
+            if parent.vital {
+                return true;
+            }
+            up = parent.parent.as_deref();
+            hops += 1;
+            if hops > parts.len() {
+                break;
+            }
+        }
+        false
+    };
+    let main = parts.iter().find(|p| p.vital && !vital_ancestor(p))?;
+    let min = parts.iter().filter(|p| p.vital).map(|p| p.health).fold(f64::INFINITY, f64::min);
+    Some((main.health, min))
+}
+
+/// What the vehicle XML says about who runs an item port: its `<ControllerDef
+/// controllableTags>` (a label shared by a seat and the ports it controls), the port's
+/// `defaultWeaponGroup`, and whether the controller has a `<UserDef>` (a seat a person uses).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct PortControl {
+    pub port: String,
+    pub tags: Option<String>,
+    pub weapon_group: Option<String>,
+    pub user: bool,
+}
+
+/// `xmlPortControl`: every item port of a vehicle XML definition that carries
+/// `controllableTags` or `defaultWeaponGroup`, in document order. `skipPart` subtrees and
+/// the `Modifications` block are left out, as for the port flags.
+pub fn xml_port_control(root: &crate::cryxml::XmlNode) -> Vec<PortControl> {
+    use crate::cryxml::XmlNode;
+    fn walk(node: &XmlNode, out: &mut Vec<PortControl>) {
+        if node.tag == "Modifications" {
+            return;
+        }
+        if node.tag == "Part" {
+            if node.attr("skipPart") == Some("1") {
+                return;
+            }
+            if let (Some(name), Some(port)) = (
+                node.attr("name").filter(|n| !n.is_empty()),
+                node.children.iter().find(|c| c.tag == "ItemPort"),
+            ) {
+                let def = port.children.iter().find(|c| c.tag == "ControllerDef");
+                let text = |v: Option<&str>| v.map(str::trim).filter(|v| !v.is_empty()).map(str::to_string);
+                let entry = PortControl {
+                    port: name.to_string(),
+                    tags: text(def.and_then(|d| d.attr("controllableTags"))),
+                    weapon_group: text(port.attr("defaultWeaponGroup")),
+                    user: def.is_some_and(|d| d.children.iter().any(|c| c.tag == "UserDef")),
+                };
+                if entry.tags.is_some() || entry.weapon_group.is_some() {
+                    out.push(entry);
+                }
+            }
+        }
+        for c in &node.children {
+            walk(c, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(root, &mut out);
+    out
+}
+
+/// A `<Part damageMax>` of the vehicle XML definition (an entry of a `hullDefinitions` list).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HullPart {
+    pub name: String,
+    pub health: f64,
+    /// The nearest ancestor part that has health.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
+    /// `detachRatio` as written in the XML. What it scales is not stated there; by the name,
+    /// the damage ratio at which the part breaks off (inference).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detach_ratio: Option<f64>,
+    /// A `Group` damage behaviour naming the `Destroy` damages group: the vehicle dies with it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub vital: bool,
+}
+
+/// `hullParts`: the parts of a vehicle XML definition that carry `damageMax`, depth first.
+/// A part is vital when one of its damage behaviours is a `Group` naming the `Destroy`
+/// damages group (`<DamageBehavior class="Group" damageRatioMin="1"><Group name="Destroy"/>`).
+/// `skipPart="1"` subtrees and the `Modifications` block are left out, as for the item ports.
+pub fn xml_hull_parts(root: &crate::cryxml::XmlNode) -> Vec<HullPart> {
+    use crate::cryxml::XmlNode;
+    fn vital(part: &XmlNode) -> bool {
+        part.children
+            .iter()
+            .filter(|c| c.tag == "DamageBehaviors")
+            .flat_map(|c| c.children.iter())
+            .filter(|b| b.tag == "DamageBehavior" && b.attr("class") == Some("Group"))
+            .flat_map(|b| b.children.iter())
+            .any(|g| g.tag == "Group" && g.attr("name").is_some_and(|n| n.eq_ignore_ascii_case("Destroy")))
+    }
+    fn walk(node: &XmlNode, parent: Option<&str>, out: &mut Vec<HullPart>) {
+        if node.tag == "Modifications" {
+            return;
+        }
+        let mut here = parent;
+        if node.tag == "Part" {
+            if node.attr("skipPart") == Some("1") {
+                return;
+            }
+            let health = node.attr("damageMax").and_then(|v| v.trim().parse::<f64>().ok());
+            if let (Some(name), Some(health)) = (node.attr("name").filter(|n| !n.is_empty()), health.filter(|h| *h > 0.0)) {
+                out.push(HullPart {
+                    name: name.to_string(),
+                    health,
+                    parent: parent.map(str::to_string),
+                    detach_ratio: node.attr("detachRatio").and_then(|v| v.trim().parse().ok()),
+                    vital: vital(node),
+                });
+                here = Some(name);
+            }
+        }
+        for c in &node.children {
+            walk(c, here, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(root, None, &mut out);
+    out
+}
+
+/// `gunStation`: where a stock gun sits and who fires it. `port` is the vehicle hardpoint at
+/// the top of the gun's loadout chain. `control` is read off the nearest turret above the
+/// gun (the first ancestor that is a `Turret` / `TurretBase` with `SCItemTurretParams` and not a `gimbalMount`), by
+/// MCsim's rules (`scripts/build_data.py`): a `TurretBase` is a manned turret; a `Turret`
+/// with `SCItemTurretRemoteParams` is a gunner's remote turret; one without, a
+/// `gimbalMount`, a port named for the pilot and a gun with no turret above it are the
+/// pilot's; `_AI_Turret` items fire on their own. Point-defence guns are not in the stock
+/// loadout entries this walks, so no station is ever point defence.
+/// `controllableTags` / `defaultWeaponGroup` are the vehicle XML's own words for the top
+/// port, published as written and not folded into `control`.
+fn gun_station(
+    entries: &[Entry],
+    index: usize,
+    vehicle: &GameRecord,
+    ctx: &VehicleContext<'_>,
+) -> Map<String, Value> {
+    let mut top = index;
+    let mut turret_at: Option<usize> = None;
+    // A gimbal mount is itself a `Turret` item with turret params: it is the gun's mount,
+    // not the turret someone sits in, so the search goes past it.
+    let is_turret = |i: usize| {
+        ctx.items.get(&entries[i].item.to_lowercase()).is_some_and(|r| {
+            let def = attach_def(r);
+            matches!(str_(def.get("Type")), Some("Turret" | "TurretBase"))
+                && component(r, "SCItemTurretParams").is_some()
+                && !str_(def.get("Tags")).unwrap_or("").split_whitespace().any(|t| t == "gimbalMount")
+        })
+    };
+    while let Some(p) = entries[top].parent {
+        top = p;
+        if turret_at.is_none() && is_turret(top) {
+            turret_at = Some(top);
+        }
+    }
+    let root_port = entries[top].port.to_lowercase();
+    let control = match turret_at {
+        None => "pilot",
+        Some(t) => {
+            let entry = &entries[t];
+            let record = ctx.items.get(&entry.item.to_lowercase()).copied();
+            let def = record.map(attach_def);
+            let text = |k: &str| def.and_then(|d| str_(d.get(k))).unwrap_or("");
+            let ty = text("Type");
+            let remote = record
+                .and_then(|r| component(r, "SCItemTurretParams"))
+                .and_then(|t| t.get("remoteTurret"))
+                .is_some_and(Value::is_object);
+            let named_pilot = |hp: &str| hp.ends_with("_pilot") || hp.contains("turret_pilot");
+            if entry.item.to_lowercase().contains("_ai_turret") {
+                "ai"
+            } else if named_pilot(&entry.port.to_lowercase())
+                || named_pilot(&root_port)
+                || (ty == "Turret" && !remote)
+            {
+                "pilot"
+            } else if ty == "TurretBase" {
+                "manned"
+            } else {
+                "remote"
+            }
+        }
+    };
+    let xml = ctx
+        .xml_control
+        .get(&vehicle.short_name.to_lowercase())
+        .and_then(|ports| ports.iter().find(|p| p.port.to_lowercase() == root_port));
+    obj(vec![
+        ("port", Some(s(&entries[top].port))),
+        ("control", Some(s(control))),
+        (
+            "turret",
+            turret_at.filter(|_| control != "pilot").map(|t| s(&entries[t].item)),
+        ),
+        ("controllableTags", xml.and_then(|p| p.tags.as_deref()).map(s)),
+        ("defaultWeaponGroup", xml.and_then(|p| p.weapon_group.as_deref()).map(s)),
+    ])
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -491,6 +723,13 @@ pub struct VehicleContext<'a> {
     /// Item ports of each vehicle's XML definition (vehicle lower-case short name, then
     /// lower-case port name) with their flag words. Empty without the archive files.
     pub xml_ports: HashMap<String, HashMap<String, Vec<String>>>,
+    /// `hullDefinitions` key of each vehicle (lower-case short name): its XML definition,
+    /// plus `#modification`.
+    pub xml_hull: HashMap<String, String>,
+    /// Parts with health per `hullDefinitions` key.
+    pub hull_definitions: std::collections::BTreeMap<String, Vec<HullPart>>,
+    /// Item ports with control tags per vehicle (lower-case short name), in document order.
+    pub xml_control: HashMap<String, Vec<PortControl>>,
 }
 
 /// `tidyClassifier`: `@vehicle_focus_combat` -> `combat`.
@@ -520,6 +759,9 @@ fn parse_hull(record: &GameRecord) -> Option<Hull> {
             vehicle.and_then(|v| v.get("vehicleHullDamageNormalizationValue")),
         ),
         resistances: health_resistances(health.and_then(|h| h.get("DamageResistances"))),
+        health: None,
+        vital_health_min: None,
+        definition: None,
     };
     (hull.damage_normalization.is_some() || hull.resistances.is_some()).then_some(hull)
 }
@@ -621,15 +863,17 @@ pub fn record_port_flags(record: &GameRecord, port: &str) -> Option<Vec<String>>
     )
 }
 
-/// `countDuplicates`: identical entries (compared without `count` and `ports`) collapse
-/// into one, whose `count` key is appended at the end, as the JS assignment does. The
-/// merged entry's `ports` lists every port it stands for, in loadout order.
+/// `countDuplicates`: identical entries (compared without `count`, `ports` and `stations`)
+/// collapse into one, whose `count` key is appended at the end, as the JS assignment does.
+/// The merged entry's `ports` (and a gun's `stations`) list every port it stands for, in
+/// loadout order.
 pub fn count_duplicates(items: &[Value]) -> Vec<Value> {
     let identity = |v: &Value| {
         let mut v = v.clone();
         if let Value::Object(m) = &mut v {
             m.shift_remove("count");
             m.shift_remove("ports");
+            m.shift_remove("stations");
         }
         serde_json::to_string(&v).unwrap_or_default()
     };
@@ -640,11 +884,12 @@ pub fn count_duplicates(items: &[Value]) -> Vec<Value> {
         match keys.iter().position(|k| *k == id) {
             Some(i) => {
                 if let Value::Object(m) = &mut out[i] {
-                    if let (Some(Value::Array(have)), Some(more)) = (
-                        m.get_mut("ports"),
-                        item.get("ports").and_then(Value::as_array),
-                    ) {
-                        have.extend(more.iter().cloned());
+                    for list in ["ports", "stations"] {
+                        if let (Some(Value::Array(have)), Some(more)) =
+                            (m.get_mut(list), item.get(list).and_then(Value::as_array))
+                        {
+                            have.extend(more.iter().cloned());
+                        }
                     }
                     let n = m.get("count").and_then(Value::as_f64).unwrap_or(1.0) + 1.0;
                     m.insert("count".into(), number(n));
@@ -938,7 +1183,7 @@ pub fn parse_loadout(record: &GameRecord, ctx: &VehicleContext<'_>) -> Resolved 
     let mut powered: Vec<&[(String, ResourceProfile)]> = Vec::new();
 
     let entries = loadout_entries(record);
-    for entry in &entries {
+    for (index, entry) in entries.iter().enumerate() {
         let Some(item_record) = ctx.items.get(&entry.item.to_lowercase()).copied() else {
             continue;
         };
@@ -1136,6 +1381,10 @@ pub fn parse_loadout(record: &GameRecord, ctx: &VehicleContext<'_>) -> Resolved 
                         ("type", Some(s(t))),
                         ("mount", parent_item),
                         ("dps", weapon.and_then(|w| w.dps).map(number)),
+                        (
+                            "stations",
+                            Some(Value::Array(vec![Value::Object(gun_station(&entries, index, record, ctx))])),
+                        ),
                     ]),
                 );
             }
@@ -1174,6 +1423,24 @@ pub fn parse_loadout(record: &GameRecord, ctx: &VehicleContext<'_>) -> Resolved 
             flight,
             ..Resolved::default()
         };
+    }
+    // Seats of the vehicle XML: item ports whose controller a person uses, with the control
+    // tag they share with the ports they run (see `stations[].controllableTags`).
+    let seats: Vec<Value> = ctx
+        .xml_control
+        .get(&record.short_name.to_lowercase())
+        .into_iter()
+        .flatten()
+        .filter(|p| p.user)
+        .filter_map(|p| {
+            Some(Value::Object(obj(vec![
+                ("port", Some(s(&p.port))),
+                ("controllableTags", Some(s(p.tags.as_deref()?))),
+            ])))
+        })
+        .collect();
+    if !seats.is_empty() {
+        loadout.insert("seats".into(), Value::Array(seats));
     }
 
     let list = |k: &str| -> &[Value] { array(loadout.get(k)) };
@@ -1370,7 +1637,27 @@ pub fn parse_vehicle(
         size: num(attach_def(record).get("Size")),
         is_gravlev: (params.get("isGravlevVehicle") == Some(&Value::Bool(true))).then_some(true),
         bounding_box: vec(params.get("maxBoundingBoxSize")),
-        hull: parse_hull(record),
+        hull: {
+            let mut hull = parse_hull(record);
+            if let Some((key, parts)) = ctx.and_then(|c| {
+                let key = c.xml_hull.get(&record.short_name.to_lowercase())?;
+                Some((key, c.hull_definitions.get(key)?))
+            }) {
+                let h = hull.get_or_insert(Hull {
+                    damage_normalization: None,
+                    resistances: None,
+                    health: None,
+                    vital_health_min: None,
+                    definition: None,
+                });
+                if let Some((health, min)) = hull_health(parts) {
+                    h.health = Some(health);
+                    h.vital_health_min = Some(min);
+                }
+                h.definition = Some(key.clone());
+            }
+            hull
+        },
         damage_model: parse_damage_model(record),
         cross_section: vec(component(record, "SSCSignatureSystemParams").and_then(|c| {
             at_map(c, "radarProperties.crossSectionParams.crossSection")
@@ -1449,6 +1736,9 @@ pub fn build_vehicle_context<'a>(
         states,
         fire_parts,
         xml_ports: HashMap::new(),
+        xml_hull: HashMap::new(),
+        hull_definitions: std::collections::BTreeMap::new(),
+        xml_control: HashMap::new(),
     }
 }
 
@@ -1558,6 +1848,21 @@ impl Domain for Ships {
                     r.short_name.to_lowercase(),
                     crate::domains::paints::xml_port_flags(&root),
                 );
+                let parts = xml_hull_parts(&root);
+                if !parts.is_empty() {
+                    let file = attr("vehicleDefinition").unwrap_or_default();
+                    let stem = file.rsplit(['/', '\\']).next().unwrap_or(file);
+                    let stem = stem.strip_suffix(".xml").unwrap_or(stem);
+                    let key = match attr("modification") {
+                        Some(m) => format!("{stem}#{m}"),
+                        None => stem.to_string(),
+                    };
+                    context.xml_hull.insert(r.short_name.to_lowercase(), key.clone());
+                    context.hull_definitions.entry(key).or_insert(parts);
+                }
+                context
+                    .xml_control
+                    .insert(r.short_name.to_lowercase(), xml_port_control(&root));
             }
         }
         let mut vehicles: Vec<Vehicle> = ctx
@@ -1609,6 +1914,9 @@ impl Domain for Ships {
         let mut body = Map::new();
         body.insert("_assumptions".into(), serde_json::json!(ASSUMPTIONS));
         field(&mut body, "vehicles", &vehicles)?;
+        if !context.hull_definitions.is_empty() {
+            field(&mut body, "hullDefinitions", &context.hull_definitions)?;
+        }
         let makers = crate::domains::manufacturers::names_by_code(ctx.records, ctx.localization);
         crate::domains::manufacturers::add_manufacturer_names(body.get_mut("vehicles"), &makers);
         body.insert(
@@ -1782,6 +2090,70 @@ mod tests {
         );
     }
 
+    #[test]
+    fn hull_parts_from_the_vehicle_xml() {
+        let root = crate::xml::parse_xml(
+            r#"<Vehicle><Parts>
+              <Part name="Body" class="AnimatedJoint" damageMax="2350" detachRatio="1">
+                <Parts>
+                  <Part name="WingLeft" damageMax="600" detachRatio="0.5"><Parts><Part name="Tip" damageMax="50"/></Parts></Part>
+                  <Part name="hardpoint_gun" class="ItemPort"><Parts><Part name="Flap" damageMax="40"/></Parts></Part>
+                  <Part name="Hidden" damageMax="10" skipPart="1"/>
+                </Parts>
+                <DamageBehaviors><DamageBehavior class="Group" damageRatioMin="1"><Group name="Destroy"/></DamageBehavior></DamageBehaviors>
+              </Part></Parts>
+              <Modifications><Modification name="x"><Parts><Part name="Ghost" damageMax="9"/></Parts></Modification></Modifications>
+            </Vehicle>"#,
+        )
+        .unwrap();
+        let parts = xml_hull_parts(&root);
+        assert_eq!(
+            serde_json::to_value(&parts).unwrap(),
+            json!([
+                {"name": "Body", "health": 2350.0, "detachRatio": 1.0, "vital": true},
+                {"name": "WingLeft", "health": 600.0, "parent": "Body", "detachRatio": 0.5},
+                {"name": "Tip", "health": 50.0, "parent": "WingLeft"},
+                {"name": "Flap", "health": 40.0, "parent": "Body"}
+            ])
+        );
+    }
+
+    #[test]
+    fn hull_health_picks_the_top_vital_part_and_the_weakest() {
+        let part = |name: &str, health: f64, parent: Option<&str>, vital: bool| HullPart {
+            name: name.into(),
+            health,
+            parent: parent.map(str::to_string),
+            detach_ratio: None,
+            vital,
+        };
+        // nose first in the file and vital, but under the vital body: the body is the main part
+        let nested = [part("body", 7000.0, None, true), part("nose", 7800.0, Some("body"), true), part("wing", 900.0, Some("body"), false)];
+        assert_eq!(hull_health(&nested), Some((7000.0, 7000.0)));
+        // two vital parts side by side: the first is the main one, the weaker one is the minimum
+        let siblings = [part("geo_nose", 3000.0, None, true), part("geo_tail", 1000.0, None, true)];
+        assert_eq!(hull_health(&siblings), Some((3000.0, 1000.0)));
+        assert_eq!(hull_health(&[part("wing", 900.0, None, false)]), None);
+    }
+
+    #[test]
+    fn port_control_from_the_vehicle_xml() {
+        let root = crate::xml::parse_xml(
+            r#"<Vehicle><Parts>
+              <Part name="hardpoint_seat_pilot" class="ItemPort"><ItemPort><ControllerDef controllableTags="pilotSeat"><UserDef/><UsableDef/></ControllerDef></ItemPort></Part>
+              <Part name="hardpoint_weapon_left" class="ItemPort"><ItemPort defaultWeaponGroup="1"><ControllerDef controllableTags="pilotSeat"/></ItemPort></Part>
+              <Part name="hardpoint_turret_remote" class="ItemPort"><ItemPort defaultWeaponGroup=""><ControllerDef controllableTags="remote_turret"/></ItemPort></Part>
+              <Part name="hardpoint_radar" class="ItemPort"><ItemPort><ControllerDef><UsableDef/></ControllerDef></ItemPort></Part>
+            </Parts></Vehicle>"#,
+        )
+        .unwrap();
+        let got = xml_port_control(&root);
+        assert_eq!(got.len(), 3);
+        assert_eq!(got[0], PortControl { port: "hardpoint_seat_pilot".into(), tags: Some("pilotSeat".into()), weapon_group: None, user: true });
+        assert_eq!(got[1], PortControl { port: "hardpoint_weapon_left".into(), tags: Some("pilotSeat".into()), weapon_group: Some("1".into()), user: false });
+        assert_eq!(got[2].weapon_group, None);
+    }
+
     fn records() -> RecordSet {
         let ammo = normalize_record(
             json!({"_RecordName_": "AmmoParams.klwe_laserrepeater_s3_ammo", "_RecordId_": "ammo",
@@ -1876,8 +2248,10 @@ mod tests {
             l["weapons"],
             json!([
                 {"item": "KLWE_LaserRepeater_S3", "name": "CF-337 Panther Repeater", "size": 1.0, "type": "WeaponGun",
-                    "mount": "mount_gimbal_s3", "dps": 500.0, "count": 2.0},
-                {"item": "KLWE_LaserRepeater_S3", "name": "CF-337 Panther Repeater", "size": 1.0, "type": "WeaponGun", "dps": 500.0}
+                    "mount": "mount_gimbal_s3", "dps": 500.0, "count": 2.0,
+                    "stations": [{"port": "hardpoint_gun_nose", "control": "pilot"}, {"port": "hardpoint_gun_left_wing", "control": "pilot"}]},
+                {"item": "KLWE_LaserRepeater_S3", "name": "CF-337 Panther Repeater", "size": 1.0, "type": "WeaponGun", "dps": 500.0,
+                    "stations": [{"port": "hardpoint_gun_right_wing", "control": "pilot"}]}
             ])
         );
         assert_eq!(

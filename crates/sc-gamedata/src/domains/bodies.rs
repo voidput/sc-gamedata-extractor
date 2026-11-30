@@ -45,6 +45,7 @@ pub const ASSUMPTIONS: &[&str] = &[
     "atmosphere.model.quantumPressureAltitude is where the modelled pressure falls to maximumAtmosphericPressureForQuantum (game-quantum). That the quantum gate compares against this same pressure is inferred; minimumAltitudeForQuantum applies as well, and governs where this is lower.",
     "name, system, type and starmapSize come from the star map record whose name is the container's file name (stanton1 -> StarMapObject.Stanton1). starmapSize is authored separately from radius and differs from it by up to 0.3 % on some Stanton bodies; radius is the one the game measures altitude from.",
     "Numbers in the planet file are 32-bit floats written with 9 digits (-9.81000042); they are published as the shortest decimal that gives the same float (-9.81).",
+    "resources is the planet file's resourceDistributions, row for row; only bodies built with the newer planet format carry it (Nyx I on PTU 5.0). name and minable come from the planet resource library (Data/Libs/Planets/resources), rock is the row's entity class resolved to its record, to join to game-mining-spawns rocks[]. The unit of density, how portion and biomeMask are applied, and what ground and tag-set names select are not stated in the files. planetResources lists the whole library with the bodies that place each resource: one with no body (Sadaryx and Aphorite on PTU 5.0.202.46035) is defined but placed by no planet file read here, whatever the star map text says; whether the game places it some other way is not known.",
 ];
 
 /// Altitudes (m) at which `atmosphere.model.curve` samples the law, below the atmosphere
@@ -57,6 +58,12 @@ const TOP_PRESSURE: f64 = 1e-4;
 const PASCAL_PER_ATM: f64 = 101_325.0;
 /// Specific gas constant of dry air, J/(kg K), as the executable has it.
 const DRY_AIR_R: f64 = 287.058;
+
+/// Every container directly in a system folder; the bodies are those with a planet
+/// definition.
+pub(crate) const BODY_CONTAINERS: &str = "**/ObjectContainers/PU/system/*/*.socpak";
+/// The planet resource library: one small JSON file per resource (PTU 5.0 on).
+pub(crate) const RESOURCE_LIBRARY: &str = "**/Libs/Planets/resources/*.resource";
 
 /// An unset record reference in an entity document.
 const NULL_GUID: &str = "00000000-0000-0000-0000-000000000000";
@@ -85,6 +92,35 @@ struct PlanetGeneral {
     sphere: Sphere,
     #[serde(rename = "fRotationSpeed", default)]
     rotation_speed: Option<f64>,
+    #[serde(rename = "resourceDistributions", default)]
+    resources: Vec<ResourceGroup>,
+}
+
+/// One planet resource and the ground it is scattered over.
+#[derive(Debug, Default, Deserialize)]
+struct ResourceGroup {
+    #[serde(rename = "planetResourceGUID", default)]
+    resource: Option<String>,
+    #[serde(default)]
+    distributions: Vec<ResourceDistribution>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct ResourceDistribution {
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(rename = "eDistType", default)]
+    ty: Option<String>,
+    #[serde(rename = "fDensity", default)]
+    density: Option<f64>,
+    #[serde(rename = "biomeMask", default)]
+    biome_mask: Option<u64>,
+    #[serde(rename = "fSubDistributionPortion", default)]
+    portion: Option<f64>,
+    #[serde(rename = "assetSizeRange", default)]
+    size_range: Vec<f64>,
+    #[serde(rename = "entityClass", default)]
+    entity_class: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -305,6 +341,150 @@ pub struct Body {
     pub atmosphere: Atmosphere,
     #[serde(skip_serializing_if = "Weather::is_empty")]
     pub weather: Weather,
+    /// `resourceDistributions` of the planet file: what is scattered over the surface.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub resources: Vec<Resource>,
+}
+
+/// One row of a planet file's `resourceDistributions`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Resource {
+    /// The planet resource's `name` in the resource library (`gold`, `pouchweed`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The library's `bMinable`: false for the harvestable plants.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub minable: Option<bool>,
+    /// `planetResourceGUID`: rows that share it are one resource on different ground.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resource: Option<String>,
+    /// The entity class scattered, when the row names one (`MineableRock_SurfaceRare_Gold_v5`:
+    /// the `rock` of game-mining-spawns `rocks[]`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rock: Option<String>,
+    /// The row's `name`: the ground it is tied to (`granite_01`) or a tag set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ground: Option<String>,
+    /// `eDistType` without its `e`: `Geology`, `Substate` or `TagSet`.
+    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
+    pub ty: Option<String>,
+    /// `fDensity`, as the file gives it. The unit is not stated.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub density: Option<f64>,
+    /// `fSubDistributionPortion`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub portion: Option<f64>,
+    /// `assetSizeRange`: smallest and largest.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub size_range: Vec<f64>,
+    /// `biomeMask`, when not 0.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub biome_mask: Option<u64>,
+    /// Full record name behind `rock`, for game-mining-spawns; not written.
+    #[serde(skip)]
+    pub rock_record: Option<String>,
+}
+
+/// The resource rows of one body's planet file, for game-mining-spawns.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlanetResources {
+    /// The container's file name, lower-cased (`nyx1`).
+    pub key: String,
+    /// Archive path of the container, `/` separated.
+    pub container: String,
+    pub resources: Vec<Resource>,
+}
+
+/// The planet resource library of the archive, by lower-case guid. An unreadable file is
+/// reported through `warn`.
+fn read_library(files: &dyn crate::domain::FileSource, mut warn: impl FnMut(String)) -> Library {
+    let mut library = Library::new();
+    for name in files_matching(files, &[RESOURCE_LIBRARY]) {
+        let read = files.read(name).and_then(|bytes| {
+            serde_json::from_slice::<LibraryResource>(bytes.strip_suffix(&[0]).unwrap_or(&bytes)).map_err(|e| e.to_string())
+        });
+        match read {
+            Ok(r) if !r.guid.is_empty() => {
+                library.insert(r.guid.to_lowercase(), r);
+            }
+            Ok(_) => {}
+            Err(e) => warn(format!("game-bodies: {name}: {e}")),
+        }
+    }
+    library
+}
+
+/// Every body whose planet file has resource rows, in key order. Reads the same containers
+/// as the domain and stays silent about the ones it cannot read: game-bodies reports them.
+pub fn planet_resources(ctx: &ParseContext<'_>) -> Vec<PlanetResources> {
+    let library = read_library(ctx.files, |_| {});
+    let mut out: Vec<PlanetResources> = Vec::new();
+    for name in files_matching(ctx.files, &[BODY_CONTAINERS]) {
+        let path = name.replace('\\', "/");
+        let file = last_segment(&path).to_lowercase();
+        let Some(key) = file.strip_suffix(".socpak") else {
+            continue;
+        };
+        let rows = || -> Result<Vec<Resource>, String> {
+            let socpak = ctx.files.read(name)?;
+            let directory = zip_directory(&socpak)?;
+            let ale = format!("{key}.ale");
+            let Some((_, entry)) = directory.iter().find(|(n, _)| n.eq_ignore_ascii_case(&ale)) else {
+                return Ok(Vec::new());
+            };
+            Ok(planet_file(&zip_entry_data(&socpak, entry)?)?
+                .map(|p| resources_of(&p.data.general.resources, ctx.records, &library))
+                .unwrap_or_default())
+        };
+        match rows() {
+            Ok(resources) if !resources.is_empty() => out.push(PlanetResources { key: key.to_string(), container: path, resources }),
+            _ => {}
+        }
+    }
+    out.sort_by(|a, b| compare_names(&a.key, &b.key));
+    out
+}
+
+/// One file of the planet resource library (`Data/Libs/Planets/resources/<name>.resource`,
+/// JSON text): what a planet file's `planetResourceGUID` names.
+#[derive(Debug, Clone, Default, Deserialize)]
+struct LibraryResource {
+    #[serde(default)]
+    guid: String,
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(rename = "bMinable", default)]
+    minable: Option<bool>,
+}
+
+/// The library by lower-case guid.
+type Library = HashMap<String, LibraryResource>;
+
+/// The planet file's resource rows, in file order. A row's entity class is a DataCore
+/// record id; one that is unset or unknown leaves `rock` out.
+fn resources_of(groups: &[ResourceGroup], records: &RecordSet, library: &Library) -> Vec<Resource> {
+    let set = |id: &Option<String>| id.as_deref().filter(|g| *g != NULL_GUID && !g.is_empty()).map(str::to_string);
+    groups
+        .iter()
+        .flat_map(|g| g.distributions.iter().map(move |d| (g, d)))
+        .map(|(g, d)| (g, d, g.resource.as_ref().and_then(|id| library.get(&id.to_lowercase()))))
+        .map(|(g, d, known)| Resource {
+            name: known.and_then(|k| k.name.clone()),
+            minable: known.and_then(|k| k.minable),
+            resource: set(&g.resource),
+            rock: set(&d.entity_class)
+                .and_then(|id| records.by_id(&id))
+                .map(|r| r.name.find('.').map_or(&r.name[..], |at| &r.name[at + 1..]).to_string()),
+            rock_record: set(&d.entity_class).and_then(|id| records.by_id(&id)).map(|r| r.name.clone()),
+            ground: d.name.clone().filter(|n| !n.is_empty()),
+            ty: d.ty.as_deref().map(|t| t.strip_prefix('e').unwrap_or(t).to_string()),
+            density: d.density.map(f32_clean),
+            portion: d.portion.map(f32_clean),
+            size_range: d.size_range.iter().map(|x| f32_clean(*x)).collect(),
+            biome_mask: d.biome_mask.filter(|m| *m != 0),
+        })
+        .collect()
 }
 
 // ---------------------------------------------------------------------------------------
@@ -416,6 +596,7 @@ pub fn atmosphere_model(
 
 /// One body from its container's two entries. `Ok(None)` when the container holds no
 /// planet definition.
+#[allow(clippy::too_many_arguments)]
 fn body_of(
     key: &str,
     container: &str,
@@ -424,6 +605,7 @@ fn body_of(
     defaults: &ClassDefaults,
     place: Option<&Location>,
     quantum_pressure: Option<f64>,
+    library: &Library,
 ) -> Result<Option<Body>, String> {
     let directory = zip_directory(socpak)?;
     let entry = |name: &str| directory.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, e)| e);
@@ -495,6 +677,7 @@ fn body_of(
             temperature_range: attr_num(room, "TemperatureRange").map(f32_clean).or(defaults.temperature_range),
             humidity_range: attr_num(room, "HumidityRange").map(f32_clean).or(defaults.humidity_range),
         },
+        resources: resources_of(&planet.data.general.resources, records, library),
     }))
 }
 
@@ -518,13 +701,13 @@ impl Domain for Bodies {
             "**/entities/environment/**",
             "**/starmap/**",
             "**/globalquantumdriveparams/**",
+            // Only to name the rocks a planet file scatters (`resources[].rock`).
+            "**/entities/mineable/**",
         ]
     }
 
     fn files(&self) -> &'static [&'static str] {
-        // Every container directly in a system folder; the bodies are those with a planet
-        // definition.
-        &["**/ObjectContainers/PU/system/*/*.socpak"]
+        &[BODY_CONTAINERS, RESOURCE_LIBRARY]
     }
 
     fn needs_localization(&self) -> bool {
@@ -559,6 +742,8 @@ impl Domain for Bodies {
             })
             .collect();
 
+        let library = read_library(ctx.files, |w| ctx.warn(w));
+
         let mut bodies: Vec<Body> = Vec::new();
         for name in files_matching(ctx.files, self.files()) {
             let file = last_segment(&name.replace('\\', "/")).to_lowercase();
@@ -572,7 +757,7 @@ impl Domain for Bodies {
                     continue;
                 }
             };
-            match body_of(key, name, &socpak, ctx.records, &defaults, starmap.get(key).copied(), quantum_pressure) {
+            match body_of(key, name, &socpak, ctx.records, &defaults, starmap.get(key).copied(), quantum_pressure, &library) {
                 Ok(Some(body)) => bodies.push(body),
                 Ok(None) => {}
                 Err(e) => ctx.warn(format!("game-bodies: {name}: {e}")),
@@ -586,6 +771,7 @@ impl Domain for Bodies {
             "withRadius": bodies.iter().filter(|b| b.radius.is_some()).count(),
             "withModel": bodies.iter().filter(|b| b.atmosphere.model.is_some()).count(),
             "stateFromTemplate": bodies.iter().filter(|b| b.atmosphere.state_source == "template").count(),
+            "withResources": bodies.iter().filter(|b| !b.resources.is_empty()).count(),
         });
         let mut body = Map::new();
         body.insert("_assumptions".into(), json!(ASSUMPTIONS));
@@ -595,6 +781,24 @@ impl Domain for Bodies {
         if let Some(a) = quantum_altitude {
             body.insert("quantumMinimumAltitude".into(), json!(a));
         }
+        if !library.is_empty() {
+            // Every library resource and the bodies whose planet file places it; one with
+            // no body is defined but placed nowhere in this build's planet files.
+            let mut rows: Vec<&LibraryResource> = library.values().collect();
+            rows.sort_by(|a, b| compare_names(a.name.as_deref().unwrap_or(""), b.name.as_deref().unwrap_or("")).then(a.guid.cmp(&b.guid)));
+            let rows: Vec<Value> = rows
+                .into_iter()
+                .map(|r| {
+                    let on: Vec<&str> = bodies
+                        .iter()
+                        .filter(|b| b.resources.iter().any(|x| x.resource.as_deref().is_some_and(|g| g.eq_ignore_ascii_case(&r.guid))))
+                        .map(|b| b.key.as_str())
+                        .collect();
+                    json!({"name": r.name, "minable": r.minable, "resource": r.guid, "bodies": on})
+                })
+                .collect();
+            body.insert("planetResources".into(), Value::Array(rows));
+        }
         field(&mut body, "bodies", &bodies)?;
         body.insert("summary".into(), summary);
         Ok(body)
@@ -602,7 +806,7 @@ impl Domain for Bodies {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::cryxml::tests::{cryxml, node};
     use crate::domains::socpak::tests::zip;
@@ -641,7 +845,7 @@ mod tests {
                                    "fInteriorGridRadius": 2000000.0}}},
         "atmoParams": {"General": {"AtmoHeight": 80.0}, "Rayleigh": {"HeightScale": 10.0}}}}"#;
 
-    fn pivot(state: XmlNode, composition: Option<&str>, weather: &[(&str, &str)]) -> Vec<u8> {
+    pub(crate) fn pivot(state: XmlNode, composition: Option<&str>, weather: &[(&str, &str)]) -> Vec<u8> {
         let mut air = vec![state];
         if let Some(id) = composition {
             air.push(node("atmosphericComposition", &[("compositionRecord", id)], vec![]));
@@ -667,7 +871,7 @@ mod tests {
         ))
     }
 
-    fn socpak(key: &str, planet: &str, pivot: &[u8]) -> Vec<u8> {
+    pub(crate) fn socpak(key: &str, planet: &str, pivot: &[u8]) -> Vec<u8> {
         zip(&[
             (&format!("{key}.ale"), None, &ale(planet), true),
             (&format!("{key}/pivot.entxml"), None, pivot, true),
@@ -764,7 +968,7 @@ mod tests {
             socpak("stanton1", HURSTON, &pivot(node("state", &[], vec![]), None, &[])),
         );
         let out = parse(&files);
-        assert_eq!(out["summary"], json!({"bodies": 1, "named": 1, "withRadius": 1, "withModel": 1, "stateFromTemplate": 1}));
+        assert_eq!(out["summary"], json!({"bodies": 1, "named": 1, "withRadius": 1, "withModel": 1, "stateFromTemplate": 1, "withResources": 0}));
         assert_eq!(out["quantumPressureCeiling"], 0.4);
         assert_eq!(out["quantumMinimumAltitude"], 2000.0);
         let b = &out["bodies"][0];
@@ -783,6 +987,7 @@ mod tests {
             (1e6, 1e6, -9.81, 10_000.0, 2e6, 2.48)
         );
         assert!(b.get("gasGiant").is_none());
+        assert!(b.get("resources").is_none(), "no resource rows in this planet file");
         let a = &b["atmosphere"];
         assert_eq!(
             (&a["height"], &a["pressure"], &a["temperature"], &a["humidity"], &a["stateSource"], &a["stateRecord"]),
@@ -840,6 +1045,53 @@ mod tests {
         assert_eq!(a(1)["compositionRecord"], "AtmosphericCompositionTemplate.Earth");
         assert_eq!(bodies[1]["weather"]["maxWindSpeed"], 5.0, "class default wind");
         assert!(bodies[0].get("name").is_none(), "no star map record of that name");
+    }
+
+    /// A planet file with resource rows: the entity class resolves to its rock record, an
+    /// unset one leaves `rock` out.
+    #[test]
+    fn resources_come_from_the_planet_file() {
+        let planet = r#"{"data": {"General": {"tSphere": {"fPlanetTerrainRadius": 1000000.0},
+            "resourceDistributions": [
+              {"guid": "g1", "planetResourceGUID": "res-gold", "distributions": [
+                {"name": "granite_01", "eDistType": "eGeology", "fDensity": 0.0351000011, "biomeMask": 0,
+                 "fSubDistributionPortion": 0.75, "assetSizeRange": [11.3920002, 50.0],
+                 "entityClass": "id-MineableRock_Gold_v5", "harvestableSetupRecord": "x"}]},
+              {"guid": "g2", "planetResourceGUID": "res-bush", "distributions": [
+                {"name": "Bush", "eDistType": "eTagSet", "fDensity": 10.0, "biomeMask": 16,
+                 "fSubDistributionPortion": 1.0, "assetSizeRange": [1.0, 10.0],
+                 "entityClass": "00000000-0000-0000-0000-000000000000"}]}]}}}"#;
+        let mut files = MemFiles::default();
+        files.insert(
+            r"Data\ObjectContainers\PU\system\nyx\nyx1.socpak",
+            socpak("nyx1", planet, &pivot(node("state", &[], vec![]), None, &[])),
+        );
+        files.insert(r"Data\Libs\Planets\resources\gold.resource", b"{\"guid\": \"RES-gold\", \"name\": \"gold\", \"bMinable\": true}".to_vec());
+        files.insert(r"Data\Libs\Planets\resources\sadaryx.resource", b"{\"guid\": \"res-sadaryx\", \"name\": \"sadaryx\", \"bMinable\": true}".to_vec());
+        let mut all = records();
+        all.push(rec("EntityClassDefinition", "entities/mineable/mineablerock_gold_v5", json!({}), Some("MineableRock_Gold_v5")));
+        let set = RecordSet::new(all);
+        let loc = Localization::default();
+        let ctx = ParseContext::new(&set, &loc, &files);
+        let out = DOMAIN.parse(&ctx).unwrap();
+        assert_eq!(out["summary"]["withResources"], 1);
+        assert_eq!(
+            out["bodies"][0]["resources"],
+            json!([
+                {"name": "gold", "minable": true, "resource": "res-gold", "rock": "MineableRock_Gold_v5", "ground": "granite_01", "type": "Geology",
+                 "density": 0.0351, "portion": 0.75, "sizeRange": [11.392, 50.0]},
+                {"resource": "res-bush", "ground": "Bush", "type": "TagSet", "density": 10.0, "portion": 1.0,
+                 "sizeRange": [1.0, 10.0], "biomeMask": 16}
+            ])
+        );
+        // Sadaryx is in the library and on no body.
+        assert_eq!(
+            out["planetResources"],
+            json!([
+                {"name": "gold", "minable": true, "resource": "RES-gold", "bodies": ["nyx1"]},
+                {"name": "sadaryx", "minable": true, "resource": "res-sadaryx", "bodies": []}
+            ])
+        );
     }
 
     #[test]

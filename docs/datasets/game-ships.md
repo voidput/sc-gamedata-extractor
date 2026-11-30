@@ -1,7 +1,7 @@
 ---
 title: game-ships (game-ships.json)
 tags: [docs, datasets]
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # game-ships (game-ships.json)
@@ -24,7 +24,7 @@ Every ship and ground vehicle record: identity (name, manufacturer, career, role
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, (published: `_redacted`), `_assumptions[]`, `vehicles[]`, `byManufacturer{}`, `byRole{}`, `summary{}`, `rules{}` (since the DataCore pass), `flightControllers{}` (atmospheric flight, below). `_schema: "game-ships@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
+Top-level keys: `_source`, `_extracted`, `_build`, (published: `_redacted`), `_assumptions[]`, `vehicles[]`, `byManufacturer{}`, `byRole{}`, `summary{}`, `rules{}` (since the DataCore pass), `flightControllers{}` (atmospheric flight, below), `hullDefinitions{}` (hull parts, below). `_schema: "game-ships@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
 
 - `summary`: `vehicles` 1104, `named` 1099, `templates` 5, `withLoadout` 1088.
 - `byManufacturer` / `byRole`: count of named vehicles per `manufacturer` / `role`, largest first (aegs 176, anvl 165, drak 143, ...; Light Fighter 104, Heavy Fighter 83, ...). 23 manufacturer keys, 59 role keys, including `procedural_text_null` 14 and `rsi_2025` / `mrai_2025` / `gama_2026` manufacturer records.
@@ -48,6 +48,9 @@ Top-level keys: `_source`, `_extracted`, `_build`, (published: `_redacted`), `_a
 | `isGravlev` | true? | | 15 | `isGravlevVehicle` |
 | `boundingBox` | `{x, y, z}` | Metres (doc comment) | 1104 | `maxBoundingBoxSize` |
 | `hull.damageNormalization` | number? | Hull damage normalisation; real hull HP is in the vehicle XML, not DataCore (ships.rs:20) | 800 – 5,000,000; on all 1104 | `vehicleHullDamageNormalizationValue` |
+| `hull.health` | number? | **Inference.** Health of the vehicle XML part whose damage behaviour calls the `Destroy` group (the first such part with no vital ancestor, document order). That this part reaching its `damageMax` destroys the vehicle is inferred from the XML; the game-mode destruction thresholds in `rules.gameModes` are not applied | 1,096 LIVE vehicles. Gladius 2,350, Hurricane 7,800 | vehicle XML `<Part damageMax>` |
+| `hull.vitalHealthMin` | number? | The weakest vital part, when lower than `health` | 46 LIVE vehicles (Hurricane body 7,000) | vehicle XML |
+| `hull.definition` | string? | Key into top-level `hullDefinitions` (XML file stem, `#modification` when a modification applies) | | `vehicleDefinition` |
 | `hull.resistances` | damage map? | Hull multipliers that differ from 1 | 12 vehicles (all 0, e.g. `AEGS_Idris_P_FW_25`) | `SHealthComponentParams.DamageResistances` |
 | `damageModel` | object? | `VehicleComponentParams` damage settings, copied; see below (since the DataCore pass) | 1104 | `VehicleComponentParams` |
 | `crossSection` | `{x, y, z}`? | Radar cross section per axis, m² per the doc comment | 1053 | `crossSectionParams.crossSection` |
@@ -60,6 +63,10 @@ Top-level keys: `_source`, `_extracted`, `_build`, (published: `_redacted`), `_a
 | `powerPools` | object? | Power pips per item type, positive fixed pools only | 1097, all `{"WeaponGun": n}` | `itemPools[].poolSize` |
 | `capabilities` | object | Always present, see below | 1104 | derived |
 | `isTemplate` | true? | Name is a placeholder | 5 | |
+
+### `hullDefinitions` (since 2026-11-30)
+
+Map from `hull.definition` to the vehicle XML's parts that have health, depth first, `skipPart="1"` subtrees and the `Modifications` block left out: `{name, health, parent?, detachRatio?, vital?}`. `parent` is the nearest ancestor part with health; `vital` is true when a `DamageBehavior class="Group"` names the `Destroy` damages group (on all 153 XMLs read that group is named `Destroy` and called at `damageRatioMin="1"`). `detachRatio` is copied; what it means is **not stated**. 254 keys on LIVE. Kept at top level so ship variants sharing an XML do not repeat it (+15 % to the file instead of +27 %). Source: `scripts/entities/vehicles/implementations/xml/*.xml` in the archive, the same files the port flags come from.
 
 ### `loadout`
 
@@ -74,12 +81,15 @@ List slots hold `{item, name?, size?, count?}` (identical entries collapse with 
 | `fuelTanks` | `FuelTank` and `ExternalFuelTank` | | 1035 |
 | `fuelIntakes` | `FuelIntake` items (since the DataCore pass) | | 1017 LIVE (2094 items over 1055 entries), 1021 PTU. Gives game-ship-components `fuelIntakes[]` its `stockOn`. `KRIG_P72_Archimedes_Intake` is typed `FuelIntake` and listed here, while game-ship-components files it under `fuelTanks` because it also has a tank component; it was in no loadout list before, so `totals.fuel` is unchanged. Intakes have no resource states on LIVE or PTU (0 of 159 records carry `ItemResourceComponentParams`), so they add nothing to `totals.byStateEstimate`; one that gains states will be summed like any other component |
 | `armor` | single object, the `Armor` item | | 1074 |
-| `weapons` | `WeaponGun`, `WeaponMining`, `TractorBeam`, `EMP` | `type`, `mount` (parent item), `dps` | 1038 |
+| `weapons` | `WeaponGun`, `WeaponMining`, `TractorBeam`, `EMP` | `type`, `mount` (parent item), `dps`, `stations[]` | 1038 |
+| `seats` | item ports whose XML `ControllerDef` has a `UserDef`: `{port, controllableTags}` | | 1075 LIVE |
 | `missiles` | `Missile` items | `rack` (parent item), `damage` (total of the missile's damage map) | 758 |
 | `countermeasures` | `WeaponDefensive` | `ammo` (ammo record), `capacity` (`maxAmmoCount`) | 1026 |
 | `thrusters` | counts `{main, retro, maneuver}` | retro = `SubType` Retro or port name containing "retro" | 1039 |
 | `turrets` | count of `Turret` / `TurretBase` / `UtilityTurret` items | | 1007 |
 | `missileRacks` | count of `MissileLauncher` / `GroundVehicleMissileLauncher` / `BombLauncher` items | | 775 |
+
+**Gun stations (`weapons[].stations[]`, since 2026-11-30).** One `{port, control, turret?, controllableTags?, defaultWeaponGroup?}` per gun, in loadout order, merged like `ports`. `port` is the vehicle hardpoint at the top of the gun's chain. `control` is **a rule of thumb from item records**: the nearest `Turret` / `TurretBase` above the gun that has `SCItemTurretParams` and is not a `gimbalMount` decides it (`TurretBase` manned; `Turret` with `SCItemTurretRemoteParams` remote; `Turret` without it, a port named for the pilot, or no turret pilot; an `_AI_Turret` item ai). LIVE: pilot 2,882, manned 1,981, remote 1,220, ai 222. `turret` names that turret item, on non-pilot stations only. `controllableTags` and `defaultWeaponGroup` are the vehicle XML's own words for the port, published beside `control` and not merged into it: a seat in `loadout.seats` with the same `controllableTags` is the one that runs that port (inference from Redeemer, Scorpius, Perseus; Hurricane's nose guns and Corsair's chin guns carry tags no seat shares). Point-defence guns are not in the loadout entries read, so no station is `pdc`. Since `stations[].turret` names turret items, game-ship-components gained `stockOn` on 19 turret mounts through the reverse links; dropping the key would remove them.
 
 A gun nested under another gun is skipped (AI variants keep a stale child entry, ships.rs:485).
 
@@ -222,6 +232,7 @@ Trimmed: `loadout` keeps 7 of the Gladius's 16 keys and one entry per list, `tot
 
 One `Estimate` field, `flight.boost.durationEstimate`, whose assumptions are in `_assumptions` (beside the `totals.byStateEstimate` and `fireParts` entries); no curated sources. Derived (not copied):
 
+- **`hull.health`, `hull.vitalHealthMin`, `hullDefinitions[].vital`** and **`weapons[].stations[].control`**: two `_assumptions` entries (inference from the XML, and the station rule above).
 - **`flight.boost.durationEstimate`**: `capacitorMax / capacitorAfterburnerIdleCost`. Assumes the idle cost is the whole drain, no regeneration while boosting, and that boosting runs to an empty capacitor rather than stopping at `thresholdRatio`.
 
 - **`totals`**: sums over the stock loadout, through game-ship-components stats. `cargoScu` rests on cargo grid `scu`, itself approximate (interior volume ÷ 1.953125 m³; see [game-ship-components](game-ship-components.md)).

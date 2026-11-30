@@ -171,6 +171,6 @@ Sizes are published bytes at `4.10.201.48085`, from that tag's `build.json` (whi
 | [game-starmap](game-starmap.md) | 1,158,588 | 2,132 star-map objects with parents, jurisdiction, amenities and positions |
 | [game-strings-english](game-strings-english.md) | 851,569 | The English string table, cut to name keys on publish |
 | [game-weapons](game-weapons.md) | 968,351 | Ship and FPS weapons joined to their ammo: DPS, alpha, range, sustain |
-| [game-wikelo-trades](game-wikelo-trades.md) | 40,657 | 53 Wikelo barter trades and what they pay |
+| [game-wikelo-trades](game-wikelo-trades.md) | 40,657 | 90 Wikelo barter trades on LIVE (95 PTU), template and contract, with what they pay |
 
 Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md) (per-tool contracts and requested changes), [dump-enhancements](../plans/specs/dump-enhancements.md) (planned additions), [dump-reuse](../plans/specs/dump-reuse.md) (the starorg-codex dump reader), [tool-data-sync](../plans/specs/tool-data-sync.md) (fan-out and baking), [rust-pipeline](../plans/specs/rust-pipeline.md) (the Rust producer).

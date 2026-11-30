@@ -1,7 +1,7 @@
 ---
 title: Damage, health and protection (ships and ship items)
 tags: [docs, datacore]
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 # Damage, health and protection (ships and ship items)
@@ -175,7 +175,7 @@ Example, `entities/scitem/ships/armor/armr_aegs_gladius.json` (LIVE):
 
 ## Hull and vehicle-level settings
 
-Hull part health is not in DataCore. `VehicleComponentParams.vehicleDefinition` names the XML (`scripts/entities/vehicles/implementations/xml/aegs_gladius.xml`) that holds the part tree and its damage values. The vehicle entity's own `SHealthComponentParams.Health` is a placeholder (1.0), its `SerializedDamageMapPath` is empty, and only four `entities/scitem/ships/shippart/` records exist (ARGO MPUV pod, body and legs, health 240 – 2,500). What DataCore holds for the hull is this, all on `VehicleComponentParams`:
+Hull part health is not in DataCore (it is in a dataset since 2026-11-30: game-ships `hull.health`, `hull.vitalHealthMin` and `hullDefinitions`, read from the vehicle XML). `VehicleComponentParams.vehicleDefinition` names the XML (`scripts/entities/vehicles/implementations/xml/aegs_gladius.xml`) that holds the part tree and its damage values. The vehicle entity's own `SHealthComponentParams.Health` is a placeholder (1.0), its `SerializedDamageMapPath` is empty, and only four `entities/scitem/ships/shippart/` records exist (ARGO MPUV pod, body and legs, health 240 – 2,500). What DataCore holds for the hull is this, all on `VehicleComponentParams`:
 
 | Field | LIVE values (1,111) | Meaning | In a dataset? |
 |---|---|---|---|
