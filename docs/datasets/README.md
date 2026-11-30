@@ -131,7 +131,7 @@ Contracts that hold for every file ([consumer-datasets](../plans/specs/consumer-
 
 ## Dataset notes
 
-Sizes are published bytes at `4.10.201.48085`, from that tag's `build.json` (which includes the `_schema` key). The rows for game-atmosphere, game-bodies, game-mining-spawns, game-ordnance, game-paints and game-ships are from revision 6 of that tag (republished 2026-11-29); the others were not re-read then.
+Sizes are published bytes at `4.10.201.48085`, from that tag's `build.json` (which includes the `_schema` key). The rows for game-bodies, game-commodities, game-item-obtain, game-mining-spawns, game-ship-components, game-ships and game-wikelo-trades are from revision 8 of that tag (republished 2026-11-30); game-atmosphere, game-ordnance and game-paints from revision 6 (2026-11-29); the others were not re-read then.
 
 | Note | Bytes | Hook |
 |---|---:|---|
@@ -140,14 +140,14 @@ Sizes are published bytes at `4.10.201.48085`, from that tag's `build.json` (whi
 | [game-atmosphere](game-atmosphere.md) | 92,331 | 13 gas rules, 16 gases, 30 compositions, 67 atmosphere states, 45 room classes, 139 connector sets, player environment thresholds |
 | [game-attributes](game-attributes.md) | 76,700 | 345 default Options-screen values and the cvars they drive |
 | [game-blueprints](game-blueprints.md) | 3,269,568 | 1,634 crafting blueprints, recipe cost trees and the missions that award them |
-| [game-bodies](game-bodies.md) | 42,848 | 32 planets and moons: radius, gravity, atmosphere state and gas mix, derived pressure and density curve |
+| [game-bodies](game-bodies.md) | 43,714 | 32 planets and moons: radius, gravity, atmosphere state and gas mix, derived pressure and density curve |
 | [game-cargo](game-cargo.md) | 52,441 | 82 NPC and mission cargo manifests, plus freight elevator timings |
-| [game-commodities](game-commodities.md) | 202,237 | 207 resource types, 135 cargo items and the quality-roll curves |
+| [game-commodities](game-commodities.md) | 503,355 | 207 resource types, 135 cargo items and the quality-roll curves |
 | [game-consumables](game-consumables.md) | 118,105 | 231 medpens, pills, food and drink, with effects scaled to volume |
 | [game-containers](game-containers.md) | 165,712 | 596 inventory containers with interior dimensions and computed SCU |
 | [game-fire](game-fire.md) | 393,596 | Global fire rules and 523 ship items that can ignite, explode or overheat |
 | [game-fps-weapons](game-fps-weapons.md) | 113,166 | Thin catalogue of 520 personal weapons (492 ranged, 28 melee) |
-| [game-item-obtain](game-item-obtain.md) | 2,242,589 | Derived: where each of 5,930 items comes from, with estimated odds |
+| [game-item-obtain](game-item-obtain.md) | 2,207,025 | Derived: where each of 5,930 items comes from, with estimated odds |
 | [game-item-sources](game-item-sources.md) | 1,434,376 | 167 loot-area presets: what spawns where, by weight, plus contract awards |
 | [game-item-tags](game-item-tags.md) | 5,558,825 | 12,894 items with resolved tags: the join between items and tag-driven loot |
 | [game-keybinds](game-keybinds.md) | 394,136 | 50 action maps, 1,104 actions and their default inputs per device |
@@ -155,7 +155,7 @@ Sizes are published bytes at `4.10.201.48085`, from that tag's `build.json` (whi
 | [game-loot](game-loot.md) | 407,577 | 220 loot tables and 267 archetypes (v1 and v3), in the game's own shape |
 | [game-manufacturers](game-manufacturers.md) | 29,950 | 131 in-fiction companies and a code → name map |
 | [game-mining](game-mining.md) | 23,847 | Rock-breaking physics for 46 elements and 27 mining-module modifiers |
-| [game-mining-spawns](game-mining-spawns.md) | 1,039,160 | Where ores spawn, walked from provider presets down to rock compositions |
+| [game-mining-spawns](game-mining-spawns.md) | 1,039,819 | Where ores spawn, walked from provider presets down to rock compositions |
 | [game-missions](game-missions.md) | 1,198,085 | 2,584 contract-manager entries: giver, type, payout, buy-in |
 | [game-npc-loadouts](game-npc-loadouts.md) | 2,673,263 | What 2,312 NPC types wear and wield, with estimated chances |
 | [game-ordnance](game-ordnance.md) | 634,574 | 64 missiles, 3 bombs, 2 mines, 173 racks, 18 controllers, countermeasures, and the racks each vehicle fits |
@@ -165,12 +165,12 @@ Sizes are published bytes at `4.10.201.48085`, from that tag's `build.json` (whi
 | [game-reputation](game-reputation.md) | 196,552 | 380 reputation ranks in 239 groups, with thresholds and drift |
 | [game-salvage](game-salvage.md) | 445 | Global structural salvage and repair-beam constants |
 | [game-search-index](game-search-index.md) | 869,406 | Derived: compact fuzzy-find rows for 12,894 items and 1,104 ships |
-| [game-ship-components](game-ship-components.md) | 2,295,418 | 3,465 ship components in 21 categories with shared headline stats |
-| [game-ships](game-ships.md) | 8,829,858 | 1,104 vehicles: identity, hull, flight, stock loadout, totals and capabilities |
+| [game-ship-components](game-ship-components.md) | 4,412,182 | 3,465 ship components in 21 categories with shared headline stats |
+| [game-ships](game-ships.md) | 10,512,169 | 1,104 vehicles: identity, hull, flight, stock loadout, totals and capabilities |
 | [game-shops](game-shops.md) | 3,974 | Global shop rules: sell-back percents, kiosk thresholds, box fees; prices are server-side |
 | [game-starmap](game-starmap.md) | 1,158,588 | 2,132 star-map objects with parents, jurisdiction, amenities and positions |
 | [game-strings-english](game-strings-english.md) | 851,569 | The English string table, cut to name keys on publish |
 | [game-weapons](game-weapons.md) | 968,351 | Ship and FPS weapons joined to their ammo: DPS, alpha, range, sustain |
-| [game-wikelo-trades](game-wikelo-trades.md) | 40,657 | 90 Wikelo barter trades on LIVE (95 PTU), template and contract, with what they pay |
+| [game-wikelo-trades](game-wikelo-trades.md) | 92,613 | 90 Wikelo barter trades on LIVE (95 PTU), template and contract, with what they pay |
 
 Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md) (per-tool contracts and requested changes), [dump-enhancements](../plans/specs/dump-enhancements.md) (planned additions), [dump-reuse](../plans/specs/dump-reuse.md) (the starorg-codex dump reader), [tool-data-sync](../plans/specs/tool-data-sync.md) (fan-out and baking), [rust-pipeline](../plans/specs/rust-pipeline.md) (the Rust producer).
