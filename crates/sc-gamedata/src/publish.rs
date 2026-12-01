@@ -403,6 +403,45 @@ fn published_revision(work_dir: &Path, build: &str) -> u32 {
     count.max(1)
 }
 
+/// The data files of a manifest as `(name, sha256)`, sorted: what a republish must change.
+fn data_set(files: &[ManifestFile]) -> Vec<(String, String)> {
+    let mut set: Vec<(String, String)> = files
+        .iter()
+        .map(|f| (f.name.clone(), f.sha256.clone()))
+        .collect();
+    set.sort();
+    set
+}
+
+/// [`data_set`] of the checkout's tag of `build`, from its `build.json`. `None` for a tag
+/// from before the manifest (or with an entry missing a hash), which cannot be compared.
+fn published_data(work_dir: &Path, build: &str) -> Option<Vec<(String, String)>> {
+    let text = git(work_dir, &["show", &format!("{build}:build.json")]).ok()?;
+    let manifest: Value = serde_json::from_str(&text).ok()?;
+    let mut set = manifest
+        .get("files")?
+        .as_array()?
+        .iter()
+        .map(|f| {
+            Some((
+                f.get("name")?.as_str()?.to_string(),
+                f.get("sha256")?.as_str()?.to_string(),
+            ))
+        })
+        .collect::<Option<Vec<_>>>()?;
+    set.sort();
+    Some(set)
+}
+
+/// Whether the checkout's tag of `build` was published from a dirty extractor.
+fn published_dirty(work_dir: &Path, build: &str) -> bool {
+    git(work_dir, &["show", &format!("{build}:build.json")])
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v.pointer("/extractor/dirty").and_then(Value::as_bool))
+        .unwrap_or(false)
+}
+
 /// `releaseFlags`: `--prerelease` for test channels, `--latest` only for LIVE.
 pub fn release_flags(origin: &Origin) -> Vec<&'static str> {
     if PRERELEASE_CHANNELS.contains(&origin.channel.as_str()) {
@@ -791,7 +830,9 @@ pub fn stage(plan: &PublishPlan, work_dir: &Path, push: bool) -> Result<StageOut
             return Err(Error::Message(format!("git clone {} failed", plan.remote)));
         }
     } else {
-        git(work_dir, &["fetch", "--tags", "origin"])?;
+        // --force: a republish moves the build tag on the remote, so a checkout that
+        // still holds the old one must take the remote tag instead of failing the fetch.
+        git(work_dir, &["fetch", "--tags", "--force", "origin"])?;
         // A repo never published to has no origin/main to sync with.
         if git_ok(work_dir, &["rev-parse", "--verify", "origin/main"]) {
             git(work_dir, &["checkout", "main"])?;
@@ -802,6 +843,35 @@ pub fn stage(plan: &PublishPlan, work_dir: &Path, push: bool) -> Result<StageOut
     let existing = !git(work_dir, &["tag", "--list", build])?.is_empty();
     if existing && !plan.republish {
         return Ok(StageOutcome::AlreadyPublished);
+    }
+    // Rendered before the checkout is touched, so an identical republish stops with
+    // nothing written.
+    let rendered: Vec<String> = plan
+        .dumps
+        .iter()
+        .map(|d| to_js_json_compact(&d.parsed))
+        .collect();
+    let files: Vec<ManifestFile> = plan
+        .dumps
+        .iter()
+        .zip(&rendered)
+        .map(|(d, text)| {
+            let schema = d.parsed.get("_schema").and_then(Value::as_str);
+            ManifestFile::of(&d.file, text.as_bytes(), schema)
+        })
+        .collect();
+    // A republish needs changed data: a new extractor commit, revision or notes alone
+    // would move the tag and re-bake every tool for the same bytes. The one exception is
+    // a tag published from a dirty extractor, which readers refuse: a clean extractor may
+    // replace it with the same data.
+    let cleans = published_dirty(work_dir, build) && !plan.extractor.dirty;
+    if existing
+        && !cleans
+        && published_data(work_dir, build).is_some_and(|was| was == data_set(&files))
+    {
+        return Err(Error::Message(format!(
+            "Build {build} is identical to what is already published. Nothing to republish."
+        )));
     }
     let remote_tag = if existing {
         git(
@@ -832,15 +902,11 @@ pub fn stage(plan: &PublishPlan, work_dir: &Path, push: bool) -> Result<StageOut
         std::fs::remove_dir_all(&out_dir).map_err(io(&out_dir))?;
     }
     std::fs::create_dir_all(&out_dir).map_err(io(&out_dir))?;
-    let mut files = Vec::with_capacity(plan.dumps.len());
-    for d in &plan.dumps {
+    for (d, text) in plan.dumps.iter().zip(&rendered) {
         let target = out_dir.join(&d.file);
-        let text = to_js_json_compact(&d.parsed);
-        std::fs::write(&target, &text).map_err(io(&target))?;
-        let schema = d.parsed.get("_schema").and_then(Value::as_str);
-        files.push(ManifestFile::of(&d.file, text.as_bytes(), schema));
+        std::fs::write(&target, text).map_err(io(&target))?;
     }
-    // After the data, from the bytes just written, so every hash matches its blob.
+    // `files` hashes the bytes just written, so every hash matches its blob.
     let revision = if existing {
         published_revision(work_dir, build) + 1
     } else {
@@ -1307,9 +1373,26 @@ mod tests {
             stage(&p, &work, false).unwrap(),
             StageOutcome::AlreadyPublished
         );
+        // A republish of the same data is refused, whatever else changed (here the
+        // extractor), and leaves the checkout and the tag alone.
+        let r1 = git(&work, &["rev-parse", "1.0.2-r1^{commit}"]).unwrap();
+        let mut same = p.clone();
+        same.republish = true;
+        same.extractor.dirty = true;
+        let refused = stage(&same, &work, false).unwrap_err().to_string();
+        assert!(
+            refused.contains("1.0.2 is identical to what is already published"),
+            "{refused}"
+        );
+        assert!(git(&work, &["status", "--porcelain"]).unwrap().is_empty());
+        assert_eq!(git(&work, &["rev-parse", "1.0.2^{commit}"]).unwrap(), r1);
+        assert!(
+            git(&work, &["tag", "--list", "1.0.2-r2"])
+                .unwrap()
+                .is_empty()
+        );
         // A republish with changed data moves `1.0.2`, writes revision 2, and leaves
         // `1.0.2-r1` where it was.
-        let r1 = git(&work, &["rev-parse", "1.0.2-r1^{commit}"]).unwrap();
         let mut again = p.clone();
         again.republish = true;
         let weapons = again
@@ -1334,6 +1417,26 @@ mod tests {
             git(&work, &["rev-parse", "1.0.2^{commit}"]).unwrap()
         );
         assert_ne!(r1, git(&work, &["rev-parse", "1.0.2^{commit}"]).unwrap());
+        // A tag published dirty is the exception: the same data from a clean extractor
+        // replaces it, and once clean the same data is refused again.
+        let mut dirty = again.clone();
+        dirty.dumps[0].parsed["_note"] = json!("x");
+        dirty.extractor.dirty = true;
+        stage(&dirty, &work, false).unwrap();
+        let mut clean = dirty.clone();
+        clean.extractor.dirty = false;
+        assert!(matches!(
+            stage(&clean, &work, false).unwrap(),
+            StageOutcome::Staged {
+                republished: true,
+                ..
+            }
+        ));
+        let m4: Value =
+            serde_json::from_str(&git(&work, &["show", "1.0.2:build.json"]).unwrap()).unwrap();
+        assert_eq!(m4["revision"], 4);
+        assert!(m4["extractor"].get("dirty").is_none());
+        assert!(stage(&clean, &work, false).is_err());
         // A tracked change makes the extractor dirty; an untracked file does not.
         std::fs::write(root.join("untracked.txt"), "y").unwrap();
         assert!(!extractor_of(root).unwrap().dirty);

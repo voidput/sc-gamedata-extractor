@@ -155,6 +155,7 @@ publish: build
 	sh $(GH_RELEASE)
 
 # Replace an already-published build with the current data/ (same build only).
+# Refused when data/ is byte-identical to the published tag.
 republish: build
 	@rm -f $(GH_RELEASE)
 	$(PUBLISH) --republish --gh-script $(GH_RELEASE)

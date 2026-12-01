@@ -746,8 +746,11 @@ pub fn list_published_builds(repo: &DumpsRepo, fetch: bool) -> Result<Vec<Publis
             return Err(fail("clone", status.to_string()));
         }
     } else if fetch {
-        git(&repo.work_dir, &["fetch", "--quiet", "--tags", "origin"])
-            .map_err(|e| fail("fetch", e))?;
+        git(
+            &repo.work_dir,
+            &["fetch", "--quiet", "--tags", "--force", "origin"],
+        )
+        .map_err(|e| fail("fetch", e))?;
     }
     let out = git(
         &repo.work_dir,

@@ -64,8 +64,10 @@ commit, beside `data/`. They come from the `notes` command
 below, with the newer side read from the redacted dumps exactly as published,
 so the string counts compare like with like. The dry run lists both files and
 their sizes. No earlier tag in the checkout and the notes are skipped with a warning rather than blocking the publish; so are notes
-that fail to build. To add notes
-to a build already out, `make republish` it. SCMCP serves them as
+that fail to build. A republish
+needs changed data (file set or bytes): the same data is refused, so notes
+alone cannot be added to a build already out; they ride with its next data change. One exception: a tag published
+from a dirty extractor (readers refuse it) can be republished clean with the same data. SCMCP serves them as
 `sc_release_notes`.
 
 ## Comparing builds
