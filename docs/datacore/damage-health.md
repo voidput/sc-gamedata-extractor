@@ -385,6 +385,28 @@ Ranked by use to [MCsim](../datasets/README.md#consumers) and to the `deflect` /
 - What `DecayRatio` 0.25 and the shield reserve pool do in play; all four reserve fields are constant across generators.
 - Whether the PTU shield and armour values are a finished rebalance or mid-change: resistance and absorption moved on every generator at once while component resistances did not move at all.
 
+## Consumer models: MCsim time to kill
+
+MCsim's TTK page builds a damage model on these records and checked it in [ttk-how-its-counted](https://github.com/voidput/MCsim/blob/4cda5ad/docs/research/ttk-how-its-counted.md) (2026-11-30). That report grades every claim by evidence tier: 1 = game records (this vault), 2 = CIG patch notes, 3 = third-party calculators. Only tier 1 is record fact here; the rest is **MCsim's reading** and is listed so the open questions above have their best current lead and a test. Every record value it cites matches this note (shield ranges on 73 generators and 146 emitters, `healthCurve` empty on 225 armours, `enableDegradationArmorMitigationLoss` false on 24 game modes, `vehicleArmourModifiers` 0.2 / 0.0, `stunParams`).
+
+| Open question above | MCsim's verdict | Evidence beyond the records | Its test |
+|---|---|---|---|
+| Deflection: threshold or subtraction | Threshold, supported | 4.7 "minimum damage threshold"; 4.9 "Deflected" hit marker | T8 |
+| Deflection against the raw hit or what passes the shield; before or after multipliers | Unknown | none | T9, T10 |
+| Armour pool vs hull split while armour has health | "Pool first" contradicted; the split is unknown | 4.9 "Hull Hit" marker for a shot that penetrated armour | T4 |
+| What happens when the armour pool reaches zero | Destroyed armour no longer reduces hull damage | 4.10 "Vehicle Armor Update" | T6 |
+| Does the deflection threshold fall as armour wears | Yes, form unknown (the empty `healthCurve` does not say) | 4.7 "lower health state will allow smaller bullets" | T5 |
+| Damage to the armour pool | Uses the pool's own resistances, not `damageMultiplier`; whether both apply is open | 4.10 notes | T3 |
+| What moves shield absorption and resistance between Min and Max | Shield health (and power for resistance), direction and shape unknown | tech-preview notes (tier 3 copy) | T13 |
+| Shield resistance on the bleed-through | Unknown | none | T11 |
+| `MaxShieldHealth` per ship or per face on `Quadrant` shields | Unknown | none | T1 |
+| Shield regen with 3+ generators | At most 2 generators regenerate (49 of 262 LIVE ships affected) | 4.5 multi-shield notes | T2 |
+| What `vehicleArmourModifiers` scales | A modifier of the deflection values for those item types; how applied is not stated | 4.7 notes | none |
+
+Correction to the report: it says PTU game-mode switches could not be re-checked because its old PTU extract had no `gamemode` folder. This pipeline reads `gamemode` on both channels: [game-ships](../datasets/game-ships.md) `rules.gameModes` has 24 modes on PTU 5.0.202.46035, with `shipDestructionHealthThreshold` 1.22 on some of them (0.5 on all of LIVE).
+
+The report's own data asks are already published: per-generator `MaxShieldRegen`, both delays and the stun ratios in [game-ship-components](../datasets/game-ship-components.md) `shields[].stats`; the regen power modifiers as `shields[].powerBands` (low 0.7, medium 0.85, high 1.0); generator count per ship from game-ships `loadout`; the weak-point modifiers as game-ships `damageModel.armourModifiers`. See [MCsim](../consumers/mcsim.md) for what it reads.
+
 ## Related
 
 - [game-ship-components](../datasets/game-ship-components.md): item health, resistances, `durability`, shield and distortion stats

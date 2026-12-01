@@ -12,6 +12,12 @@ Add to the published dumps (voidput/sc-gamedata-dumps) what the starorg-codex ap
 of this plan: a read-only gap analysis of both repos on 2026-11-23 (sc-gamedata HEAD
 `a9097c91f`).
 
+The app logic these items port is specified on the codex side (pinned at `e7252b5`):
+
+- [obtain-hints](https://github.com/voidput/starorg-codex/blob/e7252b5/docs/plans/specs/obtain-hints.md): the "where to get it" join over item-tags, loot, item-sources, blueprints, Wikelo trades, mining spawns and commodities. Origin of items [3](#3-game-item-obtain-loot-odds-per-item), [4a](#4a-area-place-classification), [5](#5-mining-one-ore-key-totals-per-belt-hand-spots) and [10](#10-wikelo-reward-resolved-at-parse-time).
+- [missing-names](https://github.com/voidput/starorg-codex/blob/e7252b5/docs/plans/specs/missing-names.md): name keys stock `global.ini` lacks, the `,P` flag suffix and the raw-key guard. Origin of items [1](#1-localisation-key-refs-on-every-named-record) (`nameStatus`) and [8](#8-generated-name-fallback). Its curated names stay in the app (see [Keep in the app](#keep-in-the-app-do-not-dump)).
+- The app as a consumer of the dumps: [starorg-codex](../../consumers/starorg-codex.md).
+
 ## Rules for every item
 
 - **Rust parity.** Every new field must also be added to the app's Rust port

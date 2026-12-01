@@ -88,7 +88,7 @@ The others read [game records](../datacore/README.md#folders-a-dataset-reads), a
 
 ## Consumers
 
-Who reads which file, from the consumer repos (read-only grep, file:line evidence in each note). `●` marks a named reader of the file's fields or top-level keys, `g` marks generic access only, and `in-crate` marks a reader inside sc-gamedata. SCMCP's `src/localdata.ts` lists and searches every `game-*.json` in its data dir, so every file is generically reachable there. `g` is shown only where a note calls it out. starorg-codex is the app in `~/git/starorg-codex`; its [dump reader](../plans/specs/dump-reuse.md) was built on `feat/dataset-reuse`, is merged into `dev` (checked 2026-11-27) and is not in a release yet (latest v1.6.0). That reader (`crates/starorg-mcp/src/prebuilt.rs`) takes a file only when its required top-level keys are present.
+Who reads which file, from the consumer repos (read-only grep, file:line evidence in each note). `●` marks a named reader of the file's fields or top-level keys, `g` marks generic access only (MCsim `scripts/build_ttk.py:98-125` searches the whole text of five files for gun ids), and `in-crate` marks a reader inside sc-gamedata. SCMCP's `src/localdata.ts` lists and searches every `game-*.json` in its data dir, so every file is generically reachable there. `g` is shown only where a note calls it out. starorg-codex is the app in `~/git/starorg-codex`; its [dump reader](../plans/specs/dump-reuse.md) was built on `feat/dataset-reuse`, is merged into `dev` and shipped in v1.7.0 (`e7252b5` is in v1.7.0 and v1.8.0, checked 2026-11-30). One note per consumer repo: [consumers](../consumers/README.md). That reader (`crates/starorg-mcp/src/prebuilt.rs`) takes a file only when its required top-level keys are present.
 
 | Dataset | snares | MCsim | Bindscape | sc-telemetry | SCMCP | starorg-codex | in-crate |
 |---|---|---|---|---|---|---|---|
@@ -96,7 +96,7 @@ Who reads which file, from the consumer repos (read-only grep, file:line evidenc
 | [game-armor](game-armor.md) | | | | | | ● | |
 | [game-atmosphere](game-atmosphere.md) | | | | | | | |
 | [game-attributes](game-attributes.md) | | | ● | | | | |
-| [game-blueprints](game-blueprints.md) | | | | | ● | ● | item-obtain |
+| [game-blueprints](game-blueprints.md) | | g | | | ● | ● | item-obtain |
 | [game-bodies](game-bodies.md) | | | | | | | |
 | [game-cargo](game-cargo.md) | | | | | g | ● | |
 | [game-commodities](game-commodities.md) | | | | | g | ● | query, search-index |
@@ -105,15 +105,15 @@ Who reads which file, from the consumer repos (read-only grep, file:line evidenc
 | [game-fire](game-fire.md) | | ● | | | | | |
 | [game-fps-weapons](game-fps-weapons.md) | | | | | ● | ● | |
 | [game-item-obtain](game-item-obtain.md) | | | | | | | |
-| [game-item-sources](game-item-sources.md) | | | | | ● | ● | item-obtain |
+| [game-item-sources](game-item-sources.md) | | g | | | ● | ● | item-obtain |
 | [game-item-tags](game-item-tags.md) | | | | | ● | ● | item-obtain, search-index, tag-index |
 | [game-keybinds](game-keybinds.md) | | | ● | ● | | | |
 | [game-law](game-law.md) | | | | | | ● | |
-| [game-loot](game-loot.md) | | | | | ● | ● | item-obtain, tag-index |
+| [game-loot](game-loot.md) | | g | | | ● | ● | item-obtain, tag-index |
 | [game-manufacturers](game-manufacturers.md) | | | | | ● | ● | search-index |
 | [game-mining](game-mining.md) | | | | | ● | ● | |
 | [game-mining-spawns](game-mining-spawns.md) | | | | | ● | ● | query |
-| [game-missions](game-missions.md) | | | | | ● | ● | |
+| [game-missions](game-missions.md) | | g | | | ● | ● | |
 | [game-npc-loadouts](game-npc-loadouts.md) | | | | | | ● | item-obtain |
 | [game-ordnance](game-ordnance.md) | | | | | | | |
 | [game-paints](game-paints.md) | | | | | | | |
@@ -129,7 +129,7 @@ Who reads which file, from the consumer repos (read-only grep, file:line evidenc
 | [game-strings-english](game-strings-english.md) | | | | | ● | never from a dump | diff |
 | [game-tag-index](game-tag-index.md) | | | | | | never taken | |
 | [game-weapons](game-weapons.md) | | ● | | | | ● | |
-| [game-wikelo-trades](game-wikelo-trades.md) | | | | | ● | ● | item-obtain |
+| [game-wikelo-trades](game-wikelo-trades.md) | | g | | | ● | ● | item-obtain |
 
 Contracts that hold for every file ([consumer-datasets](../plans/specs/consumer-datasets.md), sc-telemetry's hub reader): `_build` equals the tag, and the tag matches `^\d+(\.\d+){2,3}$`. The `_schema` stem equals the file stem, and `build.json` `files[]` sizes and hashes match the published bytes. Per-file contracts are in each note's Consumers section.
 

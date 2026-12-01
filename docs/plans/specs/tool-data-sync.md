@@ -1,7 +1,7 @@
 ---
 title: Tool data sync from the dumps hub
 tags: [docs, plans, specs]
-updated: 2026-11-25
+updated: 2026-11-30
 status: active
 ---
 
@@ -222,7 +222,9 @@ use, and 310 GB on `local-path`. See [ideas](../later/ideas.md).
      `PROSE_FIELDS`, nor to the Rust redaction list): `label`, `labelKey`, `optionTrees`
      (`showInvert`, `showCurve`, `invert`, `exponent`, `parent`), `optionGroup`, `platform`,
      `confirmation`, `version`.
-   - PTU is skipped for now (LIVE only).
+   - PTU is skipped for now (LIVE only). Since done on the Bindscape side: `--channel PTU`
+     writes `*-ptu.json`, and both importers refuse a `_schema` other than `@1` (checked
+     2026-11-30, scsticks `bb08250`; see [Bindscape](../../consumers/bindscape.md)).
    - After `feat/rust-keybinds` merges, tell the scsticks session so it can switch 4 stale
      references in one commit: `scripts/import_sc_keybinds.js:10` and `docs/tooling.md:19`
      (`npm run all keybinds`), and `scripts/import_sc_attributes.js:11` and `docs/tooling.md:20`

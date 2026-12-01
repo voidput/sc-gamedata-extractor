@@ -38,6 +38,18 @@ The raw game records, documented per system. Datasets are built from these.
 - [Rooms and atmosphere](datacore/rooms-atmosphere.md) — rooms, connectors, gases, life support, what the air does to an actor
 - [LIVE vs PTU](datacore/live-vs-ptu.md) — every folder, struct and field that differs between 4.10.201.48085 and 5.0.202.46035
 
+## Consumers
+
+Tool repos that read the published datasets.
+
+- [Consumers index](consumers/README.md)
+- [snares](consumers/snares.md) — quantum snare planner; bakes starmap, ship-components, quantum and ships, LIVE and PTU
+- [MCsim](consumers/mcsim.md) — fire, time-to-kill and ordnance pages; its TTK model and hypotheses
+- [Bindscape](consumers/bindscape.md) — HOTAS and keybinding editor; bakes game-keybinds and game-attributes
+- [sc-telemetry](consumers/sc-telemetry.md) — Game Telemetry API bridge; ship capabilities and action labels
+- [SCMCP](consumers/scmcp.md) — MCP server; dataset diffs across build tags and local search
+- [starorg-codex](consumers/starorg-codex.md) — desktop app; dump reader for the installed build, obtain hints, missing names
+
 ## Datasets
 
 - [The data pack](datasets/README.md) — what a tag holds, header fields, dependencies, consumer matrix
