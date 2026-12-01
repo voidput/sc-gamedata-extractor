@@ -61,10 +61,10 @@ Nothing. Not in `PROSE_FIELDS`.
 
 ## Consumers
 
-- **SCMCP:** `src/versions.ts:41`, generic dataset access, collection `containers`. No field-level reader.
-- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:210` needs `containers` and `summary` (no typed reader); verified on 4.10.200.58746. Its Developer-mode fixtures (`crates/starorg-core/tests/fixtures/dev-shapes/game-containers.json`) use `interiorDimensions`, `volumeCubicMetres`, `approxScu`.
-- Not read by snares, MCsim, Bindscape or sc-telemetry.
-- Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md). [dump-reuse](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25) E.5 lists containers as compatible as-is.
+- **[SCMCP](../consumers/scmcp.md):** `src/versions.ts:41`, generic dataset access, collection `containers`. No field-level reader.
+- **[starorg-codex](../consumers/starorg-codex.md) app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:210` needs `containers` and `summary` (no typed reader); verified on 4.10.200.58746. Its Developer-mode fixtures (`crates/starorg-core/tests/fixtures/dev-shapes/game-containers.json`) use `interiorDimensions`, `volumeCubicMetres`, `approxScu`.
+- Not read by [snares](../consumers/snares.md), [MCsim](../consumers/mcsim.md), [Bindscape](../consumers/bindscape.md) or sc-telemetry.
+- Contracts: the [sc-telemetry](../consumers/sc-telemetry.md) rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md). [dump-reuse](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25) E.5 lists containers as compatible as-is.
 
 ## Derivable data
 

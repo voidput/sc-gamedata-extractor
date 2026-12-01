@@ -46,8 +46,8 @@ Nothing (no `PROSE_FIELDS` entry); published as is.
 
 ## Consumers
 
-- **starorg-codex**: does not read it (`crates/starorg-mcp/src/prebuilt.rs:1042`: "not read by this app: never taken").
-- **SCMCP**, the codex obtain query and `item_obtain.rs` each rebuild the same join per call; this file is meant to replace that ([D3](../plans/specs/cross-dataset-derivations.md#d3-a-tag--items-index-published-once)), but none of them read it yet.
+- **[starorg-codex](../consumers/starorg-codex.md)**: does not read it (`crates/starorg-mcp/src/prebuilt.rs:1042`: "not read by this app: never taken").
+- **[SCMCP](../consumers/scmcp.md)**, the codex obtain query and `item_obtain.rs` each rebuild the same join per call; this file is meant to replace that ([D3](../plans/specs/cross-dataset-derivations.md#d3-a-tag--items-index-published-once)), but none of them read it yet.
 - Contracts: `_build` equals the tag; `_schema` stem equals the file stem.
 
 ## Derivable data

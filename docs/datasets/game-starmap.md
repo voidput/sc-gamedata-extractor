@@ -45,7 +45,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `_assumptions[1]` 
 | `type` | string | Object type name; the raw UUID when the lookup misses | 2132 | `type` → `StarMapObjectTypes` |
 | `affiliation` | string? | Short name of the referenced record (lower case: `citizensforpyro`, `headhunters`, `outcasts`, `privatesecurity`, `xenothreat`) | 53 | `affiliation`; meaning not established beyond the reference |
 | `jurisdiction` | string? | Short name of the `Jurisdiction` record, same as [game-law](game-law.md) `jurisdictions[].name` | 101; 13 distinct | `jurisdiction` |
-| `size` | number | Read as is; the Rust source does not say what it measures | 0.1 to 696,000,000 | `size`. On planets and moons it is the body radius in metres as authored for the star map: it equals the radius the game measures altitude from ([game-bodies](game-bodies.md) `radius`, from the body's planet file) on 21 of 32 bodies and is within 833 m on 8 Stanton bodies; LIVE Nyx I–III read 1,000,000 against 578,600 (placeholders). On other object types its meaning is not established. snares reads it as a planet/moon radius (see Consumers) |
+| `size` | number | Read as is; the Rust source does not say what it measures | 0.1 to 696,000,000 | `size`. On planets and moons it is the body radius in metres as authored for the star map: it equals the radius the game measures altitude from ([game-bodies](game-bodies.md) `radius`, from the body's planet file) on 21 of 32 bodies and is within 833 m on 8 Stanton bodies; LIVE Nyx I–III read 1,000,000 against 578,600 (placeholders). On other object types its meaning is not established. [snares](../consumers/snares.md) reads it as a planet/moon radius (see Consumers) |
 | `isScannable` | bool | Copied | 2132 | `isScannable` |
 | `hiddenInStarmap` | true? | Present only when `hideInStarmap` is true | 1174 | `hideInStarmap` |
 | `amenities` | string[]? | Amenity names | 281; 22 distinct (e.g. Vehicle Services 348, Commodity Trading - Freight Elevator 225, Hangar L 204) | `amenities[]` → `StarMapAmenityTypes` |
@@ -111,9 +111,9 @@ Example (trimmed, real):
 ## Consumers
 
 - **snares** `scripts/build-data.mjs`: reads `locations[]` (`:33`), refuses a file with no `position` (`:52`), and uses `type`/`name` (`kindOf`, `:40`), `system`, `parent`, `position`, `quantum.arrivalRadius`/`obstructionRadius`/`adoptionRadius` (`:77`), `size` as a planet/moon radius (`:80`), `hiddenInStarmap` (`:82`), `amenities` (`Refinery`, `Hospital`, `Hangar XL`, `Commodity Trading - Loading Dock`, `:84-88`), `armisticeRadius`, `monitoredRadius`, `jammerRadius`, `local`/`turnsWith` (`:61`), `rotationHours`, `gridRadius` (`:95`), and `_build`/`_extracted` (`:209`, `:230`).
-- **SCMCP** `src/versions.ts:42`: diffs `locations` between builds, keyed by `recordName` (`keyOf`, `:340`).
-- **starorg-codex** (branch `dev`) `crates/starorg-mcp/src/prebuilt.rs:234`: needs `locations`, `byType`, `summary`; accepts `description` stripped; takes dumps only from 2026-11-26 on (positions for plain containers at system level, sc-gamedata `350e7053b`).
-- Contracts that must not break ([consumer-datasets](../plans/specs/consumer-datasets.md)): keep `_build` (snares reads `starmap._build`); `_build` equals the tag and, once added, `_schema` starts with `game-starmap` (sc-telemetry hub reader rules).
+- **[SCMCP](../consumers/scmcp.md)** `src/versions.ts:42`: diffs `locations` between builds, keyed by `recordName` (`keyOf`, `:340`).
+- **[starorg-codex](../consumers/starorg-codex.md)** (branch `dev`) `crates/starorg-mcp/src/prebuilt.rs:234`: needs `locations`, `byType`, `summary`; accepts `description` stripped; takes dumps only from 2026-11-26 on (positions for plain containers at system level, sc-gamedata `350e7053b`).
+- Contracts that must not break ([consumer-datasets](../plans/specs/consumer-datasets.md)): keep `_build` (snares reads `starmap._build`); `_build` equals the tag and, once added, `_schema` starts with `game-starmap` ([sc-telemetry](../consumers/sc-telemetry.md) hub reader rules).
 
 ## Derivable data
 

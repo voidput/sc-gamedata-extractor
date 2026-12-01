@@ -103,10 +103,10 @@ Nothing. Not in `PROSE_FIELDS`; the file holds names only.
 
 ## Consumers
 
-- **SCMCP:** `src/versions.ts:47` (collection `areas`); `src/itemfinder.ts:67`, `:147`-`:148` (`areas`, `contractAwards`); `vendor/sc-gamedata/types.ts:29`-`:75` (`SpawnLoot`, `SpawnSlot`, `SpawnConfig`, `LootArea` with `name` and `configs` only, `ContractAward`); `vendor/sc-gamedata/obtain.ts:361`-`:375` (`fillChance`, `contains`, `poolFilter`), `:526` (`contractAwards`).
-- **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:212` needs `areas`, `contractAwards`, `summary`, and both arrays must read as `query::types::LootArea` / `ContractAward`; verified on 4.10.200.58746. Mining spots join `areas[].name` (`crates/starorg-gamedata/src/query/mining.rs`).
+- **[SCMCP](../consumers/scmcp.md):** `src/versions.ts:47` (collection `areas`); `src/itemfinder.ts:67`, `:147`-`:148` (`areas`, `contractAwards`); `vendor/sc-gamedata/types.ts:29`-`:75` (`SpawnLoot`, `SpawnSlot`, `SpawnConfig`, `LootArea` with `name` and `configs` only, `ContractAward`); `vendor/sc-gamedata/obtain.ts:361`-`:375` (`fillChance`, `contains`, `poolFilter`), `:526` (`contractAwards`).
+- **[starorg-codex](../consumers/starorg-codex.md) app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:212` needs `areas`, `contractAwards`, `summary`, and both arrays must read as `query::types::LootArea` / `ContractAward`; verified on 4.10.200.58746. Mining spots join `areas[].name` (`crates/starorg-gamedata/src/query/mining.rs`).
 - **In this crate:** [game-item-obtain](game-item-obtain.md) (`item_obtain.rs:594`).
-- Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md) (`_build` equals the tag; `_schema` stem equals the file stem). [dump-reuse](../plans/specs/dump-reuse.md) E.5 lists item-sources as compatible as-is, so the field names above stay.
+- Contracts: the [sc-telemetry](../consumers/sc-telemetry.md) rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md) (`_build` equals the tag; `_schema` stem equals the file stem). [dump-reuse](../plans/specs/dump-reuse.md) E.5 lists item-sources as compatible as-is, so the field names above stay.
 
 ## Derivable data
 

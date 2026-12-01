@@ -84,10 +84,10 @@ Values are copied as is; `materialResource` is the reference's short name. `vehi
 
 ## Consumers
 
-- **sc-telemetry** (branch `feat/gamedata-hub`) `sctelemetry/shipcaps.py:29` (`SALVAGE_FILE`) loads it next to `game-ships.json` (`:273-276`). `salvage_classes` (`:66`) looks for a `vehicles` or `ships` list of class or record names, or of objects with `recordName` / `class` / `className`. The file's `vehicles` is a list of record names, one of those shapes, so its 34 vehicles now reach the [salvage flag](../plans/specs/consumer-datasets.md#4-game-ships-capabilities-sc-telemetry). `gamedata_hub.py:36` fetches it from the dumps hub.
+- **[sc-telemetry](../consumers/sc-telemetry.md)** (branch `feat/gamedata-hub`) `sctelemetry/shipcaps.py:29` (`SALVAGE_FILE`) loads it next to `game-ships.json` (`:273-276`). `salvage_classes` (`:66`) looks for a `vehicles` or `ships` list of class or record names, or of objects with `recordName` / `class` / `className`. The file's `vehicles` is a list of record names, one of those shapes, so its 34 vehicles now reach the [salvage flag](../plans/specs/consumer-datasets.md#4-game-ships-capabilities-sc-telemetry). `gamedata_hub.py:36` fetches it from the dumps hub.
 - Contracts from [consumer-datasets](../plans/specs/consumer-datasets.md): the file stays at `data/game-salvage.json`; `_build` equals the tag; the `_schema` stem is `game-salvage`; `build.json` `files[]` size and sha256 match the published bytes. `vehicles` must keep one of the shapes `salvage_classes` accepts.
-- **starorg-codex** (branch `dev`): the [dump reader](../plans/specs/dump-reuse.md) lists it in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:228`): schema version 1, top-level keys `structural`, `repairBeam` and `summary` required, no redaction accepted. Contract: keep all three keys.
-- No other checked consumer (snares, MCsim, Bindscape, SCMCP) reads it.
+- **[starorg-codex](../consumers/starorg-codex.md)** (branch `dev`): the [dump reader](../plans/specs/dump-reuse.md) lists it in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:228`): schema version 1, top-level keys `structural`, `repairBeam` and `summary` required, no redaction accepted. Contract: keep all three keys.
+- No other checked consumer ([snares](../consumers/snares.md), [MCsim](../consumers/mcsim.md), [Bindscape](../consumers/bindscape.md), [SCMCP](../consumers/scmcp.md)) reads it.
 
 ## Derivable data
 

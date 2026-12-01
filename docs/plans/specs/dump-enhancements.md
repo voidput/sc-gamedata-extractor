@@ -7,7 +7,7 @@ status: active
 
 # Dump enhancements from starorg-codex
 
-Add to the published dumps (voidput/sc-gamedata-dumps) what the starorg-codex app
+Add to the published dumps (voidput/sc-gamedata-dumps) what the [starorg-codex](../../consumers/starorg-codex.md) app
 (`~/git/starorg-codex`) already works out from the game data, and fix the prose leak. Source
 of this plan: a read-only gap analysis of both repos on 2026-11-23 (sc-gamedata HEAD
 `a9097c91f`).
@@ -55,7 +55,7 @@ The app logic these items port is specified on the codex side (pinned at `e7252b
 
 1. **Short mission titles stay.** [Item 2](#2-strip-prose-at-publish) keeps `title` when it is under 120 characters (it reads
    as a name) beside `titleKey`; longer mission text and every `description` go.
-2. **`description` is stripped at once, no deprecation release.** SCMCP's only dump read is the
+2. **`description` is stripped at once, no deprecation release.** [SCMCP](../../consumers/scmcp.md)'s only dump read is the
    vendored ship preview (`src/vendor/sc-gamedata/fuzzy.ts` line 249, from this repo's
    `src/query/fuzzy.ts`). It is guarded by `typeof`, so the preview just loses its text. The
    `description` read in SCMCP `src/index.ts` is UEX marketplace data, not the dump.

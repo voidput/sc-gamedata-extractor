@@ -12,7 +12,7 @@ Where each item comes from, worked out once per build: whether it may drop as ra
 
 - `crates/sc-gamedata/src/item_obtain.rs` (spec [dump-enhancements](../plans/specs/dump-enhancements.md) item 3; `wornBy` is [cross-dataset-derivations](../plans/specs/cross-dataset-derivations.md) D1). Inputs read from the output directory (`read_inputs`, item_obtain.rs:591): `game-item-tags.json`, `game-loot.json`, `game-item-sources.json` (required), `game-blueprints.json`, `game-wikelo-trades.json` and `game-npc-loadouts.json` (optional).
 - Rebuilt by `write_item_obtain` (item_obtain.rs:644, called from `crates/sc-gamedata/src/bin/sc-gamedata.rs:2028`) after every extract that leaves the inputs on disk; removed when a required input is missing, so it never restates older inputs.
-- The odds come from the shared obtain query, `BulkObtain` (`crates/sc-gamedata/src/query/obtain.rs`: `areas_all` :1233, `other_tables` :1256), the same numbers the starorg-codex app's WHERE TO GET hints show. Row building in `build_body` (item_obtain.rs:338).
+- The odds come from the shared obtain query, `BulkObtain` (`crates/sc-gamedata/src/query/obtain.rs`: `areas_all` :1233, `other_tables` :1256), the same numbers the [starorg-codex](../consumers/starorg-codex.md) app's WHERE TO GET hints show. Row building in `build_body` (item_obtain.rs:338).
 - Only non-template items of [game-item-tags](game-item-tags.md) are considered, plus template items an NPC wears (44 on LIVE), and only items with something to say (a source or a loot flag) are listed. The `game-item-tags` identity rows (214 blueprint products, 15 NPC gear classes) are all listed.
 
 ## Shape
@@ -111,7 +111,7 @@ Nothing. Not in `PROSE_FIELDS`; names, class and record names only, nothing UEX-
 
 ## Consumers
 
-- No reader of `game-item-obtain.json` was found in snares, MCsim, Bindscape, sc-telemetry, SCMCP or starorg-codex (`dev`). SCMCP (`src/vendor/sc-gamedata/obtain.ts`) and the app (`crates/starorg-gamedata/src/query/obtain.rs`) compute the same odds from the input datasets themselves; this file lets them skip that.
+- No reader of `game-item-obtain.json` was found in [snares](../consumers/snares.md), [MCsim](../consumers/mcsim.md), [Bindscape](../consumers/bindscape.md), [sc-telemetry](../consumers/sc-telemetry.md), [SCMCP](../consumers/scmcp.md) or starorg-codex (`dev`). SCMCP (`src/vendor/sc-gamedata/obtain.ts`) and the app (`crates/starorg-gamedata/src/query/obtain.rs`) compute the same odds from the input datasets themselves; this file lets them skip that.
 - Planned: patch notes summarise it (counts plus top movers by odds change, [dump-enhancements](../plans/specs/dump-enhancements.md) decision 3, not built).
 - Contracts: the sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md) (`_build` equals the tag; `_schema` stem equals the file stem). Because rows point into `spawns[]` by position, one new spawn point shifts every later index; a diff has to resolve indices before comparing.
 

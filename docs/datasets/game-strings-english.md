@@ -53,8 +53,8 @@ Effect on other datasets' keys (LIVE): [manufacturers](game-manufacturers.md) ke
 
 ## Consumers
 
-- **SCMCP** `src/versions.ts:45`: diffs `strings` between builds.
-- **starorg-codex** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:200`: never takes it from a dump ("published with name keys only"); the app reads the player's own `global.ini` instead ([dump-reuse](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25) decision 2, option b).
+- **[SCMCP](../consumers/scmcp.md)** `src/versions.ts:45`: diffs `strings` between builds.
+- **[starorg-codex](../consumers/starorg-codex.md)** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:200`: never takes it from a dump ("published with name keys only"); the app reads the player's own `global.ini` instead ([dump-reuse](../plans/specs/dump-reuse.md#e-reader-feedback-from-starorg-codex-2026-11-25) decision 2, option b).
 - **sc-gamedata** itself reads the table from the archive, not from this file; `diff.rs` loads snapshots of it to diff strings between builds.
 - Contracts: `_build` equals the tag; `_schema` stem `game-strings-english` ([consumer-datasets](../plans/specs/consumer-datasets.md)).
 

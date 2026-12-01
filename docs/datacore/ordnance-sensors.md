@@ -172,7 +172,7 @@ No missile, bomb or mine in either channel has a non-zero `DamageDistortion`. Da
 
 | Field | Type | LIVE values/range | Meaning | In a dataset? |
 |---|---|---|---|---|
-| `launchDelay` | float s | 0.125 on 154, 0.1 on 6, 0.2 on 6, 0.5 on 3, 0 on 3, 1.0 on 1 | Delay between successive releases from the same rack (inference; MCsim reads it this way). | [game-ordnance](../datasets/game-ordnance.md) `racks[].launchDelay` |
+| `launchDelay` | float s | 0.125 on 154, 0.1 on 6, 0.2 on 6, 0.5 on 3, 0 on 3, 1.0 on 1 | Delay between successive releases from the same rack (inference; [MCsim](../consumers/mcsim.md) reads it this way). | [game-ordnance](../datasets/game-ordnance.md) `racks[].launchDelay` |
 | `detachVelocityForward` | float m/s | 0 on 72, 10 on 18, 35 on 14, 5 on 13, 60 on 12, 50 on 11, up to 100 | Ejection velocity along the rack's forward axis. | game-ordnance `racks[].detachVelocityForward` |
 | `detachVelocityUp` | float m/s | 0 on 100, −2.5 on 36, −10 on 17, up to 20 | Ejection velocity up; negative drops the missile. | game-ordnance `racks[].detachVelocityUp` |
 | `detachVelocityRight` | float m/s | 0 on 168, ±5 / ±10 on 5 | Sideways ejection. | game-ordnance `racks[].detachVelocityRight` |
@@ -400,7 +400,7 @@ Other PTU changes in this area:
 
 ## Dataset gaps
 
-Ranked by value to [MCsim](../datasets/README.md#consumers).
+Ranked by value to [MCsim](../consumers/mcsim.md).
 
 1. **Missile seeker and fuse fields** — `SCItemMissileParams.targetingParams.{trackingSignalMin, lockSignalAmplifier, minRatioForLock, lockIncreaseRate, lockDecreaseRate, lockResolutionRadius, lockResolutionFalloffPower, signalResilienceMin, signalResilienceMax, maxTimesCanMiss}` and `SCItemMissileParams.{armTime, igniteTime, collisionDelayTime, explosionSafetyDistance, projectileProximity}` → `game-ordnance.missiles[]` under the same names. MCsim reads all of these raw today. **copy** **Built:** `game-ordnance.missiles[]` `trackingSignalMin`, `lockSignalAmplifier`, `minRatioForLock`, `lockIncreaseRate`, `lockDecreaseRate`, `lockResolutionRadius`, `lockResolutionFalloffPower`, `signalResilienceMin`, `signalResilienceMax`, `maxTimesCanMiss`, `armTime`, `igniteTime`, `collisionDelayTime`, `explosionSafetyDistance`, `projectileProximity` (with the rest of `targetingParams` and `enableLifetime`, `maxLifetime`, `health`).
 2. **Missile flight phases** — `GCSParams.{terminalPhaseEngagementTime, terminalPhaseEngagementAngle, fuelTankSize}` and `GCSParams.{boostPhase, interceptPhase, terminalPhase}.{angularSpeed, maxLinearAccelerationPositive, maxLinearAccelerationNegative, maxRotationAccel}` → `game-ordnance.missiles[].phases.{boost, intercept, terminal}`. The [spec](../plans/specs/consumer-datasets.md#3-game-ordnance-mcsim-new-dataset) asks only for two angular speeds; the acceleration limits are what a flight model needs to compute time to speed and turn radius. **copy** **Built:** `game-ordnance.missiles[].terminalPhaseEngagementTime`, `terminalPhaseEngagementAngle`, `fuelTankSize`, `linearSpeed`, `boostPhaseDuration`, `pid`, and `phases.{boost, intercept, terminal}.{angularSpeed, maxLinearAccelerationPositive, maxLinearAccelerationNegative, maxRotationAccel, pidAggression}`.

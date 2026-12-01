@@ -56,7 +56,7 @@ Nothing. `label`, `labelKey`, `platform`, `confirmation` and `version` stay unre
 
 ## Consumers
 
-- **Bindscape** (`scsticks/scripts/import_sc_attributes.js`): keeps PC rows (`platform` null or containing `pc`, `:36`), merges rows by `name` collecting `cvar`s (`:38-46`), and writes `name`, `cvar`, `default`, `label`, `labelKey`, `confirmation` (`:48-55`) and `version` (`:62`).
+- **[Bindscape](../consumers/bindscape.md)** (`scsticks/scripts/import_sc_attributes.js`): keeps PC rows (`platform` null or containing `pc`, `:36`), merges rows by `name` collecting `cvar`s (`:38-46`), and writes `name`, `cvar`, `default`, `label`, `labelKey`, `confirmation` (`:48-55`) and `version` (`:62`).
 - No other tool reads it.
 - Contracts ([consumer-datasets](../plans/specs/consumer-datasets.md)): never redact `label`, `labelKey`, `platform`, `confirmation`, `version`; `_build` equals the tag; `_schema` stem `game-attributes`.
 

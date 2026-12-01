@@ -9,14 +9,14 @@ status: done
 
 > **Closed 2026-11-30.** Items 1, 2 and 4 built 2026-11-25; item 3 shipped as the
 > [game-ordnance](../../datasets/game-ordnance.md) dataset (2026-11-27); item 5 needed no
-> change. What is left is on the consumer side (MCsim `build_ordnance.py` onto [game-ordnance](../../datasets/game-ordnance.md)),
+> change. What is left is on the consumer side ([MCsim](../../consumers/mcsim.md) `build_ordnance.py` onto [game-ordnance](../../datasets/game-ordnance.md)),
 > tracked in the [backlog](../next/backlog.md).
 
 Changes to the published datasets that the tool repos asked for while moving onto the dumps
 hub ([tool-data-sync](tool-data-sync.md)), collected 2026-11-25. They land after the Rust
 switch-over ([rust-pipeline](rust-pipeline.md#steps) step 4, branch `feat/rust-switchover`). If the TS
 parse is gone by then, they are Rust-only; if not, the TS + Rust rule applies. The
-starorg-codex app's asks are in [dump-reuse](dump-reuse.md).
+[starorg-codex](../../consumers/starorg-codex.md) app's asks are in [dump-reuse](dump-reuse.md).
 
 Rules, as in [dump-enhancements](dump-enhancements.md#rules-for-every-item):
 - Values come from extracted records.
@@ -27,14 +27,14 @@ Rules, as in [dump-enhancements](dump-enhancements.md#rules-for-every-item):
 
 ## Contracts to keep (no change, never break)
 
-- **snares:** `game-starmap.json` keeps `_build`, because `build-data.mjs` reads `starmap._build`.
-- **Bindscape:** [game-keybinds](../../datasets/game-keybinds.md) and [game-attributes](../../datasets/game-attributes.md) keep `label`, `labelKey`, `optionTrees`
+- **[snares](../../consumers/snares.md):** `game-starmap.json` keeps `_build`, because `build-data.mjs` reads `starmap._build`.
+- **[Bindscape](../../consumers/bindscape.md):** [game-keybinds](../../datasets/game-keybinds.md) and [game-attributes](../../datasets/game-attributes.md) keep `label`, `labelKey`, `optionTrees`
   (`showInvert`, `showCurve`, `invert`, `exponent`, `parent`), `optionGroup`, `platform`,
   `confirmation` and `version` unredacted. Never add them to `PROSE_FIELDS` or to the Rust
   redaction list.
 - **MCsim:** `game-ships._build` must equal `game-fire._build` (`build_fire.py` fails
   otherwise). Publish always writes one extract, so this holds.
-- **sc-telemetry** (branch `feat/gamedata-hub`, `b2125ad`). Its optional hub fetch
+- **[sc-telemetry](../../consumers/sc-telemetry.md)** (branch `feat/gamedata-hub`, `b2125ad`). Its optional hub fetch
   (`--gamedata-fetch`) checks the following, so publish has to keep them true:
   - `build.json.build` equals the tag.
   - Each `files[]` entry (`name` or `data/<name>`, `sha256`, `bytes`) matches the bytes

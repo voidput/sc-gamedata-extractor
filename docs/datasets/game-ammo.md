@@ -80,12 +80,12 @@ The 14 rows without damage are [flares and chaff](../datacore/ordnance-sensors.m
 
 ## Consumers
 
-- **SCMCP** `src/versions.ts:35`: `ammo: { file: "game-ammo.json", collection: "ammo" }`. Rows are keyed by `recordName`, the first of `className`, `ClassName`, `recordName`, `reference`, `id` and `name` that a row has (`keyOf`, `src/versions.ts:340-343`).
-- **starorg-codex** (`dev`):
+- **[SCMCP](../consumers/scmcp.md)** `src/versions.ts:35`: `ammo: { file: "game-ammo.json", collection: "ammo" }`. Rows are keyed by `recordName`, the first of `className`, `ClassName`, `recordName`, `reference`, `id` and `name` that a row has (`keyOf`, `src/versions.ts:340-343`).
+- **[starorg-codex](../consumers/starorg-codex.md)** (`dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:204` needs `ammo` and `summary`, schema 1, verified on `4.10.200.58746`.
   - `crates/starorg-core/src/model/items.rs:3` names this file as a source of its field names.
-- **MCsim:** does not read this file. `build_data.py:208-215` (`ammo_record`) opens the raw ammo record instead, for `inheritVelocity`.
-- **snares, Bindscape, sc-telemetry:** no reference.
+- **[MCsim](../consumers/mcsim.md):** does not read this file. `build_data.py:208-215` (`ammo_record`) opens the raw ammo record instead, for `inheritVelocity`.
+- **[snares](../consumers/snares.md), [Bindscape](../consumers/bindscape.md), [sc-telemetry](../consumers/sc-telemetry.md):** no reference.
 - **Contracts:**
   - `_build` equals the tag, and the `_schema` stem is `game-ammo` ([consumer-datasets](../plans/specs/consumer-datasets.md)).
   - Keep `ammo` as the collection name and `recordName` as the row key.

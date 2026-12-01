@@ -76,8 +76,8 @@ Nothing (no `PROSE_FIELDS` entry). Crime descriptions are not read at all.
 
 ## Consumers
 
-- **starorg-codex** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:216`: needs `crimes`, `jurisdictions`, `summary`; strips nothing.
-- SCMCP, snares, MCsim, Bindscape and sc-telemetry do not read it.
+- **[starorg-codex](../consumers/starorg-codex.md)** (`dev`) `crates/starorg-mcp/src/prebuilt.rs:216`: needs `crimes`, `jurisdictions`, `summary`; strips nothing.
+- [SCMCP](../consumers/scmcp.md), [snares](../consumers/snares.md), [MCsim](../consumers/mcsim.md), [Bindscape](../consumers/bindscape.md) and [sc-telemetry](../consumers/sc-telemetry.md) do not read it.
 - Contracts: `_build` equals the tag; `_schema` stem `game-law`, present since tags 4.10.201.48085 / 5.0.202.35026 ([consumer-datasets](../plans/specs/consumer-datasets.md)).
 
 ## Derivable data

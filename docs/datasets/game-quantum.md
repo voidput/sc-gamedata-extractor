@@ -102,9 +102,9 @@ None. Every value is copied as is from the record. No field carries an `Estimate
 
 ## Consumers
 
-- **snares** `scripts/build-data.mjs:35` reads the file and `:232` copies `quantum.rules` whole into `public/data/universe.json` (`universe-ptu.json` for PTU). The app types it as `Record<string, number>` (`src/lib/types.ts:113`) and no app code reads a named field from it today. Contract: keep `rules` an object of plain numbers. `jump` sits beside `rules`, not inside it, so `rules` is unchanged.
-- **starorg-codex** (branch `dev`): the [dump reader](../plans/specs/dump-reuse.md) lists it in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:225`): schema version 1, top-level keys `rules` and `summary` required, no redaction accepted. Contract: keep both keys.
-- No other checked consumer (MCsim, Bindscape, sc-telemetry, SCMCP) reads this file.
+- **[snares](../consumers/snares.md)** `scripts/build-data.mjs:35` reads the file and `:232` copies `quantum.rules` whole into `public/data/universe.json` (`universe-ptu.json` for PTU). The app types it as `Record<string, number>` (`src/lib/types.ts:113`) and no app code reads a named field from it today. Contract: keep `rules` an object of plain numbers. `jump` sits beside `rules`, not inside it, so `rules` is unchanged.
+- **[starorg-codex](../consumers/starorg-codex.md)** (branch `dev`): the [dump reader](../plans/specs/dump-reuse.md) lists it in `DUMP_USE` (`crates/starorg-mcp/src/prebuilt.rs:225`): schema version 1, top-level keys `rules` and `summary` required, no redaction accepted. Contract: keep both keys.
+- No other checked consumer ([MCsim](../consumers/mcsim.md), [Bindscape](../consumers/bindscape.md), [sc-telemetry](../consumers/sc-telemetry.md), [SCMCP](../consumers/scmcp.md)) reads this file.
 - [consumer-datasets](../plans/specs/consumer-datasets.md) lists no contract for `game-quantum` beyond the [general ones](README.md#consumers): `_build` equal to the tag, and the `_schema` stem matching the file stem.
 
 ## Derivable data

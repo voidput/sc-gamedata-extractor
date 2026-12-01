@@ -78,9 +78,9 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `processes[9]`, `r
 
 ## Consumers
 
-- **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:226` needs top-level `processes`, `refinables`, `workloadTiers`, `settings` and `summary`, allows the three description fields to be stripped, schema 1, with no typed check. `fill_text` (`prebuilt.rs:416`) refills all three fields from their keys. A test at `crates/starorg-mcp/src/stamps.rs:384` checks that `game-refining` depends on the `domains/commodities` module. No typed field reader was found.
-- **SCMCP:** generic `src/localdata.ts` access only.
-- No reads in snares, MCsim, Bindscape or sc-telemetry. snares `build-data.mjs:84` reads a `Refinery` amenity from [game-starmap](game-starmap.md), not this file.
+- **[starorg-codex](../consumers/starorg-codex.md)** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:226` needs top-level `processes`, `refinables`, `workloadTiers`, `settings` and `summary`, allows the three description fields to be stripped, schema 1, with no typed check. `fill_text` (`prebuilt.rs:416`) refills all three fields from their keys. A test at `crates/starorg-mcp/src/stamps.rs:384` checks that `game-refining` depends on the `domains/commodities` module. No typed field reader was found.
+- **[SCMCP](../consumers/scmcp.md):** generic `src/localdata.ts` access only.
+- No reads in [snares](../consumers/snares.md), [MCsim](../consumers/mcsim.md), [Bindscape](../consumers/bindscape.md) or sc-telemetry. snares `build-data.mjs:84` reads a `Refinery` amenity from [game-starmap](game-starmap.md), not this file.
 - Contracts to keep: the starorg `needs` keys, the general `_build` rule from [consumer-datasets](../plans/specs/consumer-datasets.md), and decision 2 of [dump-reuse](../plans/specs/dump-reuse.md) (prose stays stripped; the app refills it from keys). `_schema: "game-refining@1"` (since tags 4.10.201.48085 / 5.0.202.35026), and `build.json` `extractor` plus `files[]` hashes (same tags).
 
 ## Derivable data

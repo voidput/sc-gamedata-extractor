@@ -93,9 +93,9 @@ Example (trimmed, real):
 
 ## Consumers
 
-- **starorg-codex** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:222` needs `missions`, `byGiver`, `summary`, accepts `description` stripped, and refuses a file where a long title was stripped (it changes `name`). `crates/starorg-mcp/src/tools.rs:1294` (`mission`) searches `name`, `title`, `giver`, `recordName`, `type` and filters on `type`.
-- **SCMCP** `src/versions.ts:39`: diffs `missions` between builds, keyed by `recordName`.
-- snares, MCsim, Bindscape and sc-telemetry do not read it.
+- **[starorg-codex](../consumers/starorg-codex.md)** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:222` needs `missions`, `byGiver`, `summary`, accepts `description` stripped, and refuses a file where a long title was stripped (it changes `name`). `crates/starorg-mcp/src/tools.rs:1294` (`mission`) searches `name`, `title`, `giver`, `recordName`, `type` and filters on `type`.
+- **[SCMCP](../consumers/scmcp.md)** `src/versions.ts:39`: diffs `missions` between builds, keyed by `recordName`.
+- [snares](../consumers/snares.md), [MCsim](../consumers/mcsim.md), [Bindscape](../consumers/bindscape.md) and [sc-telemetry](../consumers/sc-telemetry.md) do not read it.
 - Contracts: `_build` equals the tag; `_schema` stem `game-missions`, present since tags 4.10.201.48085 / 5.0.202.35026 ([consumer-datasets](../plans/specs/consumer-datasets.md)).
 
 ## Derivable data

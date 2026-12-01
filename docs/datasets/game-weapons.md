@@ -160,16 +160,16 @@ There is no `Estimate` suffix and no `_assumptions` block. The numbers below are
 
 ## Consumers
 
-- **MCsim** (`/home/zedwil/git/persim`):
+- **[MCsim](../consumers/mcsim.md)** (`/home/zedwil/git/persim`):
   - `scripts/build_fire.py:138`: `missiles[]` by `recordName` stem, for `name` and `damage`. These are used when `game-fire.hitExplosion` is absent (`:151-152`).
   - `scripts/build_fire.py:246-273` (`guns`): `shipWeapons[]` with `type == "WeaponGun"` and `size >= 1`. It reads `ammo.damage`, `ammo.damagePerShot`, `modes[0].alpha`, `alpha`, `name`, `recordName`, `manufacturer`, `fireRate` and `ammo.penetration`.
   - `scripts/build_data.py:208-236, 291`: `shipWeapons[]` by `recordName`. It reads `ammo.recordName`, `ammo.speed`, `ammo.lifetime`, `ammo.range`, `modes[].spread`, `spread`, `name`, `size`, `fireRate`, `alpha`, `dps` and `ammoCapacity`. It opens the raw ammo record for `inheritVelocity`, because this dataset drops that field.
   - `scripts/build_ordnance.py:80-86` (`name_strings`): `missiles[]` `recordName` to `name`.
-- **starorg-codex** (`~/git/starorg-codex`, branch `dev`):
+- **[starorg-codex](../consumers/starorg-codex.md)** (`~/git/starorg-codex`, branch `dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:235` needs `shipWeapons`, `fpsWeapons`, `missiles` and `summary` with schema 1.
   - `crates/starorg-mcp/src/tools.rs:826-863` routes `WeaponPersonal`, `WeaponGun`, `Missile`, `MissileLauncher`, `WeaponMining` and `Bomb` items here. It matches rows by `id`, or by the `recordName` tail.
   - `crates/starorg-gamedata/src/query/mining.rs:59-110` reads `shipWeapons[]` `name`, `recordName`, `type`, `size` and `modes[].kind/dps`. It takes the first `beam` mode's `dps` of S1/S2 `WeaponMining` rows as laser power.
-- **SCMCP, snares, Bindscape, sc-telemetry:** no reference to this file.
+- **[SCMCP](../consumers/scmcp.md), [snares](../consumers/snares.md), [Bindscape](../consumers/bindscape.md), [sc-telemetry](../consumers/sc-telemetry.md):** no reference to this file.
 - **Contracts** from [consumer-datasets](../plans/specs/consumer-datasets.md):
   - `_build` equals the tag (sc-telemetry checks every dataset).
   - The `_schema` stem must be `game-weapons`.

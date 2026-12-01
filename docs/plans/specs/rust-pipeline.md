@@ -8,7 +8,7 @@ status: active
 # Rust pipeline in sc-gamedata
 
 Make this repo's own Rust crate the producer of the game datasets, so the published dumps
-and the starorg-codex app run the same code and parity checks stop being needed.
+and the [starorg-codex](../../consumers/starorg-codex.md) app run the same code and parity checks stop being needed.
 
 ## State (2026-11-23)
 
@@ -71,7 +71,7 @@ and the starorg-codex app run the same code and parity checks stop being needed.
      `scripts/publish-dump.mjs`, `scripts/redact.mjs` (+ test). `package.json` lost the
      `bin`, the `extract`/`parse`/`all`/`changes`/`publish-dump` scripts and the unused `zod`
      dependency. They stay in git history (`4dc44d483`).
-   - Kept: `src/query/` (SCMCP vendors it, step 5); `src/deflection.ts` and
+   - Kept: `src/query/` ([SCMCP](../../consumers/scmcp.md) vendors it, step 5); `src/deflection.ts` and
      `src/engagement.ts` (+ tests) for `scripts/export-infographic.mjs`, now typed by
      `src/combat-types.ts` instead of `src/domains/*`; `scripts/release-on-exit.sh`,
      `scripts/obsidian_frontmatter.py`, `scripts/csv-to-xlsx.py` (export) and

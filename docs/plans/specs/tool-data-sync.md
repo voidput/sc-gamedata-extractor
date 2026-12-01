@@ -7,7 +7,7 @@ status: active
 
 # Tool data sync from the dumps hub
 
-Keep snares, MCsim and Bindscape on the latest game build, for LIVE and PTU, with no manual
+Keep [snares](../../consumers/snares.md), [MCsim](../../consumers/mcsim.md) and [Bindscape](../../consumers/bindscape.md) on the latest game build, for LIVE and PTU, with no manual
 step after `make publish`. The extract stays local, because it needs `Data.p4k`. Everything
 after the push to `voidput/sc-gamedata-dumps` runs in GitHub Actions. Source of this plan: a
 read of all four repos on 2026-11-25 (sc-gamedata HEAD `350e7053b`).
@@ -135,7 +135,7 @@ second install and no extra login.
 
 - **Hook point.** `sc-launch.sh` runs `/mnt/games/star-citizen/sc-postexit.sh` through
   `trap … EXIT`. That script already detaches `sc-backup.sh` with `setsid nohup`, and it
-  carries a managed `starorg-codex` block. Add the same kind of managed block:
+  carries a managed [starorg-codex](../../consumers/starorg-codex.md) block. Add the same kind of managed block:
   `# >>> sc-gamedata hook >>>` … `# <<< sc-gamedata hook <<<`. The block calls
   `scripts/release-on-exit.sh` in this repo, detached, and logs to
   `~/.local/state/sc-gamedata-release.log`. It is installed and removed with

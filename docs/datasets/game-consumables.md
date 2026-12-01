@@ -96,10 +96,10 @@ One subtype:
 
 ## Consumers
 
-- **starorg-codex** (`dev`):
+- **[starorg-codex](../consumers/starorg-codex.md)** (`dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:209` needs `consumables`, `subtypes` and `summary`, schema 1, verified on `4.10.200.58746`.
   - `crates/starorg-mcp/src/tools.rs:861` routes `FPS_Consumable`, `Food`, `Drink` and `Bottle` items here, and matches by `id` or the `recordName` tail.
-- **MCsim, SCMCP, snares, Bindscape, sc-telemetry:** no reference.
+- **[MCsim](../consumers/mcsim.md), [SCMCP](../consumers/scmcp.md), [snares](../consumers/snares.md), [Bindscape](../consumers/bindscape.md), [sc-telemetry](../consumers/sc-telemetry.md):** no reference.
 - **Contracts:**
   - `_build` equals the tag, and the `_schema` stem is `game-consumables` ([consumer-datasets](../plans/specs/consumer-datasets.md)).
   - starorg's needed top-level keys must stay.

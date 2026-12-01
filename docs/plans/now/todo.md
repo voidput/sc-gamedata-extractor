@@ -7,7 +7,7 @@ updated: 2026-11-30
 # Now
 
 - [ ] Dump enhancements: [item 5](../specs/dump-enhancements.md#5-mining-one-ore-key-totals-per-belt-hand-spots) open points (spot places from `areas[].place`, what places hand mineables on Nyx I) — [[dump-enhancements]] ([spec](../specs/dump-enhancements.md))
-- [ ] Rust pipeline: [steps 5–6](../specs/rust-pipeline.md#steps) (SCMCP on the Rust query, starorg-codex copy) — [[rust-pipeline]] ([spec](../specs/rust-pipeline.md))
+- [ ] Rust pipeline: [steps 5–6](../specs/rust-pipeline.md#steps) ([SCMCP](../../consumers/scmcp.md) on the Rust query, [starorg-codex](../../consumers/starorg-codex.md) copy) — [[rust-pipeline]] ([spec](../specs/rust-pipeline.md))
 
 ## Related
 

@@ -90,17 +90,17 @@ Nothing. `game-item-tags.json` is not in `PROSE_FIELDS` (`crates/sc-gamedata/src
 
 ## Consumers
 
-- **SCMCP** (`/home/zedwil/git/SCMCP/src`):
+- **[SCMCP](../consumers/scmcp.md)** (`/home/zedwil/git/SCMCP/src`):
   - `versions.ts:46`: generic dataset access, collection `items`.
   - `itemfinder.ts:65`, `:131`: loads `items` for `sc_obtain_item`; `className` / `name` lookups at `:243`, `manufacturer` at `:262`, `ammoItems` at `:337`.
   - `vendor/sc-gamedata/types.ts:9`: the `ItemTags` shape read (every field above except `size`, `grade`, `manufacturerCode`, `manufacturerName` and `source`).
   - `vendor/sc-gamedata/obtain.ts:282`: `tags` decide loot eligibility and archetype matches.
   - `vendor/sc-gamedata/search-index.ts:8`: search entries are built from it when no published index fits.
-- **starorg-codex app** (`~/git/starorg-codex`, branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:215` takes the dump when it has `items`, `summary.withAmmo` and `summary.tags` and `items` reads as `query::types::ItemTags`. Not yet verified against a tag there (`verified: &[]`).
+- **[starorg-codex](../consumers/starorg-codex.md) app** (`~/git/starorg-codex`, branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:215` takes the dump when it has `items`, `summary.withAmmo` and `summary.tags` and `items` reads as `query::types::ItemTags`. Not yet verified against a tag there (`verified: &[]`).
 - **In this crate:** [game-item-obtain](game-item-obtain.md) (`crates/sc-gamedata/src/item_obtain.rs:592`), [game-search-index](game-search-index.md) (`search_index.rs`) and [game-tag-index](game-tag-index.md) (`tag_index.rs`).
-- Not read by snares, MCsim, Bindscape or sc-telemetry.
+- Not read by [snares](../consumers/snares.md), [MCsim](../consumers/mcsim.md), [Bindscape](../consumers/bindscape.md) or sc-telemetry.
 - Contracts that must not break:
-  - [consumer-datasets](../plans/specs/consumer-datasets.md), sc-telemetry rules for every dataset: `_build` equals the tag; the `_schema` stem equals the file stem.
+  - [consumer-datasets](../plans/specs/consumer-datasets.md), [sc-telemetry](../consumers/sc-telemetry.md) rules for every dataset: `_build` equals the tag; the `_schema` stem equals the file stem.
   - [dump-reuse](../plans/specs/dump-reuse.md) E.1: the app refuses an item-tags file without `ammoItems` / `summary.withAmmo` (as on tag 4.10.200.58746), so both stay.
 
 ## Derivable data

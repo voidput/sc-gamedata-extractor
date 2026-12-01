@@ -184,7 +184,7 @@ No curated sources.
 
 ## Consumers
 
-None yet. Proposed in the [system note](../datacore/rooms-atmosphere.md#dataset-gaps) for the MCsim fire page (how fast a room vents, equalises and recovers; what smoke, vacuum and heat do to crew) and for a starmap consumer (planet air).
+None yet. Proposed in the [system note](../datacore/rooms-atmosphere.md#dataset-gaps) for the [MCsim](../consumers/mcsim.md) fire page (how fast a room vents, equalises and recovers; what smoke, vacuum and heat do to crew) and for a starmap consumer (planet air).
 
 ## Not built
 

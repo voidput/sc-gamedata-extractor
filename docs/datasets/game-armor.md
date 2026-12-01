@@ -83,11 +83,11 @@ The domain computes `nameKey`, `descriptionKey`, `size` and `type` through `item
 
 ## Consumers
 
-- **starorg-codex** (`dev`):
+- **[starorg-codex](../consumers/starorg-codex.md)** (`dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:205` needs `armor`, `clothing`, `bySlot` and `summary`, schema 1, verified on `4.10.200.58746`.
   - `crates/starorg-mcp/src/tools.rs:830` routes `Char_Armor*` and `Char_Clothing*` items here, and matches rows by `id` or the `recordName` tail.
   - `crates/starorg-cli/tests/memory_limit.rs:98-117` extracts this domain under a 1.5 GB cap. The prune is what keeps it near 0.9 GB.
-- **MCsim, SCMCP, snares, Bindscape, sc-telemetry:** no reference.
+- **[MCsim](../consumers/mcsim.md), [SCMCP](../consumers/scmcp.md), [snares](../consumers/snares.md), [Bindscape](../consumers/bindscape.md), [sc-telemetry](../consumers/sc-telemetry.md):** no reference.
 - **Contracts:**
   - `_build` equals the tag, and the `_schema` stem is `game-armor` ([consumer-datasets](../plans/specs/consumer-datasets.md)).
   - starorg's needed top-level keys must stay.

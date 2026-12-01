@@ -227,7 +227,7 @@ The eight room classes (`Room`, `Room_RN`, `Room_RN_Cockpit`, `Room_RN_WithSepar
 | `combustibility` | 1.0 on all 8 | How readily the room's surfaces burn. One value everywhere, so no room class is more or less flammable than another. |
 | `repairRate` | 0.0 on all 8 | Inference: rate at which burnt surface recovers by itself. Zero: it does not. |
 
-Which rooms a ship has, their volumes and which doors join them are in the ship's object containers, [not in DataCore](README.md#what-the-datacore-does-not-hold). [MCsim](../datasets/README.md#consumers)'s `build_fire_layout.py` reads them. Room atmosphere, connectors and gas exchange are in [rooms-atmosphere](rooms-atmosphere.md).
+Which rooms a ship has, their volumes and which doors join them are in the ship's object containers, [not in DataCore](README.md#what-the-datacore-does-not-hold). [MCsim](../consumers/mcsim.md)'s `build_fire_layout.py` reads them. Room atmosphere, connectors and gas exchange are in [rooms-atmosphere](rooms-atmosphere.md).
 
 A cockpit room differs from a normal room only in its atmosphere block (`isCockpitAtmosphere` true, `disableRequiresResources` true, `overrideThermalEnergyCorrectionRatePerCubicMetre` 100,000 against the global 3,000): by the names, a cockpit's temperature is pulled back to normal about 33 times harder, without needing life support resources (inference).
 

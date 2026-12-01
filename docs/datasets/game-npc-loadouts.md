@@ -15,7 +15,7 @@ What each NPC type (actor) can spawn wearing and wielding, which is what its bod
 - Requirements are evaluated against the actor's own tags (record `tags` plus its geometry's model tags).
 - Per actor: `faction` = `StaticEntityClassData` `SOrganizationRelationships.primaryOrganization.organization` (`faction_of`, :1211); `lootTable` = `LootGenerationComponentParams.lootConfig.lootTableV3`, else `lootTable` (`loot_table_of`, :1220); `lootable` = the record has `SEntityLootableContainerParams`; `wear` = the loadout's `WearRange` (`minimum`, `maximum`; `wear_of`, :1199).
 - Items: class, `AttachDef.Type` / `SubType` (for the slot, `slot_of` :317), display name, and the `Item/Inventory/Unlootable` tag.
-- Domain at npc_loadouts.rs:1227, `parse` at :1295. Ported from starorg-codex `origin/dev` ([dump-reuse](../plans/specs/dump-reuse.md) C). Derives from no other dataset; read by [game-item-obtain](game-item-obtain.md) (`wornBy`) and by the [game-item-tags](game-item-tags.md) identity rows.
+- Domain at npc_loadouts.rs:1227, `parse` at :1295. Ported from [starorg-codex](../consumers/starorg-codex.md) `origin/dev` ([dump-reuse](../plans/specs/dump-reuse.md) C). Derives from no other dataset; read by [game-item-obtain](game-item-obtain.md) (`wornBy`) and by the [game-item-tags](game-item-tags.md) identity rows.
 
 ## Shape
 
@@ -84,10 +84,10 @@ Nothing. Not in `PROSE_FIELDS`; there are no prose fields.
 
 - **starorg-codex app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:224` needs `actors`, `byLootTable`, `summary` and the file must read as `domains::npc_loadouts::NpcLoadouts`; not yet verified against a tag (`verified: &[]`). The Loot screen reads it in `crates/starorg-mcp/src/loot.rs`: `gear_rows` (:306) keeps actors with `lootable` (:315) and merges `wear` (:352); item chances and slots per class at :557. `app/src-tauri/src/contract/real/mod.rs:2737` loads it for the Loot screen.
 - **In this crate:** [game-item-obtain](game-item-obtain.md) (`crates/sc-gamedata/src/item_obtain.rs:597`, `wornBy`) and the [game-item-tags](game-item-tags.md) identity rows (`crates/sc-gamedata/src/domains/item_tags.rs:311`).
-- Not read by SCMCP, snares, MCsim, Bindscape or sc-telemetry.
+- Not read by [SCMCP](../consumers/scmcp.md), [snares](../consumers/snares.md), [MCsim](../consumers/mcsim.md), [Bindscape](../consumers/bindscape.md) or sc-telemetry.
 - Contracts that must not break:
   - [dump-reuse](../plans/specs/dump-reuse.md) E.4 and C: top-level `actors`, `byLootTable`, `summary`, and the `NpcActor` / `GearItem` / `Wear` field names as in the codex (`class`, `name`, `faction`, `lootTable`, `lootable`, `wear{min,max}`, `items[]{item, name, slot, chance, requires}`). `chance` stays `chance`.
-  - The sc-telemetry rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md).
+  - The [sc-telemetry](../consumers/sc-telemetry.md) rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md).
 
 ## Derivable data
 

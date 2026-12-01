@@ -122,8 +122,8 @@ Nothing. `game-mining-spawns.json` is not in `PROSE_FIELDS`. `deposit` and `body
 
 ## Consumers
 
-- **SCMCP:** `src/versions.ts:37` registers `"mining-spawns": { file: "game-mining-spawns.json", collection: "locations" }` as the default cross-patch diff collection. Keep `locations` an array of records.
-- **starorg-codex** (branch `dev`):
+- **[SCMCP](../consumers/scmcp.md):** `src/versions.ts:37` registers `"mining-spawns": { file: "game-mining-spawns.json", collection: "locations" }` as the default cross-patch diff collection. Keep `locations` an array of records.
+- **[starorg-codex](../consumers/starorg-codex.md)** (branch `dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:220` needs top-level `locations`, `rocks`, `oreSpawns`, `oreLocations` and `summary`, schema 1, and checks the type with `typed_mining_spawns` (line 186), which deserialises `query::mined::MiningSpawns`.
   - `crates/starorg-gamedata/src/query/mined.rs:17-61` reads:
     - `rocks[]` `rock`, `kind`, `tier`, `signature`, and `ores[]{element, minPercent, maxPercent, probability, qualityScale}`;
@@ -131,7 +131,7 @@ Nothing. `game-mining-spawns.json` is not in `PROSE_FIELDS`. `deposit` and `body
   - `crates/starorg-mcp/src/tools.rs:554` loads it. `app/src/components/commodities/MiningDetailView.svelte:21` and `app/src/lib/contract/types.ts:888` gate the Mining view on it.
   - The app's `crates/starorg-mcp/src/hints.rs` `system_name`/`belt_place` are due to be replaced by the dump's `system` and `place` ([dump-enhancements](../plans/specs/dump-enhancements.md), "Follow-ups").
 - **sc-gamedata itself:** `src/query/mined.rs` (same fields) and `domains::commodities` (`mined_elements`).
-- No reads in snares, MCsim, Bindscape or sc-telemetry.
+- No reads in [snares](../consumers/snares.md), [MCsim](../consumers/mcsim.md), [Bindscape](../consumers/bindscape.md) or sc-telemetry.
 - Contracts to keep:
   - `oreLocations` stays a list of names (Dev table index; dump-enhancements item 5 deviation).
   - `spawnShare` is not normalised across kinds.

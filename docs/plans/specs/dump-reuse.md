@@ -11,7 +11,7 @@ status: done
 > published, now at r8, with `build.json` and `_schema`); E's reader rules hold for every
 > publish since. Further codex asks go to [dump-enhancements](dump-enhancements.md).
 
-Make the published dumps safe for the starorg-codex app to reuse in place of extracting. It is
+Make the published dumps safe for the [starorg-codex](../../consumers/starorg-codex.md) app to reuse in place of extracting. It is
 an augment, not a replacement: the app still reads the local `Data.p4k`. When a dump tag
 exactly matches the installed build, the app downloads the compatible datasets, verifies them,
 swaps them in atomically and stamps them `source=dump:<tag>`. It extracts locally whatever is

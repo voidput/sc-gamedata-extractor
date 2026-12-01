@@ -122,15 +122,15 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `_assumptions` (fo
 
 ## Consumers
 
-- **starorg-codex** (`~/git/starorg-codex`, branch `dev`):
+- **[starorg-codex](../consumers/starorg-codex.md)** (`~/git/starorg-codex`, branch `dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:208` (DumpUse) needs top-level `resources`, `items`, `damage`, `byGroup` and `summary`, allows `description` to be stripped, schema 1, and checks the type with `typed_commodities` (line 189, `query::quality::Commodities`).
   - `prebuilt.rs:463`: `fill_prose` refills `description` from `descriptionKey` with `domains::commodities::description_of`, so the stub rule must stay the same on both sides.
   - `crates/starorg-gamedata/src/query/commodities.rs:32-79`: `resources[]` `name`, `recordName`, `displayName`, `description`, `group`, `subgroups`, `densityGramsPerCc`, `refinesTo`, `volatility{volatility, healthDecayPerSecond}`, `quality`; `items[]` `name`, `recordName`, `displayName`, `type`, `resource`, `capacityScu`; `damage[]` `name`, `minimumSpeed`, `speedSquaredToDamage`, `gracePeriod`, `explosionDamage`, `explosionMinRadius`, `explosionMaxRadius`, `explosionPressure`.
   - `crates/starorg-gamedata/src/query/quality.rs:16-73`: `resources[]` `name`, `recordName`, `displayName`, and `quality.tier`, `distribution{min,max,mean,stddev}`, `locationOverrides[]{location,min,max,mean,stddev}`, `bands[]{start,end,value}`; `items[]` `name`, `resource`.
   - `crates/starorg-mcp/src/tools.rs:561` and `2023` deserialize the whole file.
 - **sc-gamedata itself:** `src/query/commodities.rs` and `src/query/quality.rs` read the same fields, as above.
-- **SCMCP:** not in `src/versions.ts` `DATASETS`. `src/localdata.ts` lists and searches any `game-*.json` in `SCMCP_GAME_DATA_DIR`, treating each top-level array or object as a collection. That includes `_assumptions`, which is not in its `META_KEYS`.
-- No reads found in snares `scripts/build-data.mjs`, MCsim `scripts/*.py`, Bindscape `scripts/import_sc_*.js` or sc-telemetry `sctelemetry/*.py`.
+- **[SCMCP](../consumers/scmcp.md):** not in `src/versions.ts` `DATASETS`. `src/localdata.ts` lists and searches any `game-*.json` in `SCMCP_GAME_DATA_DIR`, treating each top-level array or object as a collection. That includes `_assumptions`, which is not in its `META_KEYS`.
+- No reads found in [snares](../consumers/snares.md) `scripts/build-data.mjs`, [MCsim](../consumers/mcsim.md) `scripts/*.py`, [Bindscape](../consumers/bindscape.md) `scripts/import_sc_*.js` or [sc-telemetry](../consumers/sc-telemetry.md) `sctelemetry/*.py`.
 - Contracts to keep:
   - [consumer-datasets](../plans/specs/consumer-datasets.md) has no commodity-specific rule. The sc-telemetry rules apply to every dataset: `_build` equals the tag, and its `_schema` stem equals the file stem.
   - From [dump-reuse](../plans/specs/dump-reuse.md) (decision 2, option b): `description` stays stripped and `descriptionKey` must stay on every record that had a description.

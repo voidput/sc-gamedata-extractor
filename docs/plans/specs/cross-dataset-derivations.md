@@ -41,9 +41,9 @@ fact-checked 2026-11-25 against LIVE 4.10.201.48085 (sc-gamedata `main` 8e19cca9
 
 | New field | On | From | Consumers |
 |---|---|---|---|
-| `stockOn[]` (vehicle `recordName`s whose default loadout carries the item) | [game-ship-components](../../datasets/game-ship-components.md) items | [game-ships](../../datasets/game-ships.md) `loadout` | snares (QED and drive pickers), codex detail |
-| `mountedOn[]` (ships), `firedBy[]` (weapons) | [game-weapons](../../datasets/game-weapons.md) guns and missiles, [game-ammo](../../datasets/game-ammo.md) | `game-ships` `loadout.weapons`, `game-weapons` ammo refs | codex, MCsim |
-| `wornBy[]` (actor, best `chance`, as an estimate) | [game-item-obtain](../../datasets/game-item-obtain.md) items, as a new source next to `loot` | [game-npc-loadouts](../../datasets/game-npc-loadouts.md) `actors[].items[]` | codex "where to get", SCMCP |
+| `stockOn[]` (vehicle `recordName`s whose default loadout carries the item) | [game-ship-components](../../datasets/game-ship-components.md) items | [game-ships](../../datasets/game-ships.md) `loadout` | [snares](../../consumers/snares.md) (QED and drive pickers), codex detail |
+| `mountedOn[]` (ships), `firedBy[]` (weapons) | [game-weapons](../../datasets/game-weapons.md) guns and missiles, [game-ammo](../../datasets/game-ammo.md) | `game-ships` `loadout.weapons`, `game-weapons` ammo refs | codex, [MCsim](../../consumers/mcsim.md) |
+| `wornBy[]` (actor, best `chance`, as an estimate) | [game-item-obtain](../../datasets/game-item-obtain.md) items, as a new source next to `loot` | [game-npc-loadouts](../../datasets/game-npc-loadouts.md) `actors[].items[]` | codex "where to get", [SCMCP](../../consumers/scmcp.md) |
 
 - Evidence: 23 of 249 ammo are fired by no weapon. 90 of the 2,447 NPC gear classes have no
   `game-item-obtain` row at all.
@@ -176,7 +176,7 @@ Consumers: codex commodity detail and mining tab, SCMCP.
   - `fireParts[]`, the item ids from [game-fire](../../datasets/game-fire.md).
   - **Estimate:** summing draws assumes every stock part is on, so the `_assumptions` entry
     says so.
-- Give [game-salvage](../../datasets/game-salvage.md) the `vehicles[]` list sc-telemetry's `salvage_classes` already reads.
+- Give [game-salvage](../../datasets/game-salvage.md) the `vehicles[]` list [sc-telemetry](../../consumers/sc-telemetry.md)'s `salvage_classes` already reads.
   `capabilities.salvage` then uses it too, with no key change for sc-telemetry.
 - Consumers: sc-telemetry (salvage gating), MCsim (`build_fire.py` builds `fireParts` itself
   today), codex.
@@ -238,7 +238,7 @@ D7/D8 — game-search-index (still format 1, `game-search-index@1`)
 
 Consumers
 - SCMCP vendored TS loader (`loadSearchIndexEntries`) returns identical entries on new and baseline: 9,377 default, 13,998 with `all`.
-- The starorg-codex port has no strict column or key checks.
+- The [starorg-codex](../../consumers/starorg-codex.md) port has no strict column or key checks.
 
 Regression (`jq -S`, `_extracted` deleted, vs /home/zedwil/git/worktrees/sc-gamedata-release/data)
 - 29 of 33 datasets identical; 4 changed, all additive only (deleting the new fields reproduces the baseline). No `_schema` bump.

@@ -81,10 +81,10 @@ Nothing. `game-shops.json` is not in `PROSE_FIELDS`, and the file holds no prose
 
 ## Consumers
 
-- **starorg-codex** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:231` needs top-level `selling`, `commodities`, `buying` and `summary`, schema 1, with no typed check. No typed field reader was found. The app's shop and kiosk prices come from UEX, which [dump-enhancements](../plans/specs/dump-enhancements.md#keep-in-the-app-do-not-dump) keeps out of the dumps ("Keep in the app").
+- **[starorg-codex](../consumers/starorg-codex.md)** (branch `dev`): `crates/starorg-mcp/src/prebuilt.rs:231` needs top-level `selling`, `commodities`, `buying` and `summary`, schema 1, with no typed check. No typed field reader was found. The app's shop and kiosk prices come from UEX, which [dump-enhancements](../plans/specs/dump-enhancements.md#keep-in-the-app-do-not-dump) keeps out of the dumps ("Keep in the app").
 - **sc-gamedata itself:** `src/query/shops.rs` and `src/query/sells.rs` answer shop queries from UEX rows. They do not read this file (no `game-shops` reference in `src/query/`).
-- **SCMCP:** generic `src/localdata.ts` access only.
-- No reads in snares, MCsim, Bindscape or sc-telemetry.
+- **[SCMCP](../consumers/scmcp.md):** generic `src/localdata.ts` access only.
+- No reads in [snares](../consumers/snares.md), [MCsim](../consumers/mcsim.md), [Bindscape](../consumers/bindscape.md) or sc-telemetry.
 - Contracts to keep: the starorg `needs` keys and the general `_build` rule in [consumer-datasets](../plans/specs/consumer-datasets.md#contracts-to-keep-no-change-never-break). `_schema: "game-shops@1"` (since tags 4.10.201.48085 / 5.0.202.35026), and `build.json` `extractor` plus `files[]` hashes (same tags).
 
 ## Derivable data

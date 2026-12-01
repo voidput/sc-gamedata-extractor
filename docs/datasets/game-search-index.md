@@ -76,9 +76,9 @@ Nothing (no `PROSE_FIELDS` entry). Publish takes every `game-*.json` in `data/` 
 
 ## Consumers
 
-- **SCMCP** `src/itemfinder.ts:37` / `:75`: `sc_find` loads the index through the vendored `loadSearchIndexEntries` (`src/vendor/sc-gamedata/search-index.ts:114`, which throws on a `format` other than 1) when the data source has it, and otherwise builds entries from the datasets. It reads the first six columns and `items` / `ships` only.
+- **[SCMCP](../consumers/scmcp.md)** `src/itemfinder.ts:37` / `:75`: `sc_find` loads the index through the vendored `loadSearchIndexEntries` (`src/vendor/sc-gamedata/search-index.ts:114`, which throws on a `format` other than 1) when the data source has it, and otherwise builds entries from the datasets. It reads the first six columns and `items` / `ships` only.
 - **sc-gamedata**: `crates/sc-gamedata/src/mcp.rs:106` builds the index in memory with the same code when the file is absent (and reads the file at `:126` when present); `finder.rs` reuses `ship_key`.
-- **starorg-codex** (`dev`): never takes it from a dump (`crates/starorg-mcp/src/prebuilt.rs:201` lists "the derived search index" among what "is always extracted locally").
+- **[starorg-codex](../consumers/starorg-codex.md)** (`dev`): never takes it from a dump (`crates/starorg-mcp/src/prebuilt.rs:201` lists "the derived search index" among what "is always extracted locally").
 - Contracts: `format` stays 1 unless readers are updated (SCMCP refuses other formats); columns and top-level lists are only appended; `_build` equals the tag. Note that the `_schema` check (stem before `@` equals the file stem) applies here too.
 
 ## Derivable data

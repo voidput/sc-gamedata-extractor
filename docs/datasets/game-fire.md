@@ -29,7 +29,7 @@ Per-damage-type maps use the six keys `physical`, `energy`, `distortion`, `therm
 
 | Field | Type | Meaning | Units/range (LIVE) | Source (`FireHazardGlobalParams.`) |
 |---|---|---|---|---|
-| `fixedFPS` | number | Meaning not established beyond the name (MCsim reads it as the fire tick rate in Hz) | 1 | `update.fixedFPS` |
+| `fixedFPS` | number | Meaning not established beyond the name ([MCsim](../consumers/mcsim.md) reads it as the fire tick rate in Hz) | 1 | `update.fixedFPS` |
 | `globalIgnitionChanceMultiplier` | number | Meaning not established beyond the name | 1 | `ignition.globalIgnitionChanceMultiplier` |
 | `globalFlashIgnitionThresholdMultiplier` | number | Meaning not established | 1 | `ignition.globalFlashIgnitionThresholdMultiplier` |
 | `explosionChanceMultiplier` | damage map | Per damage type; meaning not established | thermal 0.25, rest 0 | `ignition.explosionChanceMultiplier[6]` |

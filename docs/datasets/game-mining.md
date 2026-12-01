@@ -73,13 +73,13 @@ Nothing. `game-mining.json` is not in `PROSE_FIELDS`.
 
 ## Consumers
 
-- **SCMCP:** `src/versions.ts:36` registers `mining: { file: "game-mining.json", collection: "mineableElements" }` as the default collection for cross-patch diffs. `src/localdata.ts` (tested in `src/localdata.test.ts:15-136`) lists, searches and pages `mineableElements` by name. Keep the key `mineableElements` and keep it an array.
-- **starorg-codex** (branch `dev`):
+- **[SCMCP](../consumers/scmcp.md):** `src/versions.ts:36` registers `mining: { file: "game-mining.json", collection: "mineableElements" }` as the default collection for cross-patch diffs. `src/localdata.ts` (tested in `src/localdata.test.ts:15-136`) lists, searches and pages `mineableElements` by name. Keep the key `mineableElements` and keep it an array.
+- **[starorg-codex](../consumers/starorg-codex.md)** (branch `dev`):
   - `crates/starorg-mcp/src/prebuilt.rs:219` needs top-level `mineableElements`, `miningModules`, `elementSignatures` and `summary`, schema 1, with no typed check.
   - `crates/starorg-gamedata/src/query/mining.rs:38-49` (`ElementIn`) reads `name`, `recordName`, `instability`, `resistance`, `optimalWindowMidpoint`, `optimalWindowRandomness`, `optimalWindowThinness`, `explosionMultiplier` and `clusterFactor`. The comment there says `recordName`'s short name is the spawn data's ore key, so keep the `MineableElement.<file stem>` form.
   - `crates/starorg-mcp/src/tools.rs:2116` and `2141` load it for the Mining tab.
   - `app/src-tauri/src/contract/mock_commodities.rs:182` mocks it.
-- No reads in snares, MCsim, Bindscape or sc-telemetry.
+- No reads in [snares](../consumers/snares.md), [MCsim](../consumers/mcsim.md), [Bindscape](../consumers/bindscape.md) or sc-telemetry.
 - Contracts to keep: the SCMCP collection name, the starorg `needs` keys and the `recordName` form above, plus the general `_build` rule in [consumer-datasets](../plans/specs/consumer-datasets.md). `_schema: "game-mining@1"` (since tags 4.10.201.48085 / 5.0.202.35026), and `build.json` `extractor` plus `files[]` hashes (same tags).
 
 ## Derivable data
