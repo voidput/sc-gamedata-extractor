@@ -121,6 +121,64 @@ struct RewardPool {
     blueprints: Vec<PoolEntry>,
 }
 
+/// A pool a mission awards.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+struct MissionPool {
+    /// `rewardPools[].name`.
+    pool: String,
+    /// Chance the pool is awarded on completion.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    chance: Option<f64>,
+}
+
+/// A contract that awards blueprints: the reverse of `blueprints[].rewardedBy`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+struct MissionRewards {
+    /// The mission's title, or its debug name when it has none.
+    mission: String,
+    contract: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    generator: Option<String>,
+    rewards: Vec<MissionPool>,
+}
+
+/// One row per generator and contract, each pool once (the last chance read wins, as in
+/// `rewardedBy`), sorted by mission, contract, generator. Pools that are not in
+/// `rewardPools` are left out, and a contract left without one is too.
+fn mission_rewards(found: &[FoundReward], pool_name: impl Fn(&str) -> Option<String>) -> Vec<MissionRewards> {
+    let mut rows: Vec<MissionRewards> = Vec::new();
+    let mut index: HashMap<(Option<String>, String), usize> = HashMap::new();
+    for reward in found {
+        let Some(pool) = pool_name(&reward.pool) else {
+            continue;
+        };
+        let i = *index
+            .entry((reward.generator.clone(), reward.contract.clone()))
+            .or_insert_with(|| {
+                rows.push(MissionRewards {
+                    mission: reward.mission.clone(),
+                    contract: reward.contract.clone(),
+                    generator: reward.generator.clone(),
+                    rewards: Vec::new(),
+                });
+                rows.len() - 1
+            });
+        match rows[i].rewards.iter_mut().find(|r| r.pool == pool) {
+            Some(slot) => slot.chance = reward.chance,
+            None => rows[i].rewards.push(MissionPool {
+                pool,
+                chance: reward.chance,
+            }),
+        }
+    }
+    rows.sort_by(|a, b| {
+        compare_names(&a.mission, &b.mission)
+            .then_with(|| compare_names(&a.contract, &b.contract))
+            .then_with(|| a.generator.cmp(&b.generator))
+    });
+    rows
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Summary {
@@ -130,6 +188,8 @@ struct Summary {
     named: usize,
     rewarded: usize,
     reward_pools: usize,
+    /// Rows of `missions[]`.
+    missions: usize,
 }
 
 /// A BlueprintRewards found in the contract generators (`collectBlueprintRewards`).
@@ -435,7 +495,11 @@ impl Domain for Blueprints {
 
         // Blueprint path -> the missions that can award it.
         let mut rewards: HashMap<String, Vec<BlueprintReward>> = HashMap::new();
-        for reward in collect_blueprint_rewards(records, ctx.localization) {
+        let found = collect_blueprint_rewards(records, ctx.localization);
+        let missions = mission_rewards(&found, |path| {
+            pool_index.get(path).map(|&i| pools[i].1.record.short_name.clone())
+        });
+        for reward in found {
             let Some(&i) = pool_index.get(&reward.pool) else {
                 continue;
             };
@@ -535,11 +599,13 @@ impl Domain for Blueprints {
                 .count(),
             rewarded: blueprints.iter().filter(|b| b.rewarded_by.is_some()).count(),
             reward_pools: reward_pools.len(),
+            missions: missions.len(),
         };
 
         let mut body = Map::new();
         field(&mut body, "blueprints", &blueprints)?;
         field(&mut body, "rewardPools", &reward_pools)?;
+        field(&mut body, "missions", &missions)?;
         body.insert("resourceUse".into(), Value::Object(by_count_desc(&resource_use)));
         body.insert("byCategory".into(), Value::Object(by_category));
         field(&mut body, "summary", &summary)?;
@@ -550,6 +616,37 @@ impl Domain for Blueprints {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mission_rewards_is_one_row_per_contract_with_each_pool_once() {
+        let f = |pool: &str, chance, contract: &str, mission: &str, generator: Option<&str>| FoundReward {
+            pool: pool.into(),
+            chance,
+            contract: contract.into(),
+            mission: mission.into(),
+            generator: generator.map(str::to_string),
+        };
+        let found = [
+            f("p/b", Some(0.25), "C2", "Zeta", Some("G")),
+            f("p/a", Some(1.0), "C1", "Alpha", Some("G")),
+            f("p/b", Some(0.5), "C1", "Alpha", Some("G")),
+            f("p/a", Some(0.75), "C1", "Alpha", Some("G")),
+            f("p/gone", Some(1.0), "C3", "Only an unknown pool", None),
+            f("p/a", None, "C1", "Alpha", Some("Other")),
+        ];
+        let rows = mission_rewards(&found, |path| {
+            (path != "p/gone").then(|| path.trim_start_matches("p/").to_uppercase())
+        });
+        assert_eq!(
+            serde_json::to_value(&rows).unwrap(),
+            json!([
+                {"mission": "Alpha", "contract": "C1", "generator": "G",
+                 "rewards": [{"pool": "A", "chance": 0.75}, {"pool": "B", "chance": 0.5}]},
+                {"mission": "Alpha", "contract": "C1", "generator": "Other", "rewards": [{"pool": "A"}]},
+                {"mission": "Zeta", "contract": "C2", "generator": "G", "rewards": [{"pool": "B", "chance": 0.25}]},
+            ])
+        );
+    }
     use crate::localization::parse_global_ini;
     use crate::records::{RecordSet, normalize_record};
     use serde_json::json;
@@ -683,7 +780,7 @@ mod tests {
         let keys: Vec<_> = body.keys().cloned().collect();
         assert_eq!(
             keys,
-            vec!["blueprints", "rewardPools", "resourceUse", "byCategory", "summary"]
+            vec!["blueprints", "rewardPools", "missions", "resourceUse", "byCategory", "summary"]
         );
     }
 

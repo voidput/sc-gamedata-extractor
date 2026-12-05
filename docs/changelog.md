@@ -17,6 +17,8 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
   longer gets a tag refused. `make publish` and `make republish` stop on uncommitted extractor
   changes unless `ALLOW_DIRTY=1`.
 - Republished PTU 5.0.203.55743 as revision 2 from a clean extractor (same data).
+- **[game-blueprints](datasets/game-blueprints.md):** `missions[]`, the mission → reward pools index (794 contracts on
+  LIVE), and `summary.missions`. Not published yet.
 
 ## 2026-12-04
 

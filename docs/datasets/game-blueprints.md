@@ -1,7 +1,7 @@
 ---
 title: game-blueprints (game-blueprints.json)
 tags: [docs, datasets]
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # game-blueprints (game-blueprints.json)
@@ -19,7 +19,7 @@ Crafting blueprints: per `CraftingBlueprintRecord`, what it produces, its recipe
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `blueprints[]`, `rewardPools[]`, `resourceUse{}`, `byCategory{}`, `summary{}`. `_schema: "game-blueprints@1"` sits after `_build` (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`) and is counted in the byte sizes above. `build.json` has an `extractor` and a `files[]` entry with the file's hash (since tags 4.10.201.48085 / 5.0.202.35026).
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `blueprints[]`, `rewardPools[]`, `missions[]` (not yet in a published tag), `resourceUse{}`, `byCategory{}`, `summary{}`. `_schema: "game-blueprints@1"` sits after `_build` (since tags 4.10.201.48085 / 5.0.202.35026, commit `b9e3700d0`) and is counted in the byte sizes above. `build.json` has an `extractor` and a `files[]` entry with the file's hash (since tags 4.10.201.48085 / 5.0.202.35026).
 
 ### `blueprints[]` (sorted by `name`)
 
@@ -58,12 +58,13 @@ Cost nodes (`kind` first):
 | `weight` | number? | This blueprint's weight in the pool | |
 | `poolWeight` | number? | Sum of the pool's weights | |
 
-### `rewardPools[]`, `resourceUse`, `byCategory`, `summary`
+### `rewardPools[]`, `missions[]`, `resourceUse`, `byCategory`, `summary`
 
 - `rewardPools[]`: `{name, blueprints[{blueprint, weight?}]}`, sorted by `name`; 176 pools of 1 to 18 blueprints, 838 entries, all with a `weight`.
+- `missions[]`: the reverse of `rewardedBy`, `{mission, contract, generator?, rewards[{pool, chance?}]}`, one row per generator and contract, sorted by `mission`, `contract`, `generator` (`mission_rewards` in `domains/blueprints.rs`). `pool` is a `rewardPools[].name`, whose `blueprints[].blueprint` is a blueprint record short name. LIVE 4.10.201.48085: 794 rows, 330 distinct `mission` values. Since 2026-12-05; in no published tag yet. A contract `debugName` used under two generators is two rows here, while `rewardedBy` keeps one row per contract and pool, so 8 (mission, contract, generator, pool) rows on LIVE have no `rewardedBy` twin.
 - `resourceUse`: resource → number of resource cost nodes naming it across all recipes, most first (`Aslarite` 872, `Ouratite` 506, `Laranite` 361, ... `Quantanium` 3). Choice options count too, so it is not a count of blueprints.
 - `byCategory`: category → number of blueprints.
-- `summary`: `blueprints` 1,634, `distinctResources` 26, `categories` 14, `named` 1,630, `rewarded` 703, `rewardPools` 176.
+- `summary`: `blueprints` 1,634, `distinctResources` 26, `categories` 14, `named` 1,630, `rewarded` 703, `rewardPools` 176, `missions` 794 (rows of `missions[]`).
 
 ### Example (LIVE, trimmed: `id`, one of the three ASPECTS options and all but the first `rewardedBy` row left out)
 
@@ -116,7 +117,7 @@ Values computable by joining:
 - **Resource totals per blueprint:** the SCU of every mandatory resource (choices taken at their `count`), for cost comparisons. Taking the cheapest option of each choice is a reader's choice, so totals over choices are estimates.
 - **Resource → where to get it:** `resource` names join [game-commodities](game-commodities.md) (which already carries the quality distributions and quantization bands, `parse_quality` at `crates/sc-gamedata/src/domains/commodities.rs:401`, and now a per-resource `usedByBlueprints`), [game-refining](game-refining.md) and [game-mining-spawns](game-mining-spawns.md), so a blueprint can show the chance a mined batch meets `minQuality` (an estimate: it assumes the stated normal distribution).
 - **Dismantle return** = recipe resources × `efficiency` 0.5, without the blacklisted resources. The records state the factor; whether it applies to every resource node equally is not stated, so it is an estimate.
-- **Mission → blueprints** reverse index (330 missions), and per blueprint the chance per completion = `chance` × `weight` / `poolWeight` (if one pool draw per completion is assumed, which the records do not state).
+- Per blueprint and mission (`missions[]` joined to `rewardPools[]`), the chance per completion = `chance` × `weight` / `poolWeight` (if one pool draw per completion is assumed, which the records do not state).
 
 Parse gaps:
 
