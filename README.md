@@ -67,7 +67,9 @@ their sizes. No earlier tag in the checkout and the notes are skipped with a war
 that fail to build. A republish
 needs changed data (file set or bytes): the same data is refused, so notes
 alone cannot be added to a build already out; they ride with its next data change. One exception: a tag published
-from a dirty extractor (readers refuse it) can be republished clean with the same data. SCMCP serves them as
+from a dirty extractor (readers refuse it) can be republished clean with the same data. Dirty means
+uncommitted changes to the crate sources, `Cargo.toml`, `Cargo.lock` or `scripts/dump-repo-template`;
+`make publish` and `make republish` stop on that unless `ALLOW_DIRTY=1`. SCMCP serves them as
 `sc_release_notes`.
 
 ## Comparing builds

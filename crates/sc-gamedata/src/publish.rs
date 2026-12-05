@@ -106,10 +106,21 @@ pub enum PublishNotes {
 pub struct Extractor {
     /// `git rev-parse HEAD`.
     pub commit: String,
-    /// `git status --porcelain --untracked-files=no` lists something; written only when
-    /// true, and a reader refuses the whole tag then.
+    /// A tracked file under [`EXTRACTOR_PATHS`] has uncommitted changes; written only
+    /// when true, and a reader refuses the whole tag then.
     pub dirty: bool,
 }
+
+/// What the published bytes are built from: the crate sources, the dependency lock and
+/// the files the binary embeds. Changes elsewhere (docs, the Makefile, the vendored
+/// TypeScript) cannot change a dump, so they do not make the extractor dirty. The
+/// Makefile's `EXTRACTOR_PATHS` is the same list.
+pub const EXTRACTOR_PATHS: &[&str] = &[
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "scripts/dump-repo-template",
+];
 
 /// [`Extractor`] of the checkout at `root`.
 pub fn extractor_of(root: &Path) -> Result<Extractor> {
@@ -119,7 +130,9 @@ pub fn extractor_of(root: &Path) -> Result<Extractor> {
             root.display()
         ))
     })?;
-    let dirty = !git(root, &["status", "--porcelain", "--untracked-files=no"])?.is_empty();
+    let mut status = vec!["status", "--porcelain", "--untracked-files=no", "--"];
+    status.extend(EXTRACTOR_PATHS);
+    let dirty = !git(root, &status)?.is_empty();
     Ok(Extractor { commit, dirty })
 }
 
@@ -1213,8 +1226,11 @@ mod tests {
         // The publishing checkout: build.json records its HEAD (untracked files are not
         // "dirty", so the sandbox below does not count).
         git_in(root, &["init", "--quiet", "-b", "main"]);
-        std::fs::write(root.join("tracked.txt"), "x").unwrap();
-        git_in(root, &["add", "tracked.txt"]);
+        std::fs::create_dir_all(root.join("crates")).unwrap();
+        std::fs::create_dir_all(root.join("docs")).unwrap();
+        std::fs::write(root.join("crates/tracked.rs"), "x").unwrap();
+        std::fs::write(root.join("docs/note.md"), "x").unwrap();
+        git_in(root, &["add", "crates/tracked.rs", "docs/note.md"]);
         git_in(root, &["commit", "--quiet", "-m", "extractor"]);
         let head = git(root, &["rev-parse", "HEAD"]).unwrap();
         // A remote with one published 1.0.1 build.
@@ -1437,10 +1453,12 @@ mod tests {
         assert_eq!(m4["revision"], 4);
         assert!(m4["extractor"].get("dirty").is_none());
         assert!(stage(&clean, &work, false).is_err());
-        // A tracked change makes the extractor dirty; an untracked file does not.
-        std::fs::write(root.join("untracked.txt"), "y").unwrap();
+        // A tracked change under EXTRACTOR_PATHS makes the extractor dirty; an untracked
+        // file or a change elsewhere (docs) does not.
+        std::fs::write(root.join("crates/untracked.rs"), "y").unwrap();
+        std::fs::write(root.join("docs/note.md"), "changed").unwrap();
         assert!(!extractor_of(root).unwrap().dirty);
-        std::fs::write(root.join("tracked.txt"), "changed").unwrap();
+        std::fs::write(root.join("crates/tracked.rs"), "changed").unwrap();
         assert_eq!(
             extractor_of(root).unwrap(),
             Extractor {

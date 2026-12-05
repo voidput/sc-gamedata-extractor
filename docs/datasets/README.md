@@ -1,7 +1,7 @@
 ---
 title: The data pack
 tags: [docs, datasets]
-updated: 2026-11-30
+updated: 2026-12-04
 ---
 
 # The data pack
@@ -52,7 +52,7 @@ Three datasets are **built from other datasets' output files**, not from game re
 
 | Dataset | Reads |
 |---|---|
-| [game-item-obtain](game-item-obtain.md) | [game-item-tags](game-item-tags.md), [game-loot](game-loot.md), [game-item-sources](game-item-sources.md) (required); [game-blueprints](game-blueprints.md), [game-wikelo-trades](game-wikelo-trades.md), [game-npc-loadouts](game-npc-loadouts.md) (optional) (`read_inputs`, `item_obtain.rs:591`) |
+| [game-item-obtain](game-item-obtain.md) | [game-item-tags](game-item-tags.md), [game-loot](game-loot.md), [game-item-sources](game-item-sources.md) (required); [game-blueprints](game-blueprints.md), [game-wikelo-trades](game-wikelo-trades.md), [game-npc-loadouts](game-npc-loadouts.md) (optional) (`read_inputs`, `item_obtain.rs:603`) |
 | [game-search-index](game-search-index.md) | game-item-tags `items[]`, [game-ships](game-ships.md) `vehicles[]`, [game-manufacturers](game-manufacturers.md), [game-commodities](game-commodities.md), [game-starmap](game-starmap.md) (`search_index.rs`, as its `_source` lists) |
 | [game-tag-index](game-tag-index.md) | game-item-tags `items[]`, game-loot archetypes and secondary choices (`tag_index.rs`) |
 
@@ -135,7 +135,7 @@ Contracts that hold for every file ([consumer-datasets](../plans/specs/consumer-
 
 ## Dataset notes
 
-Sizes are published bytes at `4.10.201.48085` revision 8 ([republished 2026-11-30](../changelog.md#2026-11-30)), from that revision's `build.json` (which includes the `_schema` key); every row was re-read from it on 2026-11-30.
+Sizes are published bytes at `4.10.201.48085` revision 8 (published 2026-11-30), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
 
 | Note | Bytes | Hook |
 |---|---:|---|

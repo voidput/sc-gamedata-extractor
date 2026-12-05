@@ -68,7 +68,9 @@ Extend the existing file; there is no separate `manifest.json`.
   files)` writes `{build, channel, patch, branch, extractor: {commit[, dirty: true]}, files:
   [{name, sha256, bytes, schema}]}` (two-space indent, trailing newline, no timestamp).
 - `extractor_of(root)`: `git rev-parse HEAD` of the publishing checkout (`PublishOptions::root`)
-  and `dirty` when `git status --porcelain --untracked-files=no` lists anything. `plan` fails
+  and `dirty` when `git status --porcelain --untracked-files=no` lists anything under
+  `EXTRACTOR_PATHS` (`crates`, `Cargo.toml`, `Cargo.lock`, `scripts/dump-repo-template`; since
+  2026-12-05, any tracked file before that). `plan` fails
   when the root is not a git checkout. The dry run prints an `Extractor:` line, flagging a dirty
   tree.
 - `stage` writes `data/` first, hashes each file from the bytes it writes (`ManifestFile::of`,

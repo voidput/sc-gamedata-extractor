@@ -17,6 +17,7 @@
 #   make find [Q=verdict]      # fuzzy finder (fzf) over every item and ship
 #   make publish-dry           # then: make publish (commit, tag, push + gh release)
 #   make republish             # add datasets to a build already published
+#   make docs-sizes            # published bytes in docs/datasets/README.md (publish runs it for LIVE)
 #   make release-live | release-ptu  # extract + parse + publish-dry + publish one channel
 #   make release-check         # installed LIVE/PTU builds vs what the dumps have
 #   make hook-install [AUTO=1] # launcher post-exit hook: release unpublished builds
@@ -26,7 +27,7 @@
 #   make test | lint | check   # cargo test + vitest, clippy + eslint, both + build
 #
 # Optional overrides: SC_ROOT, CHANNEL, P4K, EXTRACT_DIR, OUT, DOMAINS, FROM, TO,
-# NOTES, PUBLISH_CHANNEL, PATCH, ITEM, AT, AMMO, Q. P4K defaults to $SC_DATA_P4K,
+# NOTES, PUBLISH_CHANNEL, PATCH, ITEM, AT, AMMO, Q, ALLOW_DIRTY. P4K defaults to $SC_DATA_P4K,
 # else $(SC_ROOT)/$(CHANNEL)/Data.p4k. EXTRACT_DIR and OUT default per channel:
 # ./extracted-data + ./data for LIVE, ./extracted-data-ptu + ./data-ptu for PTU,
 # so a PTU run never overwrites the LIVE datasets. EXTRACT_DIR now only holds the
@@ -57,7 +58,7 @@ TS_SRC := $(shell find src -name '*.ts' ! -name '*.test.ts') tsconfig.json
 
 .PHONY: gamedata all live ptu hotfix extract parse build build-ts install test lint \
 	check changes notes obtain where shop find export census publish publish-dry republish builds clean help p4k starbreaker \
-	release-live release-ptu release-check hook-install hook-uninstall
+	release-live release-ptu release-check hook-install hook-uninstall docs-sizes
 
 gamedata: all
 
@@ -146,20 +147,40 @@ GH_RELEASE := ./.tmp/gh-release-$(CHANNEL).sh
 PUBLISH := SC_EXTRACT_DIR=$(EXTRACT_DIR) SC_DATA_DIR=$(OUT) $(CLI) publish \
 	$(if $(PUBLISH_CHANNEL),--channel $(PUBLISH_CHANNEL)) $(if $(PATCH),--patch $(PATCH))
 
+DOCS_SIZES = if [ "$(CHANNEL)" = LIVE ]; then python3 scripts/docs_published_sizes.py; fi
+
+# A publish from uncommitted extractor changes writes `dirty: true` to build.json and
+# every reader refuses the tag, so publish and republish stop first. EXTRACTOR_PATHS is
+# publish.rs EXTRACTOR_PATHS; ALLOW_DIRTY=1 publishes anyway.
+EXTRACTOR_PATHS := crates Cargo.toml Cargo.lock scripts/dump-repo-template
+CLEAN_CHECK = if [ -z "$(ALLOW_DIRTY)" ] && [ -n "$$(git status --porcelain --untracked-files=no -- $(EXTRACTOR_PATHS))" ]; then \
+	echo "uncommitted extractor changes (readers refuse a dirty tag):"; \
+	git status --short --untracked-files=no -- $(EXTRACTOR_PATHS); \
+	echo "commit them first, or pass ALLOW_DIRTY=1"; exit 1; fi
+
 publish-dry: build
 	$(PUBLISH) --dry-run
 
 publish: build
+	@$(CLEAN_CHECK)
 	@rm -f $(GH_RELEASE)
 	$(PUBLISH) --gh-script $(GH_RELEASE)
 	sh $(GH_RELEASE)
+	@$(DOCS_SIZES)
 
 # Replace an already-published build with the current data/ (same build only).
 # Refused when data/ is byte-identical to the published tag.
 republish: build
+	@$(CLEAN_CHECK)
 	@rm -f $(GH_RELEASE)
 	$(PUBLISH) --republish --gh-script $(GH_RELEASE)
 	sh $(GH_RELEASE)
+	@$(DOCS_SIZES)
+
+# Published bytes in docs/datasets/README.md, from the newest LIVE tag's build.json.
+# publish and republish run it after a LIVE publish; the docs change is left to commit.
+docs-sizes:
+	@python3 scripts/docs_published_sizes.py
 
 builds: build
 	$(CLI) builds --out $(OUT)
