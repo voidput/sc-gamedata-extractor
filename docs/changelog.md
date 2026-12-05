@@ -1,7 +1,7 @@
 ---
 title: Changelog
 tags: [docs]
-updated: 2026-11-30
+updated: 2026-12-05
 ---
 
 # Changelog
@@ -9,6 +9,29 @@ updated: 2026-11-30
 What changed in the extractor and the published data, by day. Built from `git log` on `main`;
 merges and "published sizes" doc commits are left out. Per-field detail lives in each
 [dataset note](datasets/README.md); plan progress in the [specs](plans/README.md).
+
+## 2026-12-05
+
+- **Publish:** `build.json` `dirty` now looks only at what the dumps are built from (`crates`,
+  `Cargo.toml`, `Cargo.lock`, `scripts/dump-repo-template`), so a docs or Makefile edit no
+  longer gets a tag refused. `make publish` and `make republish` stop on uncommitted extractor
+  changes unless `ALLOW_DIRTY=1`.
+- Republished PTU 5.0.203.55743 as revision 2 from a clean extractor (same data).
+
+## 2026-12-04
+
+- **[game-item-sources](datasets/game-item-sources.md):** `contractAwards[]` reads plain `ContractResult_Item` results and
+  `introContracts` (113 → 414 rows on LIVE: merc and Council scrip, the ASD hard drive, Battaglia
+  gear), success results only, with `title`, `titleKey`, `descriptionKey`, `intro` and
+  `notForRelease`.
+- **[game-item-obtain](datasets/game-item-obtain.md):** award rows carry `title` and `intro`; rows of `notForRelease`
+  contracts are left out (17 items lose their only award row).
+- Published PTU 5.0.203.55743 with both changes, from uncommitted extractor changes, so its
+  `build.json` said `dirty` and readers refused it (republished clean the next day). LIVE r8
+  still has the 113-row awards until its next publish.
+- `scripts/docs_published_sizes.py` (`make docs-sizes`) writes the published bytes in the
+  [dataset index](datasets/README.md#dataset-notes) from the newest LIVE tag's `build.json`;
+  `make publish` and `make republish` run it for LIVE.
 
 ## 2026-11-30
 
