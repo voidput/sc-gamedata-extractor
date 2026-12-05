@@ -72,4 +72,12 @@ export interface ContractAward {
   amount?: number;
   /** Weight of this award bundle among the contract's alternatives, when it has several. */
   weighting?: number;
+  /** The contract's localised title, when the game has a real one. */
+  title?: string;
+  titleKey?: string;
+  descriptionKey?: string;
+  /** An intro contract: offered once, before the generator's other contracts. */
+  intro?: true;
+  /** Developer or unfinished content. */
+  notForRelease?: true;
 }

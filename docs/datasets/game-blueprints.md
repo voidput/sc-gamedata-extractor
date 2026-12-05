@@ -1,7 +1,7 @@
 ---
 title: game-blueprints (game-blueprints.json)
 tags: [docs, datasets]
-updated: 2026-11-30
+updated: 2026-12-04
 ---
 
 # game-blueprints (game-blueprints.json)
@@ -98,7 +98,7 @@ Nothing. Not in `PROSE_FIELDS`; mission titles are names. No string-table keys a
 
 - **[SCMCP](../consumers/scmcp.md):** `src/versions.ts:38` (collection `blueprints`); `src/itemfinder.ts:68`, `:149`; `src/vendor/sc-gamedata/obtain.ts:46`-`:51` (`BlueprintLike`: `name`, `displayName`, `produces`, `rewardedBy[].mission/contract/pool/chance`), `:547`, `:621`-`:622`.
 - **[starorg-codex](../consumers/starorg-codex.md) app** (`dev`): `crates/starorg-mcp/src/prebuilt.rs:206` needs `blueprints`, `rewardPools`, `resourceUse`, `summary`, and `blueprints` must read as `query::obtain::BlueprintLike`; verified on 4.10.200.58746. `crates/starorg-core/src/model/missions.rs:222` (`Blueprint`: `recordName`, `id`, `category`, `produces`, `tiers[].craftTimeSeconds`) and `:260` (`BlueprintPool`: `name`, `blueprints[{blueprint, weight}]`) are the shapes it deserialises. [dump-enhancements](../plans/specs/dump-enhancements.md) plans to replace the app's own blueprint/contract/pool join with `rewardedBy` and `rewardPools`.
-- **In this crate:** [game-item-obtain](game-item-obtain.md) (`item_obtain.rs:595`; `recordName`, `produces`, `rewardedBy` count), [game-item-tags](game-item-tags.md) identity rows (`item_tags.rs:291`; `produces`), and the [game-commodities](game-commodities.md) resource chain (`resource_chain.rs`; the cost tree and `id`).
+- **In this crate:** [game-item-obtain](game-item-obtain.md) (`item_obtain.rs:607`; `recordName`, `produces`, `rewardedBy` count), [game-item-tags](game-item-tags.md) identity rows (`item_tags.rs:291`; `produces`), and the [game-commodities](game-commodities.md) resource chain (`resource_chain.rs`; the cost tree and `id`).
 - Contracts: the [sc-telemetry](../consumers/sc-telemetry.md) rules for every dataset in [consumer-datasets](../plans/specs/consumer-datasets.md). [dump-reuse](../plans/specs/dump-reuse.md) E.5 lists blueprints as compatible as-is.
 
 ## Derivable data

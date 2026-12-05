@@ -501,6 +501,9 @@ fn compact_report(r: &ObtainReport, area_limit: usize) -> Value {
         .map(|a| {
             let mut m = Map::new();
             m.insert("contract".into(), json!(a.contract));
+            if let Some(t) = &a.title {
+                m.insert("title".into(), json!(t));
+            }
             if let Some(n) = a.amount {
                 m.insert("amount".into(), json!(n));
             }

@@ -1,18 +1,18 @@
 ---
 title: game-item-obtain (game-item-obtain.json)
 tags: [docs, datasets]
-updated: 2026-11-30
+updated: 2026-12-04
 ---
 
 # game-item-obtain (game-item-obtain.json)
 
-Where each item comes from, worked out once per build: whether it may drop as random loot and why not, the best spawn point of its top 12 loot areas with estimated odds, loot tables no area rolls (corpses, events), contract awards, Wikelo trades, crafting blueprints and the NPC types that spawn wearing it. It is **derived from other datasets, not from game files**, and most of its numbers are [estimates](README.md#conventions) (`_assumptions`). On LIVE 4.10.201.48085: 6,196 items, 2,695 shared spawn points, 61 shared table names, 2,004 shared actor names, 9,492 loot rows; 2,207,025 bytes minified. PTU 5.0.202.46035: 6,635 items, 4,255 spawn points, 2,729,080 bytes.
+Where each item comes from, worked out once per build: whether it may drop as random loot and why not, the best spawn point of its top 12 loot areas with estimated odds, loot tables no area rolls (corpses, events), contract awards, Wikelo trades, crafting blueprints and the NPC types that spawn wearing it. It is **derived from other datasets, not from game files**, and most of its numbers are [estimates](README.md#conventions) (`_assumptions`). On LIVE 4.10.201.48085: 6,197 items, 2,695 shared spawn points, 61 shared table names, 2,004 shared actor names, 9,492 loot rows; 2,242,108 bytes minified (2,207,025 as published in r8, before mission item rewards). PTU 5.0.203.55743: 6,632 items, 4,231 spawn points, 2,755,392 bytes.
 
 ## Source
 
-- `crates/sc-gamedata/src/item_obtain.rs` (spec [dump-enhancements](../plans/specs/dump-enhancements.md) item 3; `wornBy` is [cross-dataset-derivations](../plans/specs/cross-dataset-derivations.md) D1). Inputs read from the output directory (`read_inputs`, item_obtain.rs:591): `game-item-tags.json`, `game-loot.json`, `game-item-sources.json` (required), `game-blueprints.json`, `game-wikelo-trades.json` and `game-npc-loadouts.json` (optional).
-- Rebuilt by `write_item_obtain` (item_obtain.rs:644, called from `crates/sc-gamedata/src/bin/sc-gamedata.rs:2028`) after every extract that leaves the inputs on disk; removed when a required input is missing, so it never restates older inputs.
-- The odds come from the shared obtain query, `BulkObtain` (`crates/sc-gamedata/src/query/obtain.rs`: `areas_all` :1233, `other_tables` :1256), the same numbers the [starorg-codex](../consumers/starorg-codex.md) app's WHERE TO GET hints show. Row building in `build_body` (item_obtain.rs:338).
+- `crates/sc-gamedata/src/item_obtain.rs` (spec [dump-enhancements](../plans/specs/dump-enhancements.md) item 3; `wornBy` is [cross-dataset-derivations](../plans/specs/cross-dataset-derivations.md) D1). Inputs read from the output directory (`read_inputs`, item_obtain.rs:603): `game-item-tags.json`, `game-loot.json`, `game-item-sources.json` (required), `game-blueprints.json`, `game-wikelo-trades.json` and `game-npc-loadouts.json` (optional).
+- Rebuilt by `write_item_obtain` (item_obtain.rs:656, called from `crates/sc-gamedata/src/bin/sc-gamedata.rs:2028`) after every extract that leaves the inputs on disk; removed when a required input is missing, so it never restates older inputs.
+- The odds come from the shared obtain query, `BulkObtain` (`crates/sc-gamedata/src/query/obtain.rs`: `areas_all` :1233, `other_tables` :1256), the same numbers the [starorg-codex](../consumers/starorg-codex.md) app's WHERE TO GET hints show. Row building in `build_body` (item_obtain.rs:344).
 - Only non-template items of [game-item-tags](game-item-tags.md) are considered, plus template items an NPC wears (44 on LIVE), and only items with something to say (a source or a loot flag) are listed. The `game-item-tags` identity rows (214 blueprint products, 15 NPC gear classes) are all listed.
 
 ## Shape
@@ -55,7 +55,7 @@ The best spawn point of an area, shared by every item row that points at it by i
 
 2,004 sorted [game-npc-loadouts](game-npc-loadouts.md) actor classes, each among the kept `wornBy` rows of at least one item.
 
-### `items{<className>}` (6,196 on LIVE; keys are the `game-item-tags` `className` as written, mixed case on 1,207)
+### `items{<className>}` (6,197 on LIVE; keys are the `game-item-tags` `className` as written, mixed case on 1,207)
 
 | Field | Type | Meaning | Units/range (LIVE) | Source |
 |---|---|---|---|---|
@@ -64,15 +64,15 @@ The best spawn point of an area, shared by every item row that points at it by i
 | `areasTotal` | number? | Areas the item can come from (all, not just the 12 kept) | 3,904 items; 1 to 133 | |
 | `otherTables` | array? | Rows `[tables[], perRollEstimate]`, top 12 | 1,724 items; per-roll 0.0003065 to 0.9091 | `BulkObtain::other_tables` |
 | `otherTablesTotal` | number? | Tables in all, when more than 12 | 45 items | |
-| `contractAwards` | array? | `{generator, contract, amount?, weighting?}` from `game-item-sources` | 105 items | `award_row` (item_obtain.rs:229) |
-| `wikelo` | array? | `{trade, amount?, source}`: trades whose resolved rewards name the item (`amount` and `source` copied from the reward row, `award` on LIVE), else, only when the item has no contract award either, trades whose `rewardInferred` squashes to the item name (`source: "inferred"`, no `amount`) | 113 items, 124 rows: `award` 122, `inferred` 2 | `wikelo_rows` (item_obtain.rs:255) |
+| `contractAwards` | array? | `{generator, contract, title?, intro?, amount?, weighting?}` from `game-item-sources`, rows flagged `notForRelease` left out | 88 items, 319 rows (merc scrip 116, Council scrip 108) | `award_row` (item_obtain.rs:229) |
+| `wikelo` | array? | `{trade, amount?, source}`: trades whose resolved rewards name the item (`amount` and `source` copied from the reward row, `award` on LIVE), else, only when the item has no contract award either, trades whose `rewardInferred` squashes to the item name (`source: "inferred"`, no `amount`) | 113 items, 124 rows: `award` 122, `inferred` 2 | `wikelo_rows` (item_obtain.rs:261) |
 | `blueprints` | array? | `{recordName, rewardContracts?}`: blueprints that produce the item, and the number of that blueprint's `rewardedBy` rows | 1,630 items | [game-blueprints](game-blueprints.md) |
-| `wornBy` | array? | Rows `[actors[], chanceEstimate]`: indices into `actors[]` of the lootable NPC types that spawn wearing or carrying the item, with the best `game-npc-loadouts` `items[].chance` for it; top 12, merged as for `loot` | 2,407 items, 4,720 rows; 0.008333 to 1 | `worn_by` (item_obtain.rs:294) |
+| `wornBy` | array? | Rows `[actors[], chanceEstimate]`: indices into `actors[]` of the lootable NPC types that spawn wearing or carrying the item, with the best `game-npc-loadouts` `items[].chance` for it; top 12, merged as for `loot` | 2,407 items, 4,720 rows; 0.008333 to 1 | `worn_by` (item_obtain.rs:300) |
 | `wornByTotal` | number? | Actors in all, when more than 12 | 480 items; up to 189 | |
 
 ### `summary`
 
-`items` 6,196, `withLoot` 3,904, `bestRandomLoot` 3,709, `bestFixed` 110, `bestLoose` 193, `withOtherTables` 1,724, `withContractAwards` 105, `withWikelo` 113, `withBlueprints` 1,630, `withWornBy` 2,407, `lootRows` 9,492 (after merging), `spawns` 2,695, `tables` 61, `actors` 2,004.
+`items` 6,197, `withLoot` 3,904, `bestRandomLoot` 3,709, `bestFixed` 110, `bestLoose` 193, `withOtherTables` 1,724, `withContractAwards` 88, `withWikelo` 112, `withBlueprints` 1,630, `withWornBy` 2,407, `lootRows` 9,492 (after merging), `spawns` 2,695, `tables` 61, `actors` 2,004.
 
 ### Example (LIVE)
 
@@ -130,7 +130,7 @@ Parse gaps in the odds:
 Sources the records give that it does not join:
 
 - **NPC worn gear** is joined (`wornBy`), but 40 of the 2,447 [game-npc-loadouts](game-npc-loadouts.md) gear classes have no [game-item-tags](game-item-tags.md) row (for example `basl_undersuit_01_01_01`) and so no row here.
-- **Mission item rewards** (`ContractResult_Item`, about 253 results outside The Collector), once [game-item-sources](game-item-sources.md) reads them (see that note).
+- **Mission item rewards that are vehicles**: `ContractResult_Item` rows are joined (since 2026-12-04), but 41 of them award ships and ATLS suits, which have no [game-item-tags](game-item-tags.md) row and so no row here.
 - **Wikelo rewards not in `game-item-tags`**: 44 reward classes (vehicles and ATLS suits such as `rsi_polaris_collector_military` and `argo_atls_ikti`, plus `foodorder` and `intro`) are dropped because only item-tags classes are listed. Blueprint products are no longer dropped: `game-item-tags` gives them identity rows (214 on LIVE).
 
 ## Related

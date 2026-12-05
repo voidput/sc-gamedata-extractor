@@ -230,6 +230,12 @@ fn award_row(a: &ContractAward) -> Value {
     let mut row = Map::new();
     row.insert("generator".into(), json!(a.generator));
     row.insert("contract".into(), json!(a.contract));
+    if let Some(t) = &a.title {
+        row.insert("title".into(), json!(t));
+    }
+    if a.intro {
+        row.insert("intro".into(), json!(true));
+    }
     if let Some(n) = a.amount {
         row.insert("amount".into(), json!(n));
     }
@@ -353,7 +359,13 @@ pub fn build_body(inputs: &Inputs) -> Map<String, Value> {
         .collect();
 
     let mut awards_by: HashMap<String, Vec<&ContractAward>> = HashMap::new();
-    for a in d.contract_awards.iter().flatten() {
+    // Developer and unfinished contracts are not a way to get anything.
+    for a in d
+        .contract_awards
+        .iter()
+        .flatten()
+        .filter(|a| !a.not_for_release)
+    {
         awards_by.entry(a.item.to_lowercase()).or_default().push(a);
     }
     let mut blueprints_by: HashMap<String, Vec<&BlueprintLike>> = HashMap::new();
@@ -731,13 +743,23 @@ mod tests {
                 items,
                 loot: Some(loot),
                 areas: Some(areas),
-                contract_awards: Some(vec![ContractAward {
-                    generator: "gen".into(),
-                    contract: "c1".into(),
-                    item: "helmet".into(),
-                    amount: Some(1.0),
-                    weighting: None,
-                }]),
+                contract_awards: Some(vec![
+                    ContractAward {
+                        generator: "gen".into(),
+                        contract: "c1".into(),
+                        item: "helmet".into(),
+                        amount: Some(1.0),
+                        title: Some("Helmet Run".into()),
+                        ..Default::default()
+                    },
+                    ContractAward {
+                        generator: "gen".into(),
+                        contract: "dev".into(),
+                        item: "helmet".into(),
+                        not_for_release: true,
+                        ..Default::default()
+                    },
+                ]),
                 ..Default::default()
             },
             trades: vec![
@@ -781,7 +803,7 @@ mod tests {
         assert!(h.get("otherTables").is_none());
         assert_eq!(
             h["contractAwards"],
-            json!([{"generator": "gen", "contract": "c1", "amount": 1.0}])
+            json!([{"generator": "gen", "contract": "c1", "title": "Helmet Run", "amount": 1.0}])
         );
         assert_eq!(
             h["wikelo"],
