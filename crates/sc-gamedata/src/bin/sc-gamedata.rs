@@ -782,14 +782,14 @@ fn release_upload_block(plan: &publish::PublishPlan) -> String {
 }
 
 /// The tool repos told about a publish, `owner/repo` each: `$SC_TOOL_REPOS` (space
-/// separated), else snares, MCsim and Bindscape (scsticks).
+/// separated), else snares, starorg-lab and Bindscape (scsticks).
 fn tool_repos() -> Vec<String> {
     std::env::var("SC_TOOL_REPOS")
         .ok()
         .filter(|v| !v.trim().is_empty())
         .map(|v| v.split_whitespace().map(str::to_string).collect())
         .unwrap_or_else(|| {
-            ["voidput/snares", "voidput/MCsim", "voidput/scsticks"]
+            ["voidput/snares", "voidput/starorg-lab", "voidput/scsticks"]
                 .map(str::to_string)
                 .to_vec()
         })

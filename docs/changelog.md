@@ -19,6 +19,10 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
 - Republished PTU 5.0.203.55743 as revision 2 from a clean extractor (same data).
 - **[game-blueprints](datasets/game-blueprints.md):** `missions[]`, the mission → reward pools index (794 contracts on
   LIVE), and `summary.missions`. Not published yet.
+- **Fanout:** a publish now tells `voidput/starorg-lab` instead of `voidput/MCsim` (both the
+  dumps repo's `fanout.yml` and the local `gh workflow run`): the fire, TTK and ordnance pages
+  and their `data-sync.yml` moved there, MCsim keeps the turret sim. The consumer notes still
+  say MCsim.
 
 ## 2026-12-04
 

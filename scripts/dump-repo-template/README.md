@@ -52,7 +52,7 @@ none: it falls back to the channel named in the release title, then to the
 prerelease flag: prerelease = PTU, else LIVE) and sends a
 `repository_dispatch` event `gamedata-published` with `{tag, build, channel}` to
 [snares](https://github.com/voidput/snares),
-[MCsim](https://github.com/voidput/MCsim) and
+[starorg-lab](https://github.com/voidput/starorg-lab) and
 [scsticks](https://github.com/voidput/scsticks), whose `data-sync.yml` re-bakes
 from the datasets at that tag. Only LIVE and PTU are dispatched; other channels
 are logged and skipped. One failing tool does not block the others.
