@@ -63,6 +63,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, (published: `_reda
 | `shieldEmitter` | object? | The stock shield controller's emitter, see below (since the DataCore pass) | 1063 | `ShieldController` item `SCItemShieldEmitterParams` |
 | `powerPools` | object? | [Power pips](../datacore/item-resource-network.md#power-pools) per item type, positive fixed pools only | 1097, all `{"WeaponGun": n}` | `itemPools[].poolSize` |
 | `dynamicPowerPools` | object? | `DynamicPowerPool` entries: item type to the record's `maxItemCount`, as recorded (−1 kept). Gladius: `Shield` 2; `FlightController`, `TractorBeam`, `TowingBeam`, `WeaponMining`, `SalvageHead` −1 | 1104 | `itemPools[].maxItemCount` (`parse_dynamic_power_pools`) |
+| `weaponCapacitorBuff` | object? | Multipliers the ship's `engineeringBuff` item puts on its guns' capacitors: `powerRatio`, `ammoLoad` (capacitor size), `regen`. Perseus: 1, 2.7, 1. Absent when all are 1 | 292 | `SRegenConsumerModifier` (`parse_weapon_capacitor_buff`) |
 | `fireParts` | string[]? | Stock loadout items that [game-fire](game-fire.md) lists with a health pool (radars, power plants, coolers, shields, quantum and jump drives, life support, batteries, fuel and quantum fuel tanks, missiles, bombs); assumption in `_assumptions` | 1088 | derived (`FIRE_SLOTS`, ships.rs:1076) |
 | `capabilities` | object | Always present, see below | 1104 | derived |
 | `isTemplate` | true? | Name is a placeholder | 5 | |

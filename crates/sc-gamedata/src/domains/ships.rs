@@ -140,6 +140,9 @@ pub struct Vehicle {
     /// `DynamicPowerPool` entries: item type to the record's `maxItemCount` (-1 as recorded).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dynamic_power_pools: Option<Map<String, Value>>,
+    /// The `engineeringBuff` item's multipliers on every gun's capacitor.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weapon_capacitor_buff: Option<Map<String, Value>>,
     /// Stock loadout items listed in `game-fire` with health (see [`ASSUMPTIONS`]).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fire_parts: Option<Vec<String>>,
@@ -1054,6 +1057,47 @@ pub fn parse_dynamic_power_pools(record: &GameRecord) -> Option<Map<String, Valu
     (!out.is_empty()).then_some(out)
 }
 
+/// The `SRegenConsumerModifier` of the item in the vehicle's `engineeringBuff` port:
+/// `{powerRatio, ammoLoad, regen}`. None without one, or when every multiplier is 1.
+pub fn parse_weapon_capacitor_buff(
+    record: &GameRecord,
+    items: &HashMap<String, &GameRecord>,
+) -> Option<Map<String, Value>> {
+    fn find(v: &Value) -> Option<&Value> {
+        match v {
+            Value::Object(m) => m
+                .get("regenModifier")
+                .filter(|r| r.is_object())
+                .or_else(|| m.values().find_map(find)),
+            Value::Array(a) => a.iter().find_map(find),
+            _ => None,
+        }
+    }
+    let ports = component(record, "SItemPortContainerComponentParams")?
+        .get("Ports")?
+        .as_array()?;
+    let item = ports
+        .iter()
+        .find(|p| str_(p.get("Name")).is_some_and(|n| n.eq_ignore_ascii_case("engineeringBuff")))
+        .and_then(|p| referenced_name(at(p, "defaultItem.entityClass")))?;
+    let modifiers = component(
+        items.get(&item.to_lowercase())?,
+        "EntityComponentAttachableModifierParams",
+    )?;
+    let modifier = modifiers.get("modifiers").and_then(find)?;
+    let mut out = Map::new();
+    for (key, field) in [
+        ("powerRatio", "powerRatioMultiplier"),
+        ("ammoLoad", "maxAmmoLoadMultiplier"),
+        ("regen", "maxRegenPerSecMultiplier"),
+    ] {
+        out.insert(key.to_string(), number(num(modifier.get(field))?));
+    }
+    out.values()
+        .any(|v| v.as_f64() != Some(1.0))
+        .then_some(out)
+}
+
 /// Whether a vehicle's stock loadout carries a salvage head, by the rules [`parse_loadout`]
 /// files one under `salvageHeads`.
 pub fn carries_salvage_head(record: &GameRecord, items: &HashMap<String, &GameRecord>) -> bool {
@@ -1669,6 +1713,7 @@ pub fn parse_vehicle(
         shield_emitter: ctx.and_then(|c| parse_shield_emitter(record, &c.items)),
         power_pools: parse_power_pools(record),
         dynamic_power_pools: parse_dynamic_power_pools(record),
+        weapon_capacitor_buff: ctx.and_then(|c| parse_weapon_capacitor_buff(record, &c.items)),
         fire_parts: resolved.fire_parts,
         capabilities,
         is_template: placeholder.then_some(true),
@@ -2317,6 +2362,34 @@ mod tests {
             parse_dynamic_power_pools(&ship).map(Value::Object),
             Some(json!({"Shield": 2.0}))
         );
+    }
+
+    #[test]
+    fn engineering_buff_scales_the_gun_capacitors() {
+        let buff = |ammo: f64| {
+            record(
+                "Engineering_Buff_T",
+                "libs/foundry/records/entities/scitem/ships/utility/engineering/engineering_buff_t",
+                json!([{"_Type_": "EntityComponentAttachableModifierParams", "modifiers": [{"modifiers": [
+                    {"weaponModifier": {"weaponStats": {"regenModifier": {"powerRatioMultiplier": 1.0,
+                        "maxAmmoLoadMultiplier": ammo, "maxRegenPerSecMultiplier": 1.0}}}}]}]}]),
+            )
+        };
+        let ship = record(
+            "S",
+            "libs/foundry/records/entities/spaceships/s",
+            json!([{"_Type_": "SItemPortContainerComponentParams", "Ports": [{"Name": "engineeringBuff",
+                "defaultItem": {"entityClass": "file://./x/engineering_buff_t.json"}}]}]),
+        );
+        let parse = |item: &GameRecord| {
+            parse_weapon_capacitor_buff(&ship, &HashMap::from([("engineering_buff_t".to_string(), item)]))
+                .map(Value::Object)
+        };
+        assert_eq!(
+            parse(&buff(2.7)),
+            Some(json!({"powerRatio": 1.0, "ammoLoad": 2.7, "regen": 1.0}))
+        );
+        assert_eq!(parse(&buff(1.0)), None);
     }
 
     fn hyun() -> GameRecord {
