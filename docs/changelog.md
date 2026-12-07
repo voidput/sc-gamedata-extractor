@@ -1,7 +1,7 @@
 ---
 title: Changelog
 tags: [docs]
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # Changelog
@@ -9,6 +9,15 @@ updated: 2026-12-05
 What changed in the extractor and the published data, by day. Built from `git log` on `main`;
 merges and "published sizes" doc commits are left out. Per-field detail lives in each
 [dataset note](datasets/README.md); plan progress in the [specs](plans/README.md).
+
+## 2026-12-06
+
+- **New dataset [game-contracts](datasets/game-contracts.md):** every contract of the `ContractGenerator` records (3,001 on
+  LIVE, 2,190 subcontracts) with the availability values in effect and the layer each came from
+  (once only, personal and abandon cooldowns, re-accept flags), respawn and instance numbers,
+  title and description keys, standing range and prerequisites, results (items, blueprint pools,
+  reputation, completion tags, badges) and `subContracts[]` ids in record order, which is what
+  Game.log's `<debugName>_<n>` and `contractDefinitionId` point at. Not published yet.
 
 ## 2026-12-05
 

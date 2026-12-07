@@ -30,7 +30,8 @@ use serde_json::Value;
 /// `ssolarsystem`; `game-atmosphere`: `roomsystem/globalgasparams.*`, the room classes in
 /// `entities/environment`, `entities/objectcontainers`, `entities/rastar`, `entities/area`,
 /// and the actor status and stamina records; `entities/scitem/{airlocks,characters,doors}`
-/// fall inside `entities/scitem` already).
+/// fall inside `entities/scitem` already; `game-contracts`: `crafting/blueprintrewards`,
+/// inside `crafting` already).
 /// A ported domain's `filters()` must be a subset; a test checks the registry.
 pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/actor/actors/**",
@@ -44,6 +45,7 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/contracts/contractscenarios/**",
     "**/contracts/contracttemplates/**",
     "**/crafting/**",
+    "**/crafting/blueprintrewards/**",
     "**/crafting/globalparams/**",
     "**/crafting/qualitydistribution/**",
     "**/crafting/qualityquantization/**",

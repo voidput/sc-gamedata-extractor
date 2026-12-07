@@ -1,7 +1,7 @@
 ---
 title: The data pack
 tags: [docs, datasets]
-updated: 2026-12-04
+updated: 2026-12-06
 ---
 
 # The data pack
@@ -35,7 +35,7 @@ Every dataset is a JSON object. A few underscore keys come first, followed by it
 | `_build` | string | all 38 | The game build. It equals the tag; [sc-telemetry](../consumers/sc-telemetry.md) and [snares](../consumers/snares.md) check this. |
 | `_schema` | string `"<dataset>@1"` | all 38 | Comes right after `_build` ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset)). The part before `@` is the file stem, and the number is bumped only on a breaking change ([consumer-datasets](../plans/specs/consumer-datasets.md)). |
 | `_redacted` | string[] or string | published files that strip something | The prose fields publish removed, or for game-strings-english a note that the table keeps name keys only. Not present in the parse output. |
-| `_assumptions` | string[] | [game-atmosphere](game-atmosphere.md) (4), [game-bodies](game-bodies.md) (9), [game-commodities](game-commodities.md) (4), [game-item-obtain](game-item-obtain.md) (6), [game-mining-spawns](game-mining-spawns.md) (6), [game-missions](game-missions.md) (2), [game-npc-loadouts](game-npc-loadouts.md) (1), [game-ordnance](game-ordnance.md) (3), [game-paints](game-paints.md) (4), [game-search-index](game-search-index.md) (1), [game-ship-components](game-ship-components.md) (2), [game-ships](game-ships.md) (5), [game-starmap](game-starmap.md) (1), [game-wikelo-trades](game-wikelo-trades.md) (2) | Plain-language statements of what the derived numbers in that file assume, because the records do not state it. |
+| `_assumptions` | string[] | [game-atmosphere](game-atmosphere.md) (4), [game-bodies](game-bodies.md) (9), [game-commodities](game-commodities.md) (4), [game-contracts](game-contracts.md) (7), [game-item-obtain](game-item-obtain.md) (6), [game-mining-spawns](game-mining-spawns.md) (6), [game-missions](game-missions.md) (2), [game-npc-loadouts](game-npc-loadouts.md) (1), [game-ordnance](game-ordnance.md) (3), [game-paints](game-paints.md) (4), [game-search-index](game-search-index.md) (1), [game-ship-components](game-ship-components.md) (2), [game-ships](game-ships.md) (5), [game-starmap](game-starmap.md) (1), [game-wikelo-trades](game-wikelo-trades.md) (2) | Plain-language statements of what the derived numbers in that file assume, because the records do not state it. |
 
 ## Redaction
 
@@ -69,6 +69,7 @@ The others read [game records](../datacore/README.md#folders-a-dataset-reads), a
 | [game-refining](game-refining.md) | game-commodities | The same resource database; `refinables` is the subset with `refinesTo` |
 | game-starmap | [game-law](game-law.md) | Both load the `Jurisdiction` records, so the names match |
 | [game-ordnance](game-ordnance.md) | game-ships | Vehicles through `is_vehicle_path`, loadout trees through `loadout_entries` (`ordnance.rs`) |
+| [game-contracts](game-contracts.md) | game-missions | Factions, scopes and reputation amounts through `faction_of`, `scope_of`, `rep_amount`, so the names match |
 | [game-paints](game-paints.md) | game-ships, game-manufacturers | Vehicles and their names through `is_vehicle_path` / `parse_vehicle`; manufacturer codes through `names_by_code` |
 | game-ships, game-item-tags | game-manufacturers | `manufacturerCode` / `manufacturerName` through `names_by_code` and `add_manufacturer_names` |
 | [game-salvage](game-salvage.md) | game-ships | `vehicles` through `is_vehicle_path` and `carries_salvage_head`, the rule behind `loadout.salvageHeads` |
@@ -102,6 +103,7 @@ Who reads which file, from the consumer repos (read-only grep, file:line evidenc
 | [game-commodities](game-commodities.md) | | | | | g | ● | query, search-index |
 | [game-consumables](game-consumables.md) | | | | | | ● | |
 | [game-containers](game-containers.md) | | | | | ● | ● | |
+| [game-contracts](game-contracts.md) | | | | | | | |
 | [game-fire](game-fire.md) | | ● | | | | | |
 | [game-fps-weapons](game-fps-weapons.md) | | | | | ● | ● | |
 | [game-item-obtain](game-item-obtain.md) | | | | | | | |

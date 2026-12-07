@@ -54,6 +54,8 @@ registry! {
 
     containers, // containers.ts
 
+    contracts, // Rust only (contract generator contracts: timers, prerequisites, results, subcontract ids)
+
     fire, // fire.ts
 
     fps_weapons, // fps-weapons.ts

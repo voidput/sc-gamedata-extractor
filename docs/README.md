@@ -1,7 +1,7 @@
 ---
 title: sc-gamedata docs
 tags: [docs]
-updated: 2026-11-30
+updated: 2026-12-06
 ---
 
 # sc-gamedata docs
@@ -63,6 +63,7 @@ Tool repos that read the published datasets.
 - [game-commodities](datasets/game-commodities.md) — Every resource type the economy knows (metals, gases, processed goods and the placeholder groups for heat,…
 - [game-consumables](datasets/game-consumables.md) — Medpens, pills, food and drink, and what taking one does
 - [game-containers](datasets/game-containers.md) — Every `InventoryContainer` record
+- [game-contracts](datasets/game-contracts.md) — Contract generator contracts: cooldown and respawn timers, prerequisites, rewards, subcontract ids
 - [game-fire](datasets/game-fire.md) — The fire-hazard rules every fire obeys (ignition by damage type, oxygen window, spread, room heat, player…
 - [game-fps-weapons](datasets/game-fps-weapons.md) — A thin catalogue of personal weapons
 - [game-item-obtain](datasets/game-item-obtain.md) — Where each item comes from, worked out once per build
