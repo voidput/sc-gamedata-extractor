@@ -17,10 +17,17 @@ build never changes.
 
 ## Datasets
 
-`game-ships` · `game-ship-components` · `game-fps-weapons` · `game-ammo` ·
-`game-mining` · `game-mining-spawns` · `game-blueprints` · `game-missions` ·
-`game-reputation` · `game-containers` · `game-starmap` · `game-manufacturers` ·
-`game-wikelo-trades` · `game-strings-english`
+`game-ammo` · `game-armor` · `game-atmosphere` · `game-attributes` ·
+`game-blueprints` · `game-bodies` · `game-cargo` · `game-commodities` ·
+`game-consumables` · `game-containers` · `game-contracts` · `game-fire` ·
+`game-fps-weapons` · `game-item-obtain` · `game-item-sources` · `game-item-tags`
+· `game-keybinds` · `game-law` · `game-loot` · `game-manufacturers` ·
+`game-mining` · `game-mining-spawns` · `game-missions` · `game-npc-loadouts` ·
+`game-ordnance` · `game-paints` · `game-quantum` · `game-refining` ·
+`game-reputation` · `game-salvage` · `game-search-index` ·
+`game-ship-components` · `game-ships` · `game-shops` · `game-starmap` ·
+`game-strings-english` · `game-tag-index` · `game-weapons` ·
+`game-wikelo-trades`
 
 Each file is an envelope — `_source`, `_extracted`, `_build` — wrapping named
 collections. The `by*` keys are derived indexes over the same records, not

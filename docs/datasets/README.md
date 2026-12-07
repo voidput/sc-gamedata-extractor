@@ -151,6 +151,7 @@ Sizes are published bytes at `4.10.201.48085` revision 8 (published 2026-11-30),
 | [game-commodities](game-commodities.md) | 503,355 | 207 resource types, 135 cargo items and the quality-roll curves |
 | [game-consumables](game-consumables.md) | 118,105 | 231 medpens, pills, food and drink, with effects scaled to volume |
 | [game-containers](game-containers.md) | 165,712 | 596 inventory containers with interior dimensions and computed SCU |
+| [game-contracts](game-contracts.md) | | 3,001 contract generator contracts: cooldown and respawn timers, prerequisites, rewards, subcontract ids |
 | [game-fire](game-fire.md) | 706,822 | Global fire rules and 526 ship items that can ignite, explode or overheat |
 | [game-fps-weapons](game-fps-weapons.md) | 113,166 | Thin catalogue of 520 personal weapons (492 ranged, 28 melee) |
 | [game-item-obtain](game-item-obtain.md) | 2,207,025 | Derived: where each of 6,196 items comes from, with estimated odds |
