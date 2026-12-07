@@ -69,9 +69,9 @@ Optional fields are left out when unset. Ranges are LIVE values.
 | `mass` | number | `SEntityPhysicsControllerParams.PhysType.Mass` | Unit not stated in code. ship 0..6870000 | component |
 | `heatPerShot` | number | Headline mode's `heatPerShot` (`heatPerSecond` for beams) | | fire action |
 | `overheatTemperature`, `coolingPerSecond` | number | `connectionParams.simplifiedHeatParams` | temperature is 100 on every row that has it | weapon params |
-| `overheatSeconds` | number | `overheatTemperature / (heatPerShot × shots/s − coolingPerSecond)`, only when the net heat is above 0 | s. ship 8 rows, fps 47 | derived (`sustain`, `weapons.rs:283`) |
+| `overheatSeconds` | number | Seconds from the first shot to the one that reaches `overheatTemperature`. Each shot restarts `timeTillCoolingStarts`, so a gun cools between shots only for what is left of the shot interval after it. Absent when it never overheats | s | derived (`sustain`, `weapons.rs:283`) |
 | `capacitor` | object | `{shots: maxAmmoLoad, regenPerSecond: maxRegenPerSec, regenCooldown: regenerationCooldown, costPerShot: regenerationCostPerBullet, requestedRegenPerSecond}`, kept only when `shots` is set | | `weaponRegenConsumerParams` |
-| `burst` | object | `{shots, seconds, damage, limit}`. `limit` is `capacitor`, `heat` or `magazine` | ship: 119 capacitor, 8 heat, 63 magazine | derived (`sustain`) |
+| `burst` | object | `{shots, seconds, damage, limit}`. `limit` is `capacitor`, `heat` or `magazine` | ship: 119 capacitor, 48 heat, 23 magazine | derived (`sustain`) |
 | `sustainedDps` | number | Damage over a full empty-and-refill cycle. See the next section | | derived |
 | `volume` | number | `AttachDef.inventoryOccupancyVolume.microSCU` | micro-SCU | AttachDef |
 | `distortion` | object | `{max, decayDelay, decayRate, warningRatio, recoveryRatio, secondsToRecover}`. `secondsToRecover` is derived (see the next section) | | `SDistortionParams` |
@@ -147,7 +147,7 @@ There is no `Estimate` suffix and no `_assumptions` block. The numbers below are
 - **`range`:** `speed × lifetime`. This ignores the `falloff` that the ammo row carries.
 - **`sustain()`** (`weapons.rs:283`) chooses the limit in this order:
   - A capacitor with `shots` set gives `burst = shots / rate`, and `sustainedDps = pool × alpha / (burst + regenCooldown + pool / regenPerSecond)`.
-  - Otherwise, heat, when overheating comes before the magazine empties: the cycle is `overheatSeconds + overheatFixTime`.
+  - Otherwise, heat, when overheating comes before the magazine empties: the cycle is `overheatSeconds + max(overheatFixTime, shot interval)`.
   - Otherwise, the magazine: `sustainedDps = alpha × shots/s`. The domain reads no reload time, and the weapon records checked carry none (the only `reload` key is the boolean `hasReloadModesOnUI`), so reload time is not counted. This is why one-round launchers show `sustainedDps` equal to `dps`. For example, the Boomtube shows 341666.67 at `fireRate` 500 with `ammoCapacity` 1.
 - **`isTemplate`:** a placeholder name check, plus a name rule (`_prop` suffix).
 - **`damageType`:** "the largest type wins" is a rule chosen by this crate, not a game field.
