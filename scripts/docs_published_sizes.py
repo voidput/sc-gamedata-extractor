@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "docs" / "datasets" / "README.md"
 SENTENCE = re.compile(r"^Sizes are published bytes at .*$", re.M)
-ROW = re.compile(r"^\| \[(?P<name>game-[\w-]+)\]\((?P=name)\.md\) \| (?P<bytes>[\d,]*) \|", re.M)
+ROW = re.compile(r"^\| \[(?P<name>game-[\w-]+)\]\((?P=name)\.md\) \| ?(?P<bytes>[\d,]*) ?\|", re.M)
 HEADER = "| Note | Bytes | Hook |"
 
 

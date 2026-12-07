@@ -137,7 +137,7 @@ Contracts that hold for every file ([consumer-datasets](../plans/specs/consumer-
 
 ## Dataset notes
 
-Sizes are published bytes at `4.10.201.48085` revision 8 (published 2026-11-30), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
+Sizes are published bytes at `4.10.201.48085` revision 9 (published 2026-12-06), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
 
 | Note | Bytes | Hook |
 |---|---:|---|
@@ -145,17 +145,17 @@ Sizes are published bytes at `4.10.201.48085` revision 8 (published 2026-11-30),
 | [game-armor](game-armor.md) | 2,115,994 | 2,497 armour and 1,874 clothing pieces, with resistance multipliers and storage |
 | [game-atmosphere](game-atmosphere.md) | 92,331 | 13 gas rules, 16 gases, 30 compositions, 67 atmosphere states, 45 room classes, 139 connector sets, player environment thresholds |
 | [game-attributes](game-attributes.md) | 76,700 | 345 default Options-screen values and the cvars they drive |
-| [game-blueprints](game-blueprints.md) | 3,269,568 | 1,634 crafting blueprints, recipe cost trees and the missions that award them |
+| [game-blueprints](game-blueprints.md) | 3,465,153 | 1,634 crafting blueprints, recipe cost trees and the missions that award them |
 | [game-bodies](game-bodies.md) | 43,714 | 32 planets and moons: radius, gravity, atmosphere state and gas mix, derived pressure and density curve |
 | [game-cargo](game-cargo.md) | 52,441 | 82 NPC and mission cargo manifests, plus freight elevator timings |
 | [game-commodities](game-commodities.md) | 503,355 | 207 resource types, 135 cargo items and the quality-roll curves |
 | [game-consumables](game-consumables.md) | 118,105 | 231 medpens, pills, food and drink, with effects scaled to volume |
 | [game-containers](game-containers.md) | 165,712 | 596 inventory containers with interior dimensions and computed SCU |
-| [game-contracts](game-contracts.md) | | 3,001 contract generator contracts: cooldown and respawn timers, prerequisites, rewards, subcontract ids |
+| [game-contracts](game-contracts.md) | 5,553,813 | 3,001 contract generator contracts: cooldown and respawn timers, prerequisites, rewards, subcontract ids |
 | [game-fire](game-fire.md) | 706,822 | Global fire rules and 526 ship items that can ignite, explode or overheat |
 | [game-fps-weapons](game-fps-weapons.md) | 113,166 | Thin catalogue of 520 personal weapons (492 ranged, 28 melee) |
-| [game-item-obtain](game-item-obtain.md) | 2,207,025 | Derived: where each of 6,196 items comes from, with estimated odds |
-| [game-item-sources](game-item-sources.md) | 1,434,376 | 167 loot-area presets: what spawns where, by weight, plus contract awards |
+| [game-item-obtain](game-item-obtain.md) | 2,242,107 | Derived: where each of 6,196 items comes from, with estimated odds |
+| [game-item-sources](game-item-sources.md) | 1,544,253 | 167 loot-area presets: what spawns where, by weight, plus contract awards |
 | [game-item-tags](game-item-tags.md) | 6,041,190 | 13,123 items with resolved tags: the join between items and tag-driven loot |
 | [game-keybinds](game-keybinds.md) | 394,136 | 50 action maps, 1,104 actions and their default inputs per device |
 | [game-law](game-law.md) | 23,934 | 43 crimes and 13 jurisdictions with fines and prohibited goods |

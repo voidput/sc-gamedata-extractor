@@ -6,7 +6,7 @@ updated: 2026-12-06
 
 # game-contracts (game-contracts.json)
 
-Every contract in the game's `ContractGenerator` records: what the mobiGlas offers now. One row per contract with its cooldown and respawn timers, what it needs, what it gives and the ids of its subcontracts. [game-missions](game-missions.md) covers the older `MissionBrokerEntry` records only; this is the other half. LIVE 4.10.201.48085: 3,001 contracts under 287 handlers in 112 generator records, 2,190 subcontracts, 8,000,381 bytes. Not published yet.
+Every contract in the game's `ContractGenerator` records: what the mobiGlas offers now. One row per contract with its cooldown and respawn timers, what it needs, what it gives and the ids of its subcontracts. [game-missions](game-missions.md) covers the older `MissionBrokerEntry` records only; this is the other half. LIVE 4.10.201.48085: 3,001 contracts under 287 handlers in 112 generator records, 2,190 subcontracts. [Published](../changelog.md#2026-12-06) since LIVE revision 9; PTU 5.0.203.55743 (revision 3): 3,394 contracts under 339 handlers in 130 generator records, 2,242 subcontracts.
 
 No payout: `ContractResult_CalculatedReward` carries no amount (the server works it out). No description prose: keys only, text is in [game-strings-english](game-strings-english.md).
 

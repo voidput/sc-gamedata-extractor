@@ -17,7 +17,10 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
   (once only, personal and abandon cooldowns, re-accept flags), respawn and instance numbers,
   title and description keys, standing range and prerequisites, results (items, blueprint pools,
   reputation, completion tags, badges) and `subContracts[]` ids in record order, which is what
-  Game.log's `<debugName>_<n>` and `contractDefinitionId` point at. Not published yet.
+  Game.log's `<debugName>_<n>` and `contractDefinitionId` point at.
+- Republished LIVE 4.10.201.48085 as revision 9 and PTU 5.0.203.55743 as revision 3 (39 files
+  each): game-contracts, game-blueprints `missions[]`, the wider `contractAwards[]`, and the
+  dumps repo README now lists every dataset.
 
 ## 2026-12-05
 
@@ -27,7 +30,7 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
   changes unless `ALLOW_DIRTY=1`.
 - Republished PTU 5.0.203.55743 as revision 2 from a clean extractor (same data).
 - **[game-blueprints](datasets/game-blueprints.md):** `missions[]`, the mission → reward pools index (794 contracts on
-  LIVE), and `summary.missions`. Not published yet.
+  LIVE), and `summary.missions`. Published 2026-12-06.
 - **Fanout:** a publish now tells `voidput/starorg-lab` instead of `voidput/MCsim` (both the
   dumps repo's `fanout.yml` and the local `gh workflow run`): the fire, TTK and ordnance pages
   and their `data-sync.yml` moved there, MCsim keeps the turret sim. The consumer notes still
