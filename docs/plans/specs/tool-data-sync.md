@@ -82,7 +82,7 @@ snares / MCsim / scsticks  .github/workflows/data-sync.yml
 - **Dispatch from `make publish` (2026-11-25, the primary path).** After the release and the
   `build.json` upload, the generated gh script runs
   `gh workflow run data-sync.yml -R <tool> -f tag=<build> -f channel=<LIVE|PTU>` for
-  `voidput/snares`, `voidput/starorg-lab` (`voidput/MCsim` until 2026-12-05) and `voidput/scsticks` (`$SC_TOOL_REPOS` overrides that
+  `voidput/starorg-lab` (`voidput/MCsim` until 2026-12-05; `voidput/snares` until 2026-12-06, now baked by Lab) and `voidput/scsticks` (`$SC_TOOL_REPOS` overrides that
   list).
   - It uses the publisher's own `gh` login, so it needs no secret.
   - Other channels are not dispatched.

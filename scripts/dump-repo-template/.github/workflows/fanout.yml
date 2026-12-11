@@ -108,7 +108,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        repo: [voidput/snares, voidput/starorg-lab, voidput/scsticks]
+        repo: [voidput/starorg-lab, voidput/scsticks]
     steps:
       - name: Dispatch gamedata-published
         env:

@@ -10,6 +10,16 @@ What changed in the extractor and the published data, by day. Built from `git lo
 merges and "published sizes" doc commits are left out. Per-field detail lives in each
 [dataset note](datasets/README.md); plan progress in the [specs](plans/README.md).
 
+## 2026-12-10
+
+- **Publish no longer dispatches to snares.** snares moved into StarOrg Lab on 2026-12-06 and dropped its
+  `data-sync.yml`, so every publish logged a failed dispatch. The default tool list and the dumps
+  `fanout.yml` template now name `voidput/starorg-lab` and `voidput/scsticks` only.
+- **[game-ships](datasets/game-ships.md): a rack mounted empty now carries its own default ordnance.** A
+  missile or bomb rack the vehicle mounts with no nested loadout is filled from its ports'
+  `defaultItem`, as the game spawns it. The Aegis Eclipse gains its 3× Argos IX torpedoes (it had
+  none), and the Anvil Gladiator its 4× Stalker V. Bombs show up only on the `_BMBRCK_*_TEST` records.
+
 ## 2026-12-06
 
 - **New dataset [game-contracts](datasets/game-contracts.md):** every contract of the `ContractGenerator` records (3,001 on
