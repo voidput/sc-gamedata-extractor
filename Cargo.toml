@@ -30,6 +30,8 @@ flate2 = { version = "1", default-features = false, features = ["rust_backend"] 
 ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] }
 # sha256 of each published file in the dumps' build.json (publish.rs).
 sha2 = "0.10"
+# x86-64 decoder for the console registrations in StarCitizen.exe (exe_console.rs).
+iced-x86 = { version = "1.21", default-features = false, features = ["std", "decoder", "instr_info"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

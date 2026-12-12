@@ -50,6 +50,8 @@ registry! {
 
     components, // components.ts -> game-ship-components
 
+    console, // Rust only (console variables and commands from StarCitizen.exe; cvar groups and configs in the archive)
+
     consumables, // consumables.ts
 
     containers, // containers.ts

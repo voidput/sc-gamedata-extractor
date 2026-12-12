@@ -19,7 +19,7 @@ build never changes.
 
 `game-ammo` · `game-armor` · `game-atmosphere` · `game-attributes` ·
 `game-blueprints` · `game-bodies` · `game-cargo` · `game-commodities` ·
-`game-consumables` · `game-containers` · `game-contracts` · `game-fire` ·
+`game-console` · `game-consumables` · `game-containers` · `game-contracts` · `game-fire` ·
 `game-fps-weapons` · `game-item-obtain` · `game-item-sources` · `game-item-tags`
 · `game-keybinds` · `game-law` · `game-loot` · `game-manufacturers` ·
 `game-mining` · `game-mining-spawns` · `game-missions` · `game-npc-loadouts` ·

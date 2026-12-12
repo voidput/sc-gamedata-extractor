@@ -17,6 +17,7 @@
 #   make find [Q=verdict]      # fuzzy finder (fzf) over every item and ship
 #   make publish-dry           # then: make publish (commit, tag, push + gh release)
 #   make republish             # add datasets to a build already published
+#   make docs-console          # console reference notes from game-console.json
 #   make docs-sizes            # published bytes in docs/datasets/README.md (publish runs it for LIVE)
 #   make release-live | release-ptu  # extract + parse + publish-dry + publish one channel
 #   make release-check         # installed LIVE/PTU builds vs what the dumps have
@@ -58,7 +59,7 @@ TS_SRC := $(shell find src -name '*.ts' ! -name '*.test.ts') tsconfig.json
 
 .PHONY: gamedata all live ptu hotfix extract parse build build-ts install test lint \
 	check changes notes obtain where shop find export census publish publish-dry republish builds clean help p4k starbreaker \
-	release-live release-ptu release-check hook-install hook-uninstall docs-sizes
+	release-live release-ptu release-check hook-install hook-uninstall docs-sizes docs-console
 
 gamedata: all
 
@@ -181,6 +182,10 @@ republish: build
 # publish and republish run it after a LIVE publish; the docs change is left to commit.
 docs-sizes:
 	@python3 scripts/docs_published_sizes.py
+
+# Console reference notes under docs/datasets/console/, from $(OUT)/game-console.json.
+docs-console:
+	@uv run python scripts/docs_console.py --data $(OUT)
 
 builds: build
 	$(CLI) builds --out $(OUT)

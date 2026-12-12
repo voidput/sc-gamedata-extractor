@@ -33,6 +33,7 @@ pub mod cryxml;
 pub mod domain;
 pub mod domains;
 pub mod entity;
+pub mod exe_console;
 pub mod fixtures;
 pub mod glob;
 pub mod helpers_gameplay;

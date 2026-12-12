@@ -212,7 +212,7 @@ fn extract(
         "  {} main records",
         sc_gamedata::records::RecordSource::metas(&records).len()
     );
-    let archive_files = files.archive.map(ArchiveFiles::new);
+    let archive_files = files.archive.map(|a| ArchiveFiles::new(a).beside(&p4k));
     let file_source: &dyn FileSource = match &archive_files {
         Some(a) => a,
         None => &NoFiles,

@@ -35,7 +35,7 @@ Every dataset is a JSON object. A few underscore keys come first, followed by it
 | `_build` | string | all 38 | The game build. It equals the tag; [sc-telemetry](../consumers/sc-telemetry.md) and [snares](../consumers/snares.md) check this. |
 | `_schema` | string `"<dataset>@1"` | all 38 | Comes right after `_build` ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset)). The part before `@` is the file stem, and the number is bumped only on a breaking change ([consumer-datasets](../plans/specs/consumer-datasets.md)). |
 | `_redacted` | string[] or string | published files that strip something | The prose fields publish removed, or for game-strings-english a note that the table keeps name keys only. Not present in the parse output. |
-| `_assumptions` | string[] | [game-atmosphere](game-atmosphere.md) (4), [game-bodies](game-bodies.md) (9), [game-commodities](game-commodities.md) (4), [game-contracts](game-contracts.md) (7), [game-item-obtain](game-item-obtain.md) (6), [game-mining-spawns](game-mining-spawns.md) (6), [game-missions](game-missions.md) (2), [game-npc-loadouts](game-npc-loadouts.md) (1), [game-ordnance](game-ordnance.md) (3), [game-paints](game-paints.md) (4), [game-search-index](game-search-index.md) (1), [game-ship-components](game-ship-components.md) (2), [game-ships](game-ships.md) (5), [game-starmap](game-starmap.md) (1), [game-wikelo-trades](game-wikelo-trades.md) (2) | Plain-language statements of what the derived numbers in that file assume, because the records do not state it. |
+| `_assumptions` | string[] | [game-atmosphere](game-atmosphere.md) (4), [game-bodies](game-bodies.md) (9), [game-commodities](game-commodities.md) (4), [game-console](game-console.md) (8), [game-contracts](game-contracts.md) (7), [game-item-obtain](game-item-obtain.md) (6), [game-mining-spawns](game-mining-spawns.md) (6), [game-missions](game-missions.md) (2), [game-npc-loadouts](game-npc-loadouts.md) (1), [game-ordnance](game-ordnance.md) (3), [game-paints](game-paints.md) (4), [game-search-index](game-search-index.md) (1), [game-ship-components](game-ship-components.md) (2), [game-ships](game-ships.md) (5), [game-starmap](game-starmap.md) (1), [game-wikelo-trades](game-wikelo-trades.md) (2) | Plain-language statements of what the derived numbers in that file assume, because the records do not state it. |
 
 ## Redaction
 
@@ -101,6 +101,7 @@ Who reads which file, from the consumer repos (read-only grep, file:line evidenc
 | [game-bodies](game-bodies.md) | | | | | | | |
 | [game-cargo](game-cargo.md) | | | | | g | ● | |
 | [game-commodities](game-commodities.md) | | | | | g | ● | query, search-index |
+| [game-console](game-console.md) | | | | | | | |
 | [game-consumables](game-consumables.md) | | | | | | ● | |
 | [game-containers](game-containers.md) | | | | | ● | ● | |
 | [game-contracts](game-contracts.md) | | | | | | | |
@@ -149,6 +150,7 @@ Sizes are published bytes at `4.10.201.48085` revision 9 (published 2026-12-06),
 | [game-bodies](game-bodies.md) | 43,714 | 32 planets and moons: radius, gravity, atmosphere state and gas mix, derived pressure and density curve |
 | [game-cargo](game-cargo.md) | 52,441 | 82 NPC and mission cargo manifests, plus freight elevator timings |
 | [game-commodities](game-commodities.md) | 503,355 | 207 resource types, 135 cargo items and the quality-roll curves |
+| [game-console](game-console.md) | | 7,015 console variables and 441 commands from the game executable, 21 quality-preset groups (not published yet) |
 | [game-consumables](game-consumables.md) | 118,105 | 231 medpens, pills, food and drink, with effects scaled to volume |
 | [game-containers](game-containers.md) | 165,712 | 596 inventory containers with interior dimensions and computed SCU |
 | [game-contracts](game-contracts.md) | 5,553,813 | 3,001 contract generator contracts: cooldown and respawn timers, prerequisites, rewards, subcontract ids |

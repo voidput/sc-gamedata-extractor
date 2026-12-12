@@ -22,6 +22,14 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
 
 ## 2026-12-06
 
+- **New dataset [game-console](datasets/game-console.md):** the console variables and commands the game registers,
+  read out of `Bin64/StarCitizen.exe` (7,015 variables and 441 commands on LIVE, 7,344 and 447 on
+  PTU 5.0.203.55743): type, default, flags with the names the executable prints for them, and
+  help text. With the 21 `CVarGroups` quality presets and the 31 `Engine/Config` files from the
+  archive, and the options that drive each variable. The executable is read through
+  `ArchiveFiles::beside`; a new dependency, `iced-x86`, decodes it. Not published yet.
+- **[Console reference](datasets/console/README.md):** every variable and command by category (the name's prefix,
+  carried in the dataset as `prefix`), 18 generated notes. `make docs-console` rewrites them.
 - **New dataset [game-contracts](datasets/game-contracts.md):** every contract of the `ContractGenerator` records (3,001 on
   LIVE, 2,190 subcontracts) with the availability values in effect and the layer each came from
   (once only, personal and abandon cooldowns, re-accept flags), respawn and instance numbers,

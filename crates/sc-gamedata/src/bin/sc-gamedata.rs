@@ -1392,6 +1392,7 @@ const TS_ORDER: &[&str] = &[
     "game-ordnance",
     "game-bodies",
     "game-contracts",
+    "game-console",
 ];
 
 /// Every registered domain, in `pipeline.ts` order (any the order misses go last).
@@ -1911,7 +1912,7 @@ fn run_extract(command: &str, flags: &Flags, rest: &[String]) -> Result<ExitCode
     if !files.localization.is_empty() {
         println!("  loaded {} localized strings", files.localization.len());
     }
-    let archive_files = files.archive.map(ArchiveFiles::new);
+    let archive_files = files.archive.map(|a| ArchiveFiles::new(a).beside(&p4k));
     let file_source: &dyn FileSource = match &archive_files {
         Some(a) => a,
         None => &NoFiles,

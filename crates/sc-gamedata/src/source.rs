@@ -59,12 +59,29 @@ impl RecordSource for DataCoreSource<'_> {
 pub struct ArchiveFiles {
     archive: Archive,
     names: Vec<String>,
+    /// The install directory `Data.p4k` sits in, for the files shipped beside it.
+    install: Option<std::path::PathBuf>,
 }
+
+/// Install files outside the archive that [`ArchiveFiles::read`] serves by the same
+/// backslash names: the game executable, which holds the console registrations.
+pub const EXE_ENTRY: &str = r"Bin64\StarCitizen.exe";
 
 impl ArchiveFiles {
     pub fn new(archive: Archive) -> Self {
         let names = archive.entry_names().map(str::to_string).collect();
-        Self { archive, names }
+        Self {
+            archive,
+            names,
+            install: None,
+        }
+    }
+
+    /// Also serve [`EXE_ENTRY`] from the directory holding `p4k`.
+    #[must_use]
+    pub fn beside(mut self, p4k: &Path) -> Self {
+        self.install = p4k.parent().map(Path::to_path_buf);
+        self
     }
 }
 
@@ -74,11 +91,16 @@ impl FileSource for ArchiveFiles {
     }
 
     fn read(&self, name: &str) -> Result<Vec<u8>, String> {
-        let info = self
-            .archive
-            .entry(name)
-            .ok_or_else(|| format!("{name}: not in archive"))?;
-        self.archive.read(&info).map_err(|e| e.to_string())
+        if let Some(info) = self.archive.entry(name) {
+            return self.archive.read(&info).map_err(|e| e.to_string());
+        }
+        match &self.install {
+            Some(dir) if name.eq_ignore_ascii_case(EXE_ENTRY) => {
+                let file = name.split('\\').fold(dir.clone(), |p, part| p.join(part));
+                std::fs::read(&file).map_err(|e| format!("{}: {e}", file.display()))
+            }
+            _ => Err(format!("{name}: not in archive")),
+        }
     }
 }
 

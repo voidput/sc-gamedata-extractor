@@ -61,6 +61,25 @@ Tool repos that read the published datasets.
 - [[game-bodies]] — ([open](datasets/game-bodies.md)) — Planets and moons: radius, gravity, atmosphere state and gas mix, with a derived pressure and density curve
 - [[game-cargo]] — ([open](datasets/game-cargo.md)) — What NPC and mission ships spawn carrying (`CargoManifest` records), and the freight elevator and…
 - [[game-commodities]] — ([open](datasets/game-commodities.md)) — Every resource type the economy knows (metals, gases, processed goods and the placeholder groups for heat,…
+- [[game-console]] — ([open](datasets/game-console.md)) — Console variables and commands from the game executable, with flags, defaults, help text and the quality-preset groups
+- [[datasets/console/README]] — ([open](datasets/console/README.md)) — console reference: every variable and command by category, with flags, defaults and help
+- [[console-ai]] — ([open](datasets/console/console-ai.md)) — console variables, category `ai`
+- [[console-ca]] — ([open](datasets/console/console-ca.md)) — console variables, category `ca`
+- [[console-e]] — ([open](datasets/console/console-e.md)) — console variables, category `e`
+- [[console-es]] — ([open](datasets/console/console-es.md)) — console variables, category `es`
+- [[console-fx]] — ([open](datasets/console/console-fx.md)) — console variables, category `fx`
+- [[console-g]] — ([open](datasets/console/console-g.md)) — console variables, category `g`
+- [[console-i]] — ([open](datasets/console/console-i.md)) — console variables, category `i`
+- [[console-net]] — ([open](datasets/console/console-net.md)) — console variables, category `net`
+- [[console-other]] — ([open](datasets/console/console-other.md)) — console variables, category `other`
+- [[console-p]] — ([open](datasets/console/console-p.md)) — console variables, category `p`
+- [[console-pl]] — ([open](datasets/console/console-pl.md)) — console variables, category `pl`
+- [[console-r]] — ([open](datasets/console/console-r.md)) — console variables, category `r`
+- [[console-s]] — ([open](datasets/console/console-s.md)) — console variables, category `s`
+- [[console-sys]] — ([open](datasets/console/console-sys.md)) — console variables, category `sys`
+- [[console-ui]] — ([open](datasets/console/console-ui.md)) — console variables, category `ui`
+- [[console-v]] — ([open](datasets/console/console-v.md)) — console variables, category `v`
+- [[console-w]] — ([open](datasets/console/console-w.md)) — console variables, category `w`
 - [[game-consumables]] — ([open](datasets/game-consumables.md)) — Medpens, pills, food and drink, and what taking one does
 - [[game-containers]] — ([open](datasets/game-containers.md)) — Every `InventoryContainer` record
 - [[game-contracts]] — ([open](datasets/game-contracts.md)) — Contract generator contracts: cooldown and respawn timers, prerequisites, rewards, subcontract ids
