@@ -1,7 +1,7 @@
 ---
 title: The data pack
 tags: [docs, datasets]
-updated: 2026-12-06
+updated: 2026-12-10
 ---
 
 # The data pack
@@ -138,7 +138,7 @@ Contracts that hold for every file ([consumer-datasets](../plans/specs/consumer-
 
 ## Dataset notes
 
-Sizes are published bytes at `4.10.201.48085` revision 9 (published 2026-12-06), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
+Sizes are published bytes at `4.10.201.48085` revision 10 (published 2026-12-10), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
 
 | Note | Bytes | Hook |
 |---|---:|---|
@@ -174,13 +174,13 @@ Sizes are published bytes at `4.10.201.48085` revision 9 (published 2026-12-06),
 | [game-reputation](game-reputation.md) | 196,552 | 380 reputation ranks in 239 groups, with thresholds and drift |
 | [game-salvage](game-salvage.md) | 2,121 | Global structural salvage and repair-beam constants, and the 34 vehicles with a stock salvage head |
 | [game-search-index](game-search-index.md) | 1,422,469 | Derived: compact fuzzy-find rows for 13,123 items and 1,104 ships |
-| [game-ship-components](game-ship-components.md) | 4,412,182 | 3,623 ship components in 22 categories with shared headline stats |
-| [game-ships](game-ships.md) | 10,512,169 | 1,104 vehicles: identity, hull, flight, stock loadout, totals and capabilities |
+| [game-ship-components](game-ship-components.md) | 4,413,563 | 3,623 ship components in 22 categories with shared headline stats |
+| [game-ships](game-ships.md) | 10,537,669 | 1,104 vehicles: identity, hull, flight, stock loadout, totals and capabilities |
 | [game-shops](game-shops.md) | 3,974 | Global shop rules: sell-back percents, kiosk thresholds, box fees; prices are server-side |
 | [game-starmap](game-starmap.md) | 1,160,902 | 2,132 star-map objects with parents, jurisdiction, amenities and positions |
 | [game-strings-english](game-strings-english.md) | 851,569 | The English string table, cut to name keys on publish |
 | [game-tag-index](game-tag-index.md) | 1,052,502 | Derived: 1,680 tag paths → the items carrying them and the loot archetypes selecting them (r8) |
-| [game-weapons](game-weapons.md) | 1,131,305 | Ship and FPS weapons joined to their ammo: DPS, alpha, range, sustain |
+| [game-weapons](game-weapons.md) | 1,133,831 | Ship and FPS weapons joined to their ammo: DPS, alpha, range, sustain |
 | [game-wikelo-trades](game-wikelo-trades.md) | 92,613 | 90 Wikelo barter trades on LIVE (95 PTU), template and contract, with what they pay |
 
 Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md) (per-tool contracts and requested changes), [dump-enhancements](../plans/specs/dump-enhancements.md) (planned additions), [dump-reuse](../plans/specs/dump-reuse.md) (the starorg-codex dump reader), [tool-data-sync](../plans/specs/tool-data-sync.md) (fan-out and baking), [rust-pipeline](../plans/specs/rust-pipeline.md) (the Rust producer).
