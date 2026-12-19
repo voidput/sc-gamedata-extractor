@@ -540,15 +540,10 @@ const CATEGORIES: &[Category] = &[
                         .collect(),
                 )
             });
+            // `sensitivityModifiers` and `sharedParams` need other records: see
+            // `join_radar_records`.
             Parsed {
-                stats: pick_stats(
-                    s,
-                    &[
-                        "detectionLifetime",
-                        "physicalRadarRange",
-                        "pingProperties.cooldownTime",
-                    ],
-                ),
+                stats: pick_stats(s, &["pingProperties.cooldownTime"]),
                 detail: Some(vec![("signatureDetection", detection)]),
             }
         },
@@ -1069,6 +1064,319 @@ fn name_radar_signatures(
     }
 }
 
+/// The shared-params record ship radars point at (`SCItemRadarComponentParams.sharedParams`),
+/// as a path below `libs/foundry/records/`.
+const VEHICLE_RADAR_SHARED: &str = "radarsystem/vehicleradarsystemsharedparams";
+const VEHICLE_RADAR_SHARED_FILTER: &str = "**/radarsystem/vehicleradarsystemsharedparams*";
+const RADAR_CONTACT_GROUPS_FILTER: &str = "**/radarsystem/radarcontactgroups*";
+/// The one `sensitivityModifiers[].modifierType` the records use.
+const CONTACT_GROUPS_MODIFIER: &str = "SCItemRadarSensitivityModifierTypeContactGroups";
+
+/// `RadarContactGroupDefinition.groups[]`: entry `_RecordId_` -> `name`.
+fn contact_group_names(records: &RecordSet) -> HashMap<String, String> {
+    records
+        .of_type("RadarContactGroupDefinition")
+        .flat_map(|r| array(r.value.get("groups")))
+        .filter_map(|g| {
+            let id = str_(g.get("_RecordId_"))?;
+            let name = str_(g.get("name"))?;
+            Some((id.to_string(), name.to_string()))
+        })
+        .collect()
+}
+
+/// The GUID a `RadarContactGroupEntry` reference points at.
+fn reference_id(reference: &Value) -> Option<&str> {
+    str_(reference.get("_RecordId_")).or_else(|| {
+        crate::records::ref_name(Some(reference)).and_then(|n| n.split_once('.').map(|(_, id)| id))
+    })
+}
+
+/// `SCItemRadarComponentParams.sensitivityModifiers`, contact groups by name. A group id
+/// with no entry is kept as the id; a modifier type other than the contact-group one keeps
+/// its `_Type_` under `type` (no `type` key when the modifier has none). Both warn.
+fn sensitivity_modifiers(
+    params: &Map<String, Value>,
+    groups: &HashMap<String, String>,
+    radar: &str,
+    warn: &dyn Fn(String),
+) -> Option<Value> {
+    let list = array(params.get("sensitivityModifiers"));
+    if list.is_empty() {
+        return None;
+    }
+    let entries = list
+        .iter()
+        .map(|m| {
+            let mut o = Map::new();
+            let modifier = m.get("modifierType");
+            let ty = modifier.and_then(|t| str_(t.get("_Type_")));
+            if ty != Some(CONTACT_GROUPS_MODIFIER) {
+                warn(format!(
+                    "game-ship-components: {radar}: sensitivityModifiers type {} is not {CONTACT_GROUPS_MODIFIER}",
+                    ty.unwrap_or("(none)")
+                ));
+                if let Some(t) = ty {
+                    o.insert("type".into(), Value::from(t));
+                }
+            }
+            if let Some(refs) = modifier.and_then(|t| t.get("contactGroups")).and_then(Value::as_array) {
+                let names = refs
+                    .iter()
+                    .filter_map(|r| {
+                        let id = reference_id(r)?;
+                        Some(match groups.get(id) {
+                            Some(name) => Value::from(name.as_str()),
+                            None => {
+                                if !groups.is_empty() {
+                                    warn(format!(
+                                        "game-ship-components: {radar}: contact group {id} is not in radarcontactgroups; kept as the id"
+                                    ));
+                                }
+                                Value::from(id)
+                            }
+                        })
+                    })
+                    .collect();
+                o.insert("contactGroups".into(), Value::Array(names));
+            }
+            if let Some(x) = num(m.get("sensitivityAddition")) {
+                o.insert("sensitivityAddition".into(), number(x));
+            }
+            Value::Object(o)
+        })
+        .collect();
+    Some(Value::Array(entries))
+}
+
+/// Adds `detail.sensitivityModifiers` to each radar, and `detail.sharedParams` (the record
+/// path) to a radar whose `sharedParams` is not [`VEHICLE_RADAR_SHARED`], with a warning.
+/// Returns how many radars point at [`VEHICLE_RADAR_SHARED`].
+fn join_radar_records(
+    by_category: &mut [(&'static str, Vec<Component>)],
+    records: &RecordSet,
+    warn: &dyn Fn(String),
+) -> usize {
+    let groups = contact_group_names(records);
+    let mut on_vehicle_record = 0;
+    let mut warned_no_groups = false;
+    for (_, list) in by_category.iter_mut().filter(|(c, _)| *c == "radars") {
+        for c in list.iter_mut() {
+            let Some(params) = records
+                .by_name(&c.record_name)
+                .and_then(|r| find_params(r, "SCItemRadarComponentParams"))
+            else {
+                continue;
+            };
+            let modifiers = sensitivity_modifiers(params, &groups, &c.record_name, warn);
+            if modifiers.is_some() && groups.is_empty() && !warned_no_groups {
+                warned_no_groups = true;
+                warn("game-ship-components: no radarcontactgroups record; sensitivityModifiers keep contact group ids".into());
+            }
+            let shared = crate::records::ref_path(params.get("sharedParams"));
+            let other_shared = match shared.as_deref() {
+                Some(VEHICLE_RADAR_SHARED) => {
+                    on_vehicle_record += 1;
+                    None
+                }
+                Some(other) => {
+                    warn(format!(
+                        "game-ship-components: {}: sharedParams is {other}, not {VEHICLE_RADAR_SHARED}",
+                        c.record_name
+                    ));
+                    Some(Value::from(other))
+                }
+                None => {
+                    warn(format!("game-ship-components: {}: no sharedParams", c.record_name));
+                    None
+                }
+            };
+            if modifiers.is_none() && other_shared.is_none() {
+                continue;
+            }
+            let detail = c.detail.get_or_insert_with(Map::new);
+            if let Some(m) = modifiers {
+                detail.insert("sensitivityModifiers".into(), m);
+            }
+            if let Some(s) = other_shared {
+                detail.insert("sharedParams".into(), s);
+            }
+        }
+    }
+    on_vehicle_record
+}
+
+/// A positional numeric array; a non-number becomes `null` so later entries keep their slot.
+fn numbers(value: Option<&Value>) -> Option<Value> {
+    let a = value?.as_array()?;
+    Some(Value::Array(a.iter().map(|x| num(Some(x)).map_or(Value::Null, number)).collect()))
+}
+
+/// Insert `key` as a number when `value` is one.
+fn put_num(o: &mut Map<String, Value>, key: &str, value: Option<&Value>) {
+    if let Some(x) = num(value) {
+        o.insert(key.into(), number(x));
+    }
+}
+
+/// Insert `key` when `value` is a boolean.
+fn put_bool(o: &mut Map<String, Value>, key: &str, value: Option<&Value>) {
+    if let Some(b) = value.and_then(Value::as_bool) {
+        o.insert(key.into(), Value::Bool(b));
+    }
+}
+
+/// A `PingBlobLifeTime` / `PingContactLifeTime` as `{min, max}`.
+fn life_time(value: Option<&Value>) -> Option<Value> {
+    let v = value?;
+    let mut o = Map::new();
+    put_num(&mut o, "min", v.get("lifeTimeMin"));
+    put_num(&mut o, "max", v.get("lifeTimeMax"));
+    (!o.is_empty()).then_some(Value::Object(o))
+}
+
+/// `rules.radar`: the vehicle `RadarSystemSharedParams` record, copied by key. Null blocks
+/// and the audio / VFX / highlight blocks are left out.
+fn radar_rules(shared: &GameRecord, radars: usize, types: &[crate::domains::ordnance::SignatureType]) -> Map<String, Value> {
+    let v = &shared.value;
+    let mut o = Map::new();
+    o.insert(
+        "source".into(),
+        Value::from(crate::records::ref_path_str(&shared.record_path).unwrap_or_else(|| shared.record_path.clone())),
+    );
+    o.insert("radars".into(), Value::from(radars));
+    if let Some(a) = numbers(v.get("focusAngles")) {
+        o.insert("focusAngles".into(), a);
+    }
+    put_num(&mut o, "maxPassiveDistance", at(v, "radarParams.maxPassiveDistance"));
+    put_bool(&mut o, "applyNearbyAmbientSignatures", v.get("applyNearbyAmbientSignatures"));
+    if let Some(scan) = v.get("scanParams").filter(|s| s.is_object()) {
+        let mut s = Map::new();
+        for k in ["enableManualFocusScan", "enablePingWaveScan", "enablePassiveScan", "requireLockedTarget"] {
+            put_bool(&mut s, k, scan.get(k));
+        }
+        o.insert("scan".into(), Value::Object(s));
+    }
+    if let Some(ping) = v.get("pingParams").filter(|p| p.is_object()) {
+        let mut p = Map::new();
+        if let Some(t) = at(ping, "pingTypeParams._Type_").and_then(Value::as_str) {
+            p.insert("type".into(), Value::from(t));
+        }
+        let settings = at(ping, "pingTypeParams.pingSettingsParams");
+        put_num(&mut p, "maxActiveDistance", settings.and_then(|s| s.get("maxActiveDistance")));
+        put_num(&mut p, "cooldownRate", settings.and_then(|s| s.get("cooldownRate")));
+        for k in ["contactLifeTime", "blobLifeTime"] {
+            if let Some(l) = life_time(ping.get(k)) {
+                p.insert(k.into(), l);
+            }
+        }
+        for k in ["pingWaveAcceleration", "pingWaveJerk", "pingWaveJerkDistance"] {
+            put_num(&mut p, k, ping.get(k));
+        }
+        let levels: Vec<Value> = array(settings.and_then(|s| s.get("detectionLevelParams")))
+            .iter()
+            .map(|l| {
+                let mut e = Map::new();
+                for k in ["contactSensitivityFactors", "blobSensitivityFactors", "pierceFactors"] {
+                    if let Some(a) = numbers(l.get(k)) {
+                        e.insert(k.into(), a);
+                    }
+                }
+                Value::Object(e)
+            })
+            .collect();
+        // Keyed by signature; without the global record (no signature names) it is left out,
+        // as `signatureDetectionByType` is. The rules.signature warning covers that case.
+        if let Some(keyed) = crate::domains::ordnance::keyed_by_signature(&levels, types).filter(|k| !k.is_empty()) {
+            p.insert("detectionLevels".into(), Value::Object(keyed));
+        }
+        o.insert("ping".into(), Value::Object(p));
+    }
+    o
+}
+
+/// `rules.signature`: `RadarSystemGlobalParams.signatureSystemParams`, the cross-section
+/// globals and the per-type flags. Index and key as in `game-ordnance.rules.signatureTypes`.
+fn signature_rules(global: &GameRecord, types: &[crate::domains::ordnance::SignatureType]) -> Map<String, Value> {
+    let mut o = Map::new();
+    o.insert(
+        "source".into(),
+        Value::from(crate::records::ref_path_str(&global.record_path).unwrap_or_else(|| global.record_path.clone())),
+    );
+    let Some(sys) = global.value.get("signatureSystemParams") else {
+        return o;
+    };
+    if let Some(cs) = sys.get("crossSectionParams").filter(|c| c.is_object()) {
+        let mut c = Map::new();
+        if let Some(f) = cs.get("globalCSFactor").filter(|f| f.is_object()) {
+            let mut v = Map::new();
+            for k in ["x", "y", "z"] {
+                put_num(&mut v, k, f.get(k));
+            }
+            c.insert("globalCSFactor".into(), Value::Object(v));
+        }
+        put_num(&mut c, "maxDistance", cs.get("maxDistance"));
+        put_num(&mut c, "lineOfSightAngle", cs.get("lineOfSightAngle"));
+        o.insert("crossSection".into(), Value::Object(c));
+    }
+    for k in ["globalDBFactor", "globalAmbientIRFactor", "dBSignaturePeakHoldTime"] {
+        put_num(&mut o, k, sys.get(k));
+    }
+    let list: Vec<Value> = array(sys.get("signatureTypeParams"))
+        .iter()
+        .enumerate()
+        .map(|(index, t)| {
+            let mut e = Map::new();
+            e.insert("index".into(), Value::from(index));
+            let key = types
+                .get(index)
+                .map_or_else(|| index.to_string(), |s| s.key.clone());
+            e.insert("key".into(), Value::from(key));
+            put_num(&mut e, "nearbyAmbientMultiplier", t.get("nearbyAmbientMultiplier"));
+            for k in [
+                "allowDampening",
+                "allowGenerateUnknownContacts",
+                "allowVisibleContacts",
+                "allowGenerateBlobs",
+            ] {
+                put_bool(&mut e, k, t.get(k));
+            }
+            Value::Object(e)
+        })
+        .collect();
+    if !list.is_empty() {
+        o.insert("types".into(), Value::Array(list));
+    }
+    o
+}
+
+/// The top-level `rules` block: `radar` from the vehicle shared-params record, `signature`
+/// from the global record. Either is left out, with a warning, when its record is missing.
+fn rules(
+    records: &RecordSet,
+    types: &[crate::domains::ordnance::SignatureType],
+    radars: usize,
+    warn: &dyn Fn(String),
+) -> Map<String, Value> {
+    let mut o = Map::new();
+    match records
+        .of_type("RadarSystemSharedParams")
+        .find(|r| crate::records::ref_path_str(&r.record_path).as_deref() == Some(VEHICLE_RADAR_SHARED))
+    {
+        Some(shared) => {
+            o.insert("radar".into(), Value::Object(radar_rules(shared, radars, types)));
+        }
+        None => warn(format!("game-ship-components: no {VEHICLE_RADAR_SHARED} record; rules.radar left out")),
+    }
+    match records.of_type("RadarSystemGlobalParams").next() {
+        Some(global) => {
+            o.insert("signature".into(), Value::Object(signature_rules(global, types)));
+        }
+        None => warn("game-ship-components: no RadarSystemGlobalParams record; rules.signature left out".into()),
+    }
+    o
+}
+
 impl Domain for Components {
     fn name(&self) -> &'static str {
         "game-ship-components"
@@ -1088,6 +1396,8 @@ impl Domain for Components {
             "**/inventorycontainers/**",
             crate::domains::ordnance::RADAR_GLOBAL_FILTER,
             "**/entities/jumppoints/**",
+            VEHICLE_RADAR_SHARED_FILTER,
+            RADAR_CONTACT_GROUPS_FILTER,
         ]
     }
 
@@ -1099,6 +1409,9 @@ impl Domain for Components {
         let mut by_category = parse_components(ctx.records, ctx.localization);
         let types = crate::domains::ordnance::signature_types(ctx.records);
         name_radar_signatures(&mut by_category, &types);
+        let warn = |m: String| ctx.warn(m);
+        let radars = join_radar_records(&mut by_category, ctx.records, &warn);
+        let rules = rules(ctx.records, &types, radars, &warn);
         let mut body = Map::new();
         let has = |cat: &str, f: fn(&Component) -> bool| {
             by_category
@@ -1114,6 +1427,9 @@ impl Domain for Components {
         }
         if !assumptions.is_empty() {
             body.insert("_assumptions".into(), Value::Array(assumptions));
+        }
+        if !rules.is_empty() {
+            body.insert("rules".into(), Value::Object(rules));
         }
         let mut summary = Map::new();
         for (category, list) in &by_category {
@@ -1608,6 +1924,321 @@ mod tests {
         let without = RecordSet::new(vec![radar]);
         let body = DOMAIN.parse(&ParseContext::new(&without, &loc, &NoFiles)).unwrap();
         assert!(body["radars"][0]["detail"].get("signatureDetectionByType").is_none());
+    }
+
+    const ONES: [f64; 8] = [1.0; 8];
+    const GROUND_VEHICLE: &str = "0ea6278c-4230-4325-95d8-13b68af5415e";
+
+    fn group_ref(id: &str) -> Value {
+        json!({"_RecordPath_": "file://./../../../../../../../libs/foundry/records/radarsystem/radarcontactgroups.json",
+            "_RecordName_": format!("RadarContactGroupEntry.{id}"), "_RecordId_": id})
+    }
+
+    /// Trimmed from `radr_grnp_s01_ecouter.json` (LIVE 4.10.201.48085, 511-674).
+    fn ecouter(modifier_type: &str, group: &str, shared: &str) -> GameRecord {
+        ship_item_of_type(
+            "RADR_GRNP_S01_Ecouter",
+            "Radar",
+            vec![json!({"_Type_": "SCItemRadarComponentParams",
+                "contactGroups": {"_Type_": "RadarContactGroupArray", "groups": [group_ref(GROUND_VEHICLE)]},
+                "signatureDetection": [{"_Type_": "SCItemRadarSignatureDetection", "sensitivity": 1.0,
+                    "deltaSignatureSensitivity": 0.0, "piercing": 0.25, "deltaSignaturePierce": 0.25,
+                    "permitPassiveDetection": true, "permitActiveDetection": true}],
+                "pingProperties": {"_Type_": "SCItemRadarPingProperties", "cooldownTime": 2.5},
+                "sensitivityModifiers": [{"_Type_": "SCItemRadarSensitivityModifier",
+                    "modifierType": {"_Type_": modifier_type, "contactGroups": [group_ref(group)]},
+                    "sensitivityAddition": -0.55}],
+                "sharedParams": format!("file://./../../../../../../../libs/foundry/records/radarsystem/{shared}.json"),
+                "sharedExperimentalParams": null})],
+            "radar",
+        )
+    }
+
+    /// Trimmed from `radarsystem/radarcontactgroups.json` (LIVE 4.10.201.48085).
+    fn contact_groups() -> GameRecord {
+        record(
+            "RadarContactGroupDefinition",
+            "radarsystem/radarcontactgroups",
+            json!({"groups": [
+                {"_RecordId_": "ff866e3c-2efa-42ad-8698-6820f16cdc41", "_Type_": "RadarContactGroupEntry",
+                    "name": "Ship", "types": [], "children": [{"_Type_": "RadarContactSubGroupEntry", "name": "Small"}]},
+                {"_RecordId_": GROUND_VEHICLE, "_Type_": "RadarContactGroupEntry", "name": "GroundVehicle", "types": []}]}),
+        )
+    }
+
+    /// Trimmed from `radarsystem/vehicleradarsystemsharedparams.json` (LIVE 4.10.201.48085):
+    /// eight detection levels, the `rs` one (index 4) with its own factors.
+    fn vehicle_shared_params() -> GameRecord {
+        let level = |contact: [f64; 8], blob: [f64; 8]| {
+            json!({"_Type_": "PingDetectionLevelParams", "contactSensitivityFactors": contact,
+                "blobSensitivityFactors": blob, "pierceFactors": ONES})
+        };
+        let common = level(
+            [1.01, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2.0],
+            [2.0, 2.1, 2.2, 2.4, 2.8, 3.2, 3.8, 5.0],
+        );
+        let mut levels = vec![common; 8];
+        levels[4] = level([2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0], [10.0; 8]);
+        levels[7] = level(ONES, ONES);
+        let life = |ty: &str| json!({"_Type_": ty, "lifeTimeMin": 5.0, "lifeTimeMax": 15.0});
+        record(
+            "RadarSystemSharedParams",
+            "radarsystem/vehicleradarsystemsharedparams",
+            json!({"paramsVersion": 3,
+                "focusAngles": [360.0, 180.0, 90.0, 45.0, 22.5, 11.25, 5.625, 2.8125],
+                "radarParams": {"_Type_": "RadarSharedParams", "maxPassiveDistance": 0.0,
+                    "useRoomGraphForPassiveDetection": false},
+                "scanParams": {"_Type_": "ScanSharedParams", "enableNewBindings": true,
+                    "requireLockedTarget": false, "enableManualFocusScan": true, "enableAutoFocusScan": false,
+                    "enablePassiveScan": false, "enablePingWaveScan": true},
+                "pingParams": {"_Type_": "PingSharedParams", "blobLifeTime": life("PingBlobLifeTime"),
+                    "blobOffsetScalar": 0.5, "contactLifeTime": life("PingContactLifeTime"),
+                    "extendedLifeTimeParams": null, "pingWaveAcceleration": 30000.0,
+                    "pingWaveJerk": 20000.0, "pingWaveJerkDistance": 20000.0,
+                    "pingTypeParams": {"_Type_": "BasicPingTypeParams", "pingChargeUIShowTime": 2.5,
+                        "pingSettingsParams": {"_Type_": "PingSettingsParams", "maxActiveDistance": 0.0,
+                            "cooldownRate": 0.5, "detectionLevelParams": levels}}},
+                "taggingParams": null, "occlusionParams": null,
+                "applyNearbyAmbientSignatures": false, "radarJammerParams": null}),
+        )
+    }
+
+    /// Trimmed from `radarsystem/radarsystemglobalparams.json` (LIVE 4.10.201.48085, 8-99).
+    fn radar_global_params() -> GameRecord {
+        let ambient = [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        let types: Vec<Value> = ["ir", "em", "cs", "db", "rs", "id"]
+            .iter()
+            .map(|k| format!("@hud_scanning_info_{k}_signature"))
+            .chain(["@LOC_EMPTY".to_string(), "@LOC_EMPTY".to_string()])
+            .zip(ambient)
+            .enumerate()
+            .map(|(i, (n, a))| {
+                json!({"_Type_": "SignatureTypeGlobalParams", "displayName": n, "allowDampening": i != 7,
+                    "allowGenerateUnknownContacts": i != 7, "allowVisibleContacts": i != 6,
+                    "allowGenerateBlobs": i != 7, "nearbyAmbientMultiplier": a})
+            })
+            .collect();
+        record(
+            "RadarSystemGlobalParams",
+            "radarsystem/radarsystemglobalparams",
+            json!({"signatureSystemParams": {"_Type_": "SignatureSystemGlobalParams",
+                "globalDBFactor": 1.0, "globalAmbientIRFactor": 1.0, "dBSignaturePeakHoldTime": 2.0,
+                "crossSectionParams": {"_Type_": "CrossSectionGlobalParams",
+                    "globalCSFactor": {"_Type_": "Vec3", "x": 10.0, "y": 10.0, "z": 10.0},
+                    "maxDistance": 10000.0, "lineOfSightAngle": 45.0},
+                "signatureTypeParams": types}}),
+        )
+    }
+
+    fn parse_with_warnings(records: Vec<GameRecord>) -> (Map<String, Value>, Vec<String>) {
+        let set = RecordSet::new(records);
+        let loc = localization();
+        let ctx = ParseContext::new(&set, &loc, &NoFiles);
+        let body = DOMAIN.parse(&ctx).unwrap();
+        (body, ctx.take_warnings())
+    }
+
+    #[test]
+    fn ecouter_sensitivity_modifiers_name_their_contact_groups() {
+        let radar = ecouter(CONTACT_GROUPS_MODIFIER, GROUND_VEHICLE, "vehicleradarsystemsharedparams");
+        let (body, warnings) = parse_with_warnings(vec![
+            radar,
+            contact_groups(),
+            vehicle_shared_params(),
+            radar_global_params(),
+        ]);
+        assert_eq!(warnings, Vec::<String>::new());
+        let r = &body["radars"][0];
+        assert_eq!(
+            r["detail"]["sensitivityModifiers"],
+            json!([{"contactGroups": ["GroundVehicle"], "sensitivityAddition": -0.55}])
+        );
+        assert!(r["detail"].get("sharedParams").is_none(), "points at the vehicle record");
+        // The two dead reads are gone; the record never had them.
+        assert_eq!(r["stats"], json!({"cooldownTime": 2.5}));
+
+        // A group id with no entry keeps the id and warns.
+        let stray = "dead0000-0000-0000-0000-000000000000";
+        let (body, warnings) = parse_with_warnings(vec![
+            ecouter(CONTACT_GROUPS_MODIFIER, stray, "vehicleradarsystemsharedparams"),
+            contact_groups(),
+            vehicle_shared_params(),
+            radar_global_params(),
+        ]);
+        assert_eq!(
+            body["radars"][0]["detail"]["sensitivityModifiers"],
+            json!([{"contactGroups": [stray], "sensitivityAddition": -0.55}])
+        );
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].contains(stray), "{warnings:?}");
+    }
+
+    #[test]
+    fn other_modifier_type_and_other_shared_record_are_published_and_warned() {
+        let (body, warnings) = parse_with_warnings(vec![
+            ecouter("SCItemRadarSensitivityModifierTypeOther", GROUND_VEHICLE, "fpsradarsystemsharedparams"),
+            contact_groups(),
+            vehicle_shared_params(),
+            radar_global_params(),
+        ]);
+        let detail = &body["radars"][0]["detail"];
+        assert_eq!(
+            detail["sensitivityModifiers"],
+            json!([{"type": "SCItemRadarSensitivityModifierTypeOther",
+                "contactGroups": ["GroundVehicle"], "sensitivityAddition": -0.55}])
+        );
+        assert_eq!(detail["sharedParams"], json!("radarsystem/fpsradarsystemsharedparams"));
+        assert_eq!(body["rules"]["radar"]["radars"], json!(0));
+        assert_eq!(warnings.len(), 2, "{warnings:?}");
+    }
+
+    /// The radar's `SCItemRadarComponentParams` block, for editing a fixture.
+    fn radar_params(record: &mut GameRecord) -> &mut Map<String, Value> {
+        fn find(v: &mut Value) -> Option<&mut Map<String, Value>> {
+            if v.get("_Type_").and_then(Value::as_str) == Some("SCItemRadarComponentParams") {
+                return v.as_object_mut();
+            }
+            match v {
+                Value::Object(o) => o.values_mut().find_map(find),
+                Value::Array(a) => a.iter_mut().find_map(find),
+                _ => None,
+            }
+        }
+        find(&mut record.value).expect("radar params")
+    }
+
+    #[test]
+    fn modifier_with_no_type_and_radar_with_no_shared_params_warn_without_null_keys() {
+        let mut radar = ecouter(CONTACT_GROUPS_MODIFIER, GROUND_VEHICLE, "vehicleradarsystemsharedparams");
+        let params = radar_params(&mut radar);
+        params.insert("sharedParams".into(), Value::Null);
+        params["sensitivityModifiers"][0]["modifierType"] = Value::Null;
+        let (body, warnings) = parse_with_warnings(vec![
+            radar,
+            contact_groups(),
+            vehicle_shared_params(),
+            radar_global_params(),
+        ]);
+        let detail = &body["radars"][0]["detail"];
+        assert_eq!(detail["sensitivityModifiers"], json!([{"sensitivityAddition": -0.55}]));
+        assert!(detail.get("sharedParams").is_none());
+        assert_eq!(body["rules"]["radar"]["radars"], json!(0));
+        assert_eq!(warnings.len(), 2, "{warnings:?}");
+        assert!(warnings.iter().any(|w| w.contains("type (none)")), "{warnings:?}");
+        assert!(warnings.iter().any(|w| w.contains("no sharedParams")), "{warnings:?}");
+    }
+
+    #[test]
+    fn missing_contact_groups_and_global_records_keep_ids_and_drop_signature_keyed_blocks() {
+        let radar = ecouter(CONTACT_GROUPS_MODIFIER, GROUND_VEHICLE, "vehicleradarsystemsharedparams");
+        let second = entity("RADR_GRNP_S01_Ecouter_2", "radar", radar.value["Components"].clone());
+        let (body, warnings) = parse_with_warnings(vec![radar, second, vehicle_shared_params()]);
+        // Ids kept, one warning for the run rather than one per radar.
+        assert_eq!(body["radars"].as_array().unwrap().len(), 2);
+        for r in body["radars"].as_array().unwrap() {
+            assert_eq!(
+                r["detail"]["sensitivityModifiers"],
+                json!([{"contactGroups": [GROUND_VEHICLE], "sensitivityAddition": -0.55}])
+            );
+        }
+        let ping = &body["rules"]["radar"]["ping"];
+        assert!(ping.get("detectionLevels").is_none(), "not keyed by index without signature names");
+        assert_eq!(ping["cooldownRate"], json!(0.5));
+        assert!(body["rules"].get("signature").is_none());
+        assert_eq!(warnings.len(), 2, "{warnings:?}");
+        assert!(warnings.iter().any(|w| w.contains("no radarcontactgroups record")), "{warnings:?}");
+        assert!(warnings.iter().any(|w| w.contains("rules.signature left out")), "{warnings:?}");
+    }
+
+    #[test]
+    fn non_numeric_entries_keep_their_slot() {
+        let mut shared = vehicle_shared_params();
+        shared.value["focusAngles"][2] = json!("x");
+        let (body, _) = parse_with_warnings(vec![
+            ecouter(CONTACT_GROUPS_MODIFIER, GROUND_VEHICLE, "vehicleradarsystemsharedparams"),
+            contact_groups(),
+            shared,
+            radar_global_params(),
+        ]);
+        let angles = &body["rules"]["radar"]["focusAngles"];
+        assert_eq!(angles.as_array().unwrap().len(), 8);
+        assert_eq!(angles[2], Value::Null);
+        assert_eq!(angles[3], json!(45.0));
+    }
+
+    #[test]
+    fn rules_block_copies_the_shared_and_global_radar_records() {
+        let radar = ecouter(CONTACT_GROUPS_MODIFIER, GROUND_VEHICLE, "vehicleradarsystemsharedparams");
+        let (body, _) = parse_with_warnings(vec![
+            radar.clone(),
+            contact_groups(),
+            vehicle_shared_params(),
+            radar_global_params(),
+        ]);
+        let keys: Vec<&String> = body.keys().collect();
+        assert_eq!(keys, ["rules", "radars", "summary"]);
+        let radar_rules = &body["rules"]["radar"];
+        let keys: Vec<&String> = radar_rules.as_object().unwrap().keys().collect();
+        assert_eq!(
+            keys,
+            ["source", "radars", "focusAngles", "maxPassiveDistance", "applyNearbyAmbientSignatures", "scan", "ping"]
+        );
+        assert_eq!(radar_rules["source"], json!("radarsystem/vehicleradarsystemsharedparams"));
+        assert_eq!(radar_rules["radars"], json!(1));
+        assert_eq!(radar_rules["focusAngles"].as_array().unwrap().len(), 8);
+        assert_eq!(radar_rules["focusAngles"][7], json!(2.8125));
+        assert_eq!(
+            radar_rules["scan"],
+            json!({"enableManualFocusScan": true, "enablePingWaveScan": true,
+                "enablePassiveScan": false, "requireLockedTarget": false})
+        );
+        let ping = &radar_rules["ping"];
+        let keys: Vec<&String> = ping.as_object().unwrap().keys().collect();
+        assert_eq!(
+            keys,
+            ["type", "maxActiveDistance", "cooldownRate", "contactLifeTime", "blobLifeTime",
+                "pingWaveAcceleration", "pingWaveJerk", "pingWaveJerkDistance", "detectionLevels"]
+        );
+        assert_eq!(ping["type"], json!("BasicPingTypeParams"));
+        assert_eq!(ping["cooldownRate"], json!(0.5));
+        assert_eq!(ping["contactLifeTime"], json!({"min": 5.0, "max": 15.0}));
+        assert_eq!(ping["blobLifeTime"], json!({"min": 5.0, "max": 15.0}));
+        let levels = &ping["detectionLevels"];
+        let keys: Vec<&String> = levels.as_object().unwrap().keys().collect();
+        assert_eq!(keys, ["ir", "em", "cs", "db", "rs", "id", "6", "7"]);
+        assert_eq!(levels["ir"]["contactSensitivityFactors"][0], json!(1.01));
+        assert_eq!(levels["ir"]["contactSensitivityFactors"][7], json!(2.0));
+        assert_eq!(levels["rs"]["contactSensitivityFactors"][0], json!(2.0));
+        assert_eq!(levels["rs"]["blobSensitivityFactors"], json!([10.0f64; 8].to_vec()));
+        assert_eq!(levels["ir"]["pierceFactors"], json!(ONES.to_vec()));
+
+        let sig = &body["rules"]["signature"];
+        assert_eq!(sig["source"], json!("radarsystem/radarsystemglobalparams"));
+        assert_eq!(
+            sig["crossSection"],
+            json!({"globalCSFactor": {"x": 10.0, "y": 10.0, "z": 10.0}, "maxDistance": 10000.0,
+                "lineOfSightAngle": 45.0})
+        );
+        assert_eq!(sig["globalDBFactor"], json!(1.0));
+        assert_eq!(sig["globalAmbientIRFactor"], json!(1.0));
+        assert_eq!(sig["dBSignaturePeakHoldTime"], json!(2.0));
+        assert_eq!(sig["types"].as_array().unwrap().len(), 8);
+        assert_eq!(
+            sig["types"][0],
+            json!({"index": 0, "key": "ir", "nearbyAmbientMultiplier": 1.0, "allowDampening": true,
+                "allowGenerateUnknownContacts": true, "allowVisibleContacts": true, "allowGenerateBlobs": true})
+        );
+        assert_eq!(sig["types"][2]["key"], json!("cs"));
+        assert_eq!(sig["types"][2]["nearbyAmbientMultiplier"], json!(0.0));
+        assert_eq!(sig["types"][6]["key"], json!("6"));
+
+        // Without the shared record: no rules.radar, a warning, the domain still builds.
+        let (body, warnings) = parse_with_warnings(vec![radar, contact_groups(), radar_global_params()]);
+        assert!(body["rules"].get("radar").is_none());
+        assert!(body["rules"].get("signature").is_some());
+        assert_eq!(body["summary"], json!({"radars": 1}));
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].contains("rules.radar left out"), "{warnings:?}");
     }
 
     #[test]
