@@ -339,3 +339,65 @@ fn blueprint_modifiers_hold_on_real_archives() {
     }
     assert!(ran > 0, "no channel installed");
 }
+
+/// Every published ship radar points at `radarsystem/vehicleradarsystemsharedparams` (so it
+/// has no `detail.sharedParams` and `rules.radar.radars` counts it), and every
+/// `sensitivityModifiers` entry is the contact-group type (no `type` key). LIVE, then PTU
+/// when installed.
+#[test]
+#[ignore = "needs a LIVE (and optionally PTU) install"]
+fn every_radar_uses_the_vehicle_shared_record_and_contact_group_modifiers() {
+    for channel in ["LIVE", "PTU"] {
+        let Ok(p4k) = source::find_data_p4k(None, channel) else {
+            assert_ne!(channel, "LIVE", "LIVE Data.p4k");
+            println!("{channel}: no Data.p4k, skipped");
+            continue;
+        };
+        let files = source::open(&p4k, false).expect("open archive");
+        let records = DataCoreSource::parse(&files.dcb).expect("DataCore");
+        let game = Game {
+            records: &records,
+            localization: &files.localization,
+            files: &NoFiles,
+            build: files.build.clone(),
+        };
+        let ds = pipeline::run(&domains::components::DOMAIN, &game, &iso_now()).unwrap();
+        let radars = ds.value["radars"].as_array().expect("radars");
+        let mut problems: Vec<String> = ds
+            .warnings
+            .iter()
+            .filter(|w| {
+                w.contains("sharedParams")
+                    || w.contains("sensitivityModifiers")
+                    || w.contains("contact group")
+            })
+            .cloned()
+            .collect();
+        for r in radars {
+            let name = r["recordName"].as_str().unwrap_or("?");
+            if let Some(s) = r["detail"].get("sharedParams") {
+                problems.push(format!("{name}: sharedParams {s}"));
+            }
+            for m in r["detail"]["sensitivityModifiers"]
+                .as_array()
+                .into_iter()
+                .flatten()
+            {
+                if let Some(t) = m.get("type") {
+                    problems.push(format!("{name}: modifier type {t}"));
+                }
+            }
+        }
+        assert_eq!(
+            ds.value["rules"]["radar"]["radars"].as_u64(),
+            Some(radars.len() as u64),
+            "{channel}: rules.radar.radars"
+        );
+        println!(
+            "{channel} {:?}: {} radars on the vehicle shared record",
+            files.build,
+            radars.len()
+        );
+        assert!(problems.is_empty(), "{channel}: {problems:#?}");
+    }
+}

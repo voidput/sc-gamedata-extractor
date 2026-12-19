@@ -29,8 +29,9 @@ use serde_json::Value;
 /// `missiongiver`; the jump rules: `jumppoints`, `entities/jumppoints`; the solar systems:
 /// `ssolarsystem`; `game-atmosphere`: `roomsystem/globalgasparams.*`, the room classes in
 /// `entities/environment`, `entities/objectcontainers`, `entities/rastar`, `entities/area`,
-/// and the actor status and stamina records; `entities/scitem/{airlocks,characters,doors}`
-/// fall inside `entities/scitem` already; `game-contracts`: `crafting/blueprintrewards`,
+/// and the actor status and stamina records; `game-ship-components` radar rules:
+/// `radarsystem/vehicleradarsystemsharedparams`, `radarsystem/radarcontactgroups`;
+/// `entities/scitem/{airlocks,characters,doors}` fall inside `entities/scitem` already; `game-contracts`: `crafting/blueprintrewards`,
 /// inside `crafting` already).
 /// A ported domain's `filters()` must be a subset; a test checks the registry.
 pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
@@ -93,7 +94,9 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/missionbroker/**",
     "**/missiondata/pu_missionlocality/**",
     "**/missiongiver/**",
+    "**/radarsystem/radarcontactgroups*",
     "**/radarsystem/radarsystemglobalparams*",
+    "**/radarsystem/vehicleradarsystemsharedparams*",
     "**/refiningprocess/**",
     "**/reputation/**",
     "**/resourcetypedatabase/**",
