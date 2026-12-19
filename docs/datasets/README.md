@@ -1,7 +1,7 @@
 ---
 title: The data pack
 tags: [docs, datasets]
-updated: 2026-12-10
+updated: 2026-12-18
 ---
 
 # The data pack
@@ -138,49 +138,49 @@ Contracts that hold for every file ([consumer-datasets](../plans/specs/consumer-
 
 ## Dataset notes
 
-Sizes are published bytes at `4.10.201.48085` revision 10 (published 2026-12-10), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
+Sizes are published bytes at `5.0.205.33738` revision 1 (published 2026-12-18), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
 
 | Note | Bytes | Hook |
 |---|---:|---|
-| [game-ammo](game-ammo.md) | 137,636 | 249 `AmmoParams` projectiles: where weapon damage actually lives |
-| [game-armor](game-armor.md) | 2,115,994 | 2,497 armour and 1,874 clothing pieces, with resistance multipliers and storage |
-| [game-atmosphere](game-atmosphere.md) | 92,331 | 13 gas rules, 16 gases, 30 compositions, 67 atmosphere states, 45 room classes, 139 connector sets, player environment thresholds |
-| [game-attributes](game-attributes.md) | 76,700 | 345 default Options-screen values and the cvars they drive |
-| [game-blueprints](game-blueprints.md) | 3,465,153 | 1,634 crafting blueprints, recipe cost trees and the missions that award them |
-| [game-bodies](game-bodies.md) | 43,714 | 32 planets and moons: radius, gravity, atmosphere state and gas mix, derived pressure and density curve |
-| [game-cargo](game-cargo.md) | 52,441 | 82 NPC and mission cargo manifests, plus freight elevator timings |
-| [game-commodities](game-commodities.md) | 503,355 | 207 resource types, 135 cargo items and the quality-roll curves |
-| [game-console](game-console.md) | | 7,015 console variables and 441 commands from the game executable, 21 quality-preset groups (not published yet) |
-| [game-consumables](game-consumables.md) | 118,105 | 231 medpens, pills, food and drink, with effects scaled to volume |
-| [game-containers](game-containers.md) | 165,712 | 596 inventory containers with interior dimensions and computed SCU |
-| [game-contracts](game-contracts.md) | 5,553,813 | 3,001 contract generator contracts: cooldown and respawn timers, prerequisites, rewards, subcontract ids |
-| [game-fire](game-fire.md) | 706,822 | Global fire rules and 526 ship items that can ignite, explode or overheat |
-| [game-fps-weapons](game-fps-weapons.md) | 113,166 | Thin catalogue of 520 personal weapons (492 ranged, 28 melee) |
-| [game-item-obtain](game-item-obtain.md) | 2,242,107 | Derived: where each of 6,196 items comes from, with estimated odds |
-| [game-item-sources](game-item-sources.md) | 1,544,253 | 167 loot-area presets: what spawns where, by weight, plus contract awards |
-| [game-item-tags](game-item-tags.md) | 6,041,190 | 13,123 items with resolved tags: the join between items and tag-driven loot |
-| [game-keybinds](game-keybinds.md) | 394,136 | 50 action maps, 1,104 actions and their default inputs per device |
-| [game-law](game-law.md) | 23,934 | 43 crimes and 13 jurisdictions with fines and prohibited goods |
-| [game-loot](game-loot.md) | 407,577 | 220 loot tables and 267 archetypes (v1 and v3), in the game's own shape |
-| [game-manufacturers](game-manufacturers.md) | 32,502 | 131 in-fiction companies and a code → name map |
-| [game-mining](game-mining.md) | 23,847 | Rock-breaking physics for 46 elements and 27 mining-module modifiers |
-| [game-mining-spawns](game-mining-spawns.md) | 1,039,819 | Where ores spawn, walked from provider presets down to rock compositions |
-| [game-missions](game-missions.md) | 2,043,667 | 2,584 contract-manager entries: giver, type, payout, buy-in |
-| [game-npc-loadouts](game-npc-loadouts.md) | 2,673,263 | What 2,312 NPC types wear and wield, with estimated chances |
-| [game-ordnance](game-ordnance.md) | 634,574 | 64 missiles, 3 bombs, 2 mines, 173 racks, 18 controllers, countermeasures, and the racks each vehicle fits |
-| [game-paints](game-paints.md) | 1,997,824 | 1,042 ship paints and the vehicles each fits, by the paint port's tag rule |
-| [game-quantum](game-quantum.md) | 838 | Global quantum-travel rules (start altitude, party range, spline constants) |
-| [game-refining](game-refining.md) | 13,838 | 9 refining methods and 30 raw-to-refined pairs; yields are server-side |
-| [game-reputation](game-reputation.md) | 196,552 | 380 reputation ranks in 239 groups, with thresholds and drift |
-| [game-salvage](game-salvage.md) | 2,121 | Global structural salvage and repair-beam constants, and the 34 vehicles with a stock salvage head |
-| [game-search-index](game-search-index.md) | 1,422,469 | Derived: compact fuzzy-find rows for 13,123 items and 1,104 ships |
-| [game-ship-components](game-ship-components.md) | 4,413,563 | 3,623 ship components in 22 categories with shared headline stats |
-| [game-ships](game-ships.md) | 10,537,669 | 1,104 vehicles: identity, hull, flight, stock loadout, totals and capabilities |
-| [game-shops](game-shops.md) | 3,974 | Global shop rules: sell-back percents, kiosk thresholds, box fees; prices are server-side |
-| [game-starmap](game-starmap.md) | 1,160,902 | 2,132 star-map objects with parents, jurisdiction, amenities and positions |
-| [game-strings-english](game-strings-english.md) | 851,569 | The English string table, cut to name keys on publish |
-| [game-tag-index](game-tag-index.md) | 1,052,502 | Derived: 1,680 tag paths → the items carrying them and the loot archetypes selecting them (r8) |
-| [game-weapons](game-weapons.md) | 1,133,831 | Ship and FPS weapons joined to their ammo: DPS, alpha, range, sustain |
-| [game-wikelo-trades](game-wikelo-trades.md) | 92,613 | 90 Wikelo barter trades on LIVE (95 PTU), template and contract, with what they pay |
+| [game-ammo](game-ammo.md) | 143,042 | 249 `AmmoParams` projectiles: where weapon damage actually lives |
+| [game-armor](game-armor.md) | 2,324,583 | 2,497 armour and 1,874 clothing pieces, with resistance multipliers and storage |
+| [game-atmosphere](game-atmosphere.md) | 95,417 | 13 gas rules, 16 gases, 30 compositions, 67 atmosphere states, 45 room classes, 139 connector sets, player environment thresholds |
+| [game-attributes](game-attributes.md) | 72,133 | 345 default Options-screen values and the cvars they drive |
+| [game-blueprints](game-blueprints.md) | 4,823,115 | 1,634 crafting blueprints, recipe cost trees and the missions that award them |
+| [game-bodies](game-bodies.md) | 49,757 | 32 planets and moons: radius, gravity, atmosphere state and gas mix, derived pressure and density curve |
+| [game-cargo](game-cargo.md) | 52,442 | 82 NPC and mission cargo manifests, plus freight elevator timings |
+| [game-commodities](game-commodities.md) | 551,733 | 207 resource types, 135 cargo items and the quality-roll curves |
+| [game-console](game-console.md) | 2,020,303 | 7,015 console variables and 441 commands from the game executable, 21 quality-preset groups (not published yet) |
+| [game-consumables](game-consumables.md) | 118,104 | 231 medpens, pills, food and drink, with effects scaled to volume |
+| [game-containers](game-containers.md) | 166,858 | 596 inventory containers with interior dimensions and computed SCU |
+| [game-contracts](game-contracts.md) | 6,253,672 | 3,001 contract generator contracts: cooldown and respawn timers, prerequisites, rewards, subcontract ids |
+| [game-fire](game-fire.md) | 720,320 | Global fire rules and 526 ship items that can ignite, explode or overheat |
+| [game-fps-weapons](game-fps-weapons.md) | 115,333 | Thin catalogue of 520 personal weapons (492 ranged, 28 melee) |
+| [game-item-obtain](game-item-obtain.md) | 2,753,192 | Derived: where each of 6,196 items comes from, with estimated odds |
+| [game-item-sources](game-item-sources.md) | 3,039,370 | 167 loot-area presets: what spawns where, by weight, plus contract awards |
+| [game-item-tags](game-item-tags.md) | 6,198,915 | 13,123 items with resolved tags: the join between items and tag-driven loot |
+| [game-keybinds](game-keybinds.md) | 391,101 | 50 action maps, 1,104 actions and their default inputs per device |
+| [game-law](game-law.md) | 23,933 | 43 crimes and 13 jurisdictions with fines and prohibited goods |
+| [game-loot](game-loot.md) | 404,367 | 220 loot tables and 267 archetypes (v1 and v3), in the game's own shape |
+| [game-manufacturers](game-manufacturers.md) | 32,823 | 131 in-fiction companies and a code → name map |
+| [game-mining](game-mining.md) | 23,846 | Rock-breaking physics for 46 elements and 27 mining-module modifiers |
+| [game-mining-spawns](game-mining-spawns.md) | 1,088,294 | Where ores spawn, walked from provider presets down to rock compositions |
+| [game-missions](game-missions.md) | 2,043,834 | 2,584 contract-manager entries: giver, type, payout, buy-in |
+| [game-npc-loadouts](game-npc-loadouts.md) | 3,435,723 | What 2,312 NPC types wear and wield, with estimated chances |
+| [game-ordnance](game-ordnance.md) | 642,157 | 64 missiles, 3 bombs, 2 mines, 173 racks, 18 controllers, countermeasures, and the racks each vehicle fits |
+| [game-paints](game-paints.md) | 2,020,760 | 1,042 ship paints and the vehicles each fits, by the paint port's tag rule |
+| [game-quantum](game-quantum.md) | 837 | Global quantum-travel rules (start altitude, party range, spline constants) |
+| [game-refining](game-refining.md) | 13,837 | 9 refining methods and 30 raw-to-refined pairs; yields are server-side |
+| [game-reputation](game-reputation.md) | 196,977 | 380 reputation ranks in 239 groups, with thresholds and drift |
+| [game-salvage](game-salvage.md) | 2,122 | Global structural salvage and repair-beam constants, and the 34 vehicles with a stock salvage head |
+| [game-search-index](game-search-index.md) | 1,490,111 | Derived: compact fuzzy-find rows for 13,123 items and 1,104 ships |
+| [game-ship-components](game-ship-components.md) | 4,468,113 | 3,623 ship components in 22 categories with shared headline stats |
+| [game-ships](game-ships.md) | 10,663,274 | 1,104 vehicles: identity, hull, flight, stock loadout, totals and capabilities |
+| [game-shops](game-shops.md) | 3,973 | Global shop rules: sell-back percents, kiosk thresholds, box fees; prices are server-side |
+| [game-starmap](game-starmap.md) | 1,176,912 | 2,132 star-map objects with parents, jurisdiction, amenities and positions |
+| [game-strings-english](game-strings-english.md) | 900,811 | The English string table, cut to name keys on publish |
+| [game-tag-index](game-tag-index.md) | 1,035,486 | Derived: 1,680 tag paths → the items carrying them and the loot archetypes selecting them (r8) |
+| [game-weapons](game-weapons.md) | 1,169,281 | Ship and FPS weapons joined to their ammo: DPS, alpha, range, sustain |
+| [game-wikelo-trades](game-wikelo-trades.md) | 98,317 | 90 Wikelo barter trades on LIVE (95 PTU), template and contract, with what they pay |
 
 Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md) (per-tool contracts and requested changes), [dump-enhancements](../plans/specs/dump-enhancements.md) (planned additions), [dump-reuse](../plans/specs/dump-reuse.md) (the starorg-codex dump reader), [tool-data-sync](../plans/specs/tool-data-sync.md) (fan-out and baking), [rust-pipeline](../plans/specs/rust-pipeline.md) (the Rust producer).
