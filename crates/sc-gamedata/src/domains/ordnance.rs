@@ -424,6 +424,9 @@ pub struct Missile {
     pub ident: Ident,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub health: Option<f64>,
+    /// `AttachDef.inventoryOccupancyVolume`: the item's storage volume, micro-SCU.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub volume_micro_scu: Option<f64>,
     #[serde(flatten)]
     pub fuse: Fuse,
     #[serde(flatten)]
@@ -447,6 +450,7 @@ pub fn parse_missile(
     Some(Missile {
         ident: ident(record, localization),
         health: health(record),
+        volume_micro_scu: crate::helpers_ships::item_common::volume_of(record),
         fuse: fuse_of(p),
         targeting: targeting_of(p.get("targetingParams")),
         guidance: guidance_of(p.get("GCSParams")),
@@ -463,6 +467,9 @@ pub struct Bomb {
     pub ident: Ident,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub health: Option<f64>,
+    /// `AttachDef.inventoryOccupancyVolume`: the item's storage volume, micro-SCU.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub volume_micro_scu: Option<f64>,
     #[serde(flatten)]
     pub fuse: Fuse,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -488,6 +495,7 @@ pub fn parse_bomb(
     Some(Bomb {
         ident: ident(record, localization),
         health: health(record),
+        volume_micro_scu: crate::helpers_ships::item_common::volume_of(record),
         fuse: fuse_of(p),
         drag_area_radius: num(p.get("dragAreaRadius")),
         centre_of_pressure_offset_y: num(p.get("centreOfPressureOffsetY")),
@@ -505,6 +513,9 @@ pub struct Mine {
     pub ident: Ident,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub health: Option<f64>,
+    /// `AttachDef.inventoryOccupancyVolume`: the item's storage volume, micro-SCU.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub volume_micro_scu: Option<f64>,
     #[serde(flatten)]
     pub fuse: Fuse,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -524,6 +535,7 @@ pub fn parse_mine(
     Some(Mine {
         ident: ident(record, localization),
         health: health(record),
+        volume_micro_scu: crate::helpers_ships::item_common::volume_of(record),
         fuse: fuse_of(p),
         emission: emission_of(p, types),
         explosion: parse_explosion(p.get("explosionParams")),

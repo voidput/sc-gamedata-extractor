@@ -1,7 +1,7 @@
 ---
 title: game-ordnance (game-ordnance.json)
 tags: [docs, datasets]
-updated: 2026-11-30
+updated: 2026-12-21
 ---
 
 # game-ordnance (game-ordnance.json)
@@ -57,6 +57,7 @@ Fuse and lifetime (`SCItemMissileParams`):
 | Field | Type | Meaning | LIVE values/range | Source |
 |---|---|---|---|---|
 | `health` | number? | Hit points of the missile itself | 25 – 1000 (25 on 31, 667 on 20) | `SHealthComponentParams.Health` |
+| `volumeMicroScu` | number? | The item's storage volume, micro-SCU; also on `bombs[]` and `mines[]` (since 2026-12-21). Missiles have no restock conversion rate, unlike rounds in [game-ammo](game-ammo.md) | S1 59,848; S2 276,770; S3 1,144,001; S5 2,924,306; S9 10,455,610; S12 28,777,775 | `AttachDef.inventoryOccupancyVolume.microSCU` |
 | `enableLifetime` | bool | Lifetime limit is on | true on 64 | `enableLifetime` |
 | `maxLifetime` | number s | Time after which the missile is removed | 10 – 165 | `maxLifetime` |
 | `armTime` | number s | Arming delay after launch (inference from the name) | 0.8 – 5 (1.5 on 18) | `armTime` |

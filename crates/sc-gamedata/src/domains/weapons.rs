@@ -975,6 +975,8 @@ mod tests {
             pierce: None,
             explosion: None,
             beam_falloff: None,
+            resource: None,
+            conversion_micro_scu: None,
         }
     }
 

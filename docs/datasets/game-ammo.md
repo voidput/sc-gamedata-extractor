@@ -1,7 +1,7 @@
 ---
 title: game-ammo (game-ammo.json)
 tags: [docs, datasets]
-updated: 2026-11-30
+updated: 2026-12-21
 ---
 
 # game-ammo (game-ammo.json)
@@ -55,6 +55,8 @@ Order: `name` by locale comparison.
 | `explosion.minRadius`, `maxRadius` | number | Full damage inside `minRadius`, none beyond `maxRadius` (inference; the [falloff shape](../datacore/damage-health.md#explosions-explosionparams) is not stated) | 0 – 25 / 0 – 30 | `explosionParams.minRadius`, `maxRadius` |
 | `explosion.minPhysRadius`, `maxPhysRadius`, `pressure` | number | The same pair for the physical push, and its strength | 0 – 30, 0 – 30, 0 – 4,000 | `explosionParams.*` |
 | `beamFalloff` | object? | `{fullDamageRange, zeroDamageRange}` of beam ammo. Linear falloff between the two is inference from the names; ship projectile ammo has no range falloff (since the DataCore pass) | 4 rows: `HRST_LaserBeam_S10_AMMO` 4000 / 5000, `HRST_LaserBeam_S10_Tiburon_AMMO` 3500 / 5000, `VNCL_Gen2_LaserBeam_S9_AMMO` 4000 / 5000, `Vanduul_LaserBeam_S12_AMMO` 0 / 19,500 | `TachyonProjectileParams.fullDamageRange`, `zeroDamageRange` |
+| `resource` | string? | Short name of the `ResourceType` a restock of this round draws (since 2026-12-21) | `ShipAmmoSize1`…`ShipAmmoSize9` on ship rounds, `ShipCountermeasuresDecoy` / `ShipCountermeasuresNoise` on the 6 countermeasure rounds; absent on FPS rounds | `resourceType` |
+| `conversionMicroScu` | number? | Micro-SCU of that resource per round, by the field's name (since 2026-12-21). 1 SCU = 1,000,000: a decoy or noise round is 503, so 1,988 per SCU. Not checked in game | 1 on FPS rounds; ship rounds 13 (PDC gatling S1) – 12,000 (ballistic cannon S7), 129 on every laser round, 503 on decoys and noise | `conversionRate.microSCU` |
 
 The 14 rows without damage are [flares and chaff](../datacore/ordnance-sensors.md#countermeasures) (`BEHR_Flare`, `JOKR_*`, `NOVA_Chaff`, `TALN_Chaff`, `VehicleCounterMeasureFlares`), four beam ammo records (`HRST_LaserBeam_S10*`, `Vanduul_LaserBeam_S12_AMMO`, `VNCL_Gen2_LaserBeam_S9_AMMO`), `BEHR_LaserCannon_S7_AMMO_Idris_M_Dummy`, `toy_pistol`, `VehicleBullets` and `VehicleExplosiveBullets`. Beam damage is on the weapon's beam fire action instead, which [game-weapons](game-weapons.md) reads.
 

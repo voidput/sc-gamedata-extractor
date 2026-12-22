@@ -1,7 +1,7 @@
 ---
 title: Changelog
 tags: [docs]
-updated: 2026-12-06
+updated: 2026-12-21
 ---
 
 # Changelog
@@ -9,6 +9,20 @@ updated: 2026-12-06
 What changed in the extractor and the published data, by day. Built from `git log` on `main`;
 merges and "published sizes" doc commits are left out. Per-field detail lives in each
 [dataset note](datasets/README.md); plan progress in the [specs](plans/README.md).
+
+## 2026-12-21
+
+- **[game-ships](datasets/game-ships.md): insurance and hull repair per vehicle.** `insurance` copies the claim
+  wait, mandatory wait and expedite fee. `repair` gives the summed hull part health, the part count and
+  `canistersEstimate`: RMC canisters a repair tool needs for the whole hull (an estimate, see `_assumptions`;
+  not checked in game). **[game-salvage](datasets/game-salvage.md)** gains `tools[]` (Cambio SRT, multitool,
+  ship salvage heads with their Repair and Salvage numbers), `canisters[]` and `repairServices[]`. Vehicles
+  that repair ships landed on them (Idris, Liberator, Polaris, Carrack and others, 86 records) get `services`,
+  and every vehicle `repair.shipServiceEstimate`: RMC units that service spends on the whole hull
+  (`hullHealth / 2250`; the unit is not stated in the records). No aUEC repair price: the records read hold none.
+  For rearm maths, **[game-ammo](datasets/game-ammo.md)** rounds gain `resource` and `conversionMicroScu` (a decoy or
+  noise round is 503 micro-SCU, 1,988 per SCU) and **[game-ordnance](datasets/game-ordnance.md)** missiles, bombs and
+  mines `volumeMicroScu`. Additive: all four stay `@1`. Not yet published.
 
 ## 2026-12-10
 

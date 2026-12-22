@@ -1,7 +1,7 @@
 ---
 title: game-ships (game-ships.json)
 tags: [docs, datasets]
-updated: 2026-11-30
+updated: 2026-12-21
 ---
 
 # game-ships (game-ships.json)
@@ -65,6 +65,14 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, (published: `_reda
 | `dynamicPowerPools` | object? | `DynamicPowerPool` entries: item type to the record's `maxItemCount`, as recorded (−1 kept). Gladius: `Shield` 2; `FlightController`, `TractorBeam`, `TowingBeam`, `WeaponMining`, `SalvageHead` −1 | 1104 | `itemPools[].maxItemCount` (`parse_dynamic_power_pools`) |
 | `weaponCapacitorBuff` | object? | Multipliers the ship's `engineeringBuff` item puts on its guns' capacitors: `powerRatio`, `ammoLoad` (capacitor size), `regen`. Perseus: 1, 2.7, 1. Absent when all are 1 | 292 | `SRegenConsumerModifier` (`parse_weapon_capacitor_buff`) |
 | `fireParts` | string[]? | Stock loadout items that [game-fire](game-fire.md) lists with a health pool (radars, power plants, coolers, shields, quantum and jump drives, life support, batteries, fuel and quantum fuel tanks, missiles, bombs); assumption in `_assumptions` | 1088 | derived (`FIRE_SLOTS`, ships.rs:1076) |
+| `insurance.baseWaitTimeMinutes` | number? | Claim wait, as recorded | 1,116 of 1,116 on LIVE 5.0.205.33738. Gladius 5.83, Polaris 75.83, Idris-M 253 | `StaticEntityClassData[SEntityInsuranceProperties].shipInsuranceParams` (`parse_insurance`) |
+| `insurance.mandatoryWaitTimeMinutes` | number? | The part of the wait an expedite cannot skip, by the name | Gladius 1.94, Polaris 18.96 | same |
+| `insurance.baseExpeditingFee` | number? | Expedite fee, aUEC by the name | Gladius 2,335, Polaris 44,030, Idris-M 150,990 | same |
+| `repair.hullHealth` | number? | Sum of the health of every part in the vehicle's `hullDefinitions` list | 1,111 vehicles. Gladius 6,110, Cutlass Black 29,760, Polaris 3,947,100 | derived (`hull_repair`) |
+| `repair.parts` | integer? | How many hull parts that sums | Gladius 26 | derived |
+| `repair.canistersEstimate` | object? | **Estimate.** Canisters a tool's Repair mode needs for the whole hull from 0: `hullHealth x healthToAmmoRatio / canisterCapacity`, 2 dp, keyed by [game-salvage](game-salvage.md) `tools[].item`. Skins of a tool already listed are left out. Assumption in `_assumptions`; not checked in game | Gladius `{grin_multitool_01_default_salvage_repair: 1.96, grin_salvage_repair_01: 0.81}`; Polaris 1,263.07 / 526.28 | derived |
+| `repair.shipServiceEstimate` | object? | **Estimate.** What a carrier's landing repair service spends on the whole hull from 0: `{service, commodity, units}`, `units = hullHealth / commodityToHitPoints` (2 dp) of the first `RepairShipServiceDef` in [game-salvage](game-salvage.md) `repairServices`. The unit of `units` is not stated in the records (SCU or a fraction of it); assumption in `_assumptions` | Gladius `{CryAstro_VehicleServices, RMC, 2.72}`; Cutlass Black 13.23; Liberator 122.22; Polaris 1,754.27; Idris-M 6,895.56 | derived |
+| `services` | object? | The vehicle offers services to ships landed on it: `servicesClass` (the `AreaServices` record), `repairAvailable`, `useZoneServicing`, `allowHostile`, `usingRequireBeingLanded`, as recorded | 86 records, all `{CryAstro_VehicleServices, true, true, false, true}`: Idris-M/P, Liberator, Polaris, Carrack, 890 Jump, 600i, Galaxy, Ironclad Assault, Starlancer TAC, Tyilui and their variants | `ShipServicesProviderParams` (`parse_services`) |
 | `capabilities` | object | Always present, see below | 1104 | derived |
 | `isTemplate` | true? | Name is a placeholder | 5 | |
 
@@ -250,6 +258,8 @@ One `Estimate` field, `flight.boost.durationEstimate`, whose assumptions are in 
 - **`capabilities`**: rule-derived flags (sc-telemetry's rules, not the game's); `cargoKnown: false` marks "no cargo data", not "no cargo".
 - **`career` / `role` fallback**: when the string is a placeholder, the key tail stands in.
 - **`flight` angular rates**: prefer `maxAngularVelocity`, fall back to the speed profile.
+
+`repair.canistersEstimate` reads `healthToAmmoRatio` as canister ammo spent per hit point (Cambio SRT 0.1, multitool 0.08). The records do not state the direction; the other reading (hit points per ammo) would empty a 750-unit Cambio canister in under half a second at its 160 HP/s repair rate, so it was not used. It counts hull parts only, each at full `damageMax`; components, thrusters and armour are not added. No aUEC repair price exists in the records read: the station repair bill is not derived, and no RMC SCU figure either (`ammoToMaterialFactor` has no stated unit). `repair.shipServiceEstimate` is the carrier case (landing on an Idris, Liberator or another vehicle with `services`): the service record spends RMC at `commodityToHitPoints` 2,250, read as hit points per unit; whether a unit is an SCU, and whether the carrier draws it from cargo, is not stated and not checked in game. `insurance` is copied as recorded.
 
 ## Redaction
 

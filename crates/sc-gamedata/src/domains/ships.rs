@@ -72,6 +72,8 @@ pub static DOMAIN: Ships = Ships;
 pub const ASSUMPTIONS: &[&str] = &[
     "totals.byStateEstimate: per power state, the sum over the stock loadout's components (items in game-ship-components) of the resource-network Power and Coolant consumption (powerDraw, coolantDraw) and the EM / IR nominalSignature (em, ir). Every stock part is assumed to be in that state at once: Online is every part in its Online state (its first state when it has no Online, e.g. Idle); another key (Travelling, Transiting, ...) switches the parts that record that state to it and keeps the rest as in Online, and is left out when its sums equal Online's. How the game combines the parts (power allocation, signature falloff) is not stated.",
     "fireParts: the stock radars, power plants, coolers, shields, quantum and jump drives, life support, batteries, fuel and quantum fuel tanks, missiles and bombs that game-fire lists with a health pool (MCsim build_fire.py's slots).",
+    crate::domains::salvage::REPAIR_ASSUMPTION,
+    crate::domains::salvage::SERVICE_ASSUMPTION,
     "flight.boost.durationEstimate: seconds a full boost capacitor lasts, afterburnerNew.capacitorMax / capacitorAfterburnerIdleCost. Assumes the idle cost is the whole drain (capacitorAfterburnerLinearCost and AngularCost are 0 on nearly every controller and are not added), that the capacitor does not regenerate while boosting, and that boosting stops at an empty capacitor rather than at afterburnerCapacitorThresholdRatio.",
     "hull.health / hull.vitalHealthMin / hullDefinitions: from the vehicle XML definition, not DataCore. A part is vital when one of its damage behaviours is a Group naming the Destroy damages group (damageRatioMin 1 on every one found). That a vital part reaching its damageMax destroys the vehicle is an inference from that XML; the game-mode ship destruction thresholds (rules.gameModes) are not applied. health is the first vital part with no vital ancestor, in document order; vitalHealthMin the weakest vital part.",
     "loadout.weapons[].stations[].control: pilot | manned | remote | ai, read off the nearest Turret / TurretBase item above the gun (TurretBase = manned; Turret with SCItemTurretRemoteParams = remote; a Turret without it, a gimbalMount tag, a port named for the pilot or no turret at all = pilot; an _AI_Turret item = ai). A rule of thumb from item records: the vehicle XML words for the port (stations[].controllableTags, defaultWeaponGroup) and the seats that share them (loadout.seats) are published beside it as written. Point-defence guns are not in the loadout entries read here, so none appears.",
@@ -146,9 +148,165 @@ pub struct Vehicle {
     /// Stock loadout items listed in `game-fire` with health (see [`ASSUMPTIONS`]).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fire_parts: Option<Vec<String>>,
+    /// `SEntityInsuranceProperties.shipInsuranceParams`: the claim timers and expedite fee.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub insurance: Option<Insurance>,
+    /// The hull's hit-point pool and what a repair tool needs to restore it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repair: Option<Repair>,
+    /// `ShipServicesProviderParams`: the services this vehicle gives ships landed on it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub services: Option<ServiceProvider>,
     pub capabilities: Capabilities,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub is_template: Option<bool>,
+}
+
+/// A vehicle's insurance claim figures, as recorded.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Insurance {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub base_wait_time_minutes: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mandatory_wait_time_minutes: Option<f64>,
+    /// aUEC, by the field's name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub base_expediting_fee: Option<f64>,
+}
+
+/// `shipInsuranceParams` of the record's `SEntityInsuranceProperties` static data.
+pub fn parse_insurance(record: &GameRecord) -> Option<Insurance> {
+    let params = array(record.value.get("StaticEntityClassData"))
+        .iter()
+        .find(|s| str_(s.get("_Type_")) == Some("SEntityInsuranceProperties"))?
+        .get("shipInsuranceParams")?;
+    let n = |k: &str| num(params.get(k));
+    let out = Insurance {
+        base_wait_time_minutes: n("baseWaitTimeMinutes"),
+        mandatory_wait_time_minutes: n("mandatoryWaitTimeMinutes"),
+        base_expediting_fee: n("baseExpeditingFee"),
+    };
+    (out.base_wait_time_minutes.is_some()
+        || out.mandatory_wait_time_minutes.is_some()
+        || out.base_expediting_fee.is_some())
+    .then_some(out)
+}
+
+/// A carrier's `ShipServicesProviderParams`, as recorded.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceProvider {
+    /// Short name of the `AreaServices` record (`game-salvage` `repairServices[].area`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub services_class: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repair_available: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_zone_servicing: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allow_hostile: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub using_require_being_landed: Option<bool>,
+}
+
+/// The vehicle's `ShipServicesProviderParams` component. `servicesClass` is the referenced
+/// record's name when the set holds it, else the reference's file stem.
+pub fn parse_services(record: &GameRecord, records: Option<&RecordSet>) -> Option<ServiceProvider> {
+    let c = component(record, "ShipServicesProviderParams")?;
+    let flag = |k: &str| c.get(k).and_then(Value::as_bool);
+    let reference = c.get("servicesClass");
+    let services_class = records
+        .and_then(|r| r.follow(reference))
+        .map(|r| r.short_name.clone())
+        .or_else(|| {
+            let path = str_(reference).or_else(|| str_(reference?.get("_RecordPath_")))?;
+            let stem = path.rsplit(['/', '\\']).next()?;
+            Some(stem.strip_suffix(".json").unwrap_or(stem).to_string())
+        });
+    Some(ServiceProvider {
+        services_class,
+        repair_available: flag("repairAvailable"),
+        use_zone_servicing: flag("useZoneServicing"),
+        allow_hostile: flag("allowHostile"),
+        using_require_being_landed: flag("usingRequireBeingLanded"),
+    })
+}
+
+/// What a carrier's landing repair service spends on the whole hull (see [`ASSUMPTIONS`]).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceEstimate {
+    /// `game-salvage` `repairServices[].area`.
+    pub service: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub commodity: Option<String>,
+    /// `hullHealth / commodityToHitPoints`, two decimals; the unit is not stated.
+    pub units: f64,
+}
+
+/// What a full hull repair has to restore, from the vehicle's `hullDefinitions` parts.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Repair {
+    /// Sum of every hull part's health.
+    pub hull_health: f64,
+    /// How many hull parts that sums.
+    pub parts: usize,
+    /// Canisters per repair tool (`game-salvage` `tools[].item`); see [`ASSUMPTIONS`].
+    #[serde(skip_serializing_if = "Map::is_empty")]
+    pub canisters_estimate: Map<String, Value>,
+    /// Commodity a carrier's repair service spends on this hull; see [`ASSUMPTIONS`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ship_service_estimate: Option<ServiceEstimate>,
+}
+
+/// [`Repair`] of a parts list: the health sum and, for each tool with a Repair mode and a
+/// canister, `hullHealth * healthToAmmoRatio / canisterCapacity`, to two decimals. Tools
+/// come in name order; one with the canister and ratio of an earlier tool is skipped.
+pub fn hull_repair(
+    parts: &[HullPart],
+    tools: &[crate::domains::salvage::RepairTool],
+    services: &[crate::domains::salvage::RepairService],
+) -> Option<Repair> {
+    let hull_health: f64 = parts.iter().map(|p| p.health).sum();
+    if hull_health <= 0.0 {
+        return None;
+    }
+    let mut canisters_estimate = Map::new();
+    let mut seen: Vec<(&str, f64)> = Vec::new();
+    for tool in tools {
+        let ratio = tool.repair.as_ref().and_then(|r| r.health_to_ammo_ratio);
+        if let (Some(ratio), Some(capacity)) = (ratio, tool.canister_capacity.filter(|c| *c > 0.0)) {
+            // A skin of a tool already counted: same canister, same ratio.
+            let key = (tool.canister.as_deref().unwrap_or_default(), ratio);
+            if seen.contains(&key) {
+                continue;
+            }
+            seen.push(key);
+            canisters_estimate.insert(
+                tool.item.clone(),
+                number(round_to(hull_health * ratio / capacity, 100.0)),
+            );
+        }
+    }
+    let ship_service_estimate = services
+        .iter()
+        .filter(|s| s.ty == "RepairShipServiceDef")
+        .find_map(|s| {
+            let per_unit = s.commodity_to_hit_points.filter(|c| *c > 0.0)?;
+            Some(ServiceEstimate {
+                service: s.area.clone(),
+                commodity: s.commodity.clone(),
+                units: round_to(hull_health / per_unit, 100.0),
+            })
+        });
+    Some(Repair {
+        hull_health,
+        parts: parts.len(),
+        canisters_estimate,
+        ship_service_estimate,
+    })
 }
 
 /// What the stock loadout and role let a vehicle do. Keys and rules are sc-telemetry's
@@ -731,6 +889,12 @@ pub struct VehicleContext<'a> {
     pub xml_hull: HashMap<String, String>,
     /// Parts with health per `hullDefinitions` key.
     pub hull_definitions: std::collections::BTreeMap<String, Vec<HullPart>>,
+    /// `game-salvage` `tools`, for `repair.canistersEstimate`.
+    pub repair_tools: Vec<crate::domains::salvage::RepairTool>,
+    /// `game-salvage` `repairServices`, for `repair.shipServiceEstimate`.
+    pub repair_services: Vec<crate::domains::salvage::RepairService>,
+    /// Every record, to follow `servicesClass`.
+    pub records: &'a RecordSet,
     /// Item ports with control tags per vehicle (lower-case short name), in document order.
     pub xml_control: HashMap<String, Vec<PortControl>>,
 }
@@ -1740,6 +1904,12 @@ pub fn parse_vehicle(
             hull
         },
         damage_model: parse_damage_model(record),
+        insurance: parse_insurance(record),
+        repair: ctx.and_then(|c| {
+            let key = c.xml_hull.get(&record.short_name.to_lowercase())?;
+            hull_repair(c.hull_definitions.get(key)?, &c.repair_tools, &c.repair_services)
+        }),
+        services: parse_services(record, ctx.map(|c| c.records)),
         cross_section: vec(component(record, "SSCSignatureSystemParams").and_then(|c| {
             at_map(c, "radarProperties.crossSectionParams.crossSection")
         })),
@@ -1820,6 +1990,9 @@ pub fn build_vehicle_context<'a>(
         xml_ports: HashMap::new(),
         xml_hull: HashMap::new(),
         hull_definitions: std::collections::BTreeMap::new(),
+        repair_tools: crate::domains::salvage::repair_tools(records, localization),
+        repair_services: crate::domains::salvage::repair_services(records),
+        records,
         xml_control: HashMap::new(),
     }
 }
@@ -1904,6 +2077,9 @@ impl Domain for Ships {
             "**/inventorycontainers/**",
             crate::domains::manufacturers::MANUFACTURER_FILTER,
             GAME_MODE_FILTER,
+            crate::domains::salvage::REPAIR_TOOL_FILTERS[0],
+            crate::domains::salvage::REPAIR_TOOL_FILTERS[1],
+            crate::domains::salvage::AREA_SERVICES_FILTER,
         ]
     }
 
@@ -2198,6 +2374,79 @@ mod tests {
                 {"name": "Flap", "health": 40.0, "parent": "Body"}
             ])
         );
+    }
+
+    #[test]
+    fn insurance_and_hull_repair() {
+        let record = crate::records::normalize_record(
+            json!({"_RecordName_": "EntityClassDefinition.X", "_RecordId_": "id", "_RecordValue_": {
+                "_Type_": "EntityClassDefinition",
+                "StaticEntityClassData": [{"_Type_": "SEntityInsuranceProperties", "shipInsuranceParams": {
+                    "baseWaitTimeMinutes": 5.83, "mandatoryWaitTimeMinutes": 1.94, "baseExpeditingFee": 2335}}]}}),
+            "libs/foundry/records/entities/spaceships/x",
+        )
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(parse_insurance(&record)).unwrap(),
+            json!({"baseWaitTimeMinutes": 5.83, "mandatoryWaitTimeMinutes": 1.94, "baseExpeditingFee": 2335.0})
+        );
+
+        use crate::domains::salvage::{BeamMode, RepairTool};
+        let part = |health: f64| HullPart {
+            name: "p".into(),
+            health,
+            parent: None,
+            detach_ratio: None,
+            vital: false,
+        };
+        let tool = |item: &str, ratio: Option<f64>| RepairTool {
+            item: item.into(),
+            name: None,
+            canister: Some("can".into()),
+            canister_capacity: Some(750.0),
+            repair: ratio.map(|r| BeamMode {
+                health_to_ammo_ratio: Some(r),
+                max_health_repair_rate: None,
+                max_damage_map_repair_rate: None,
+                material_efficiency: None,
+                repaired_material_ratio: None,
+                max_vehicle_damage_ratio: None,
+                max_repair_ratio: None,
+            }),
+            salvage: None,
+        };
+        let tools = [tool("a", Some(0.1)), tool("a_skin", Some(0.1)), tool("head", None)];
+        let service = |ty: &str, per_unit: f64| crate::domains::salvage::RepairService {
+            area: format!("area_{ty}"),
+            ty: ty.into(),
+            commodity_to_hit_points: Some(per_unit),
+            commodity_to_degradation_lifetime: None,
+            commodity: Some("RMC".into()),
+            service_delay_time: None,
+        };
+        let services = [service("RepairService", 10.0), service("RepairShipServiceDef", 2250.0)];
+        assert_eq!(
+            serde_json::to_value(hull_repair(&[part(6000.0), part(110.0)], &tools, &services)).unwrap(),
+            json!({"hullHealth": 6110.0, "parts": 2, "canistersEstimate": {"a": 0.81},
+                   "shipServiceEstimate": {"service": "area_RepairShipServiceDef", "commodity": "RMC", "units": 2.72}})
+        );
+        assert!(hull_repair(&[], &tools, &services).is_none());
+
+        let carrier = crate::records::normalize_record(
+            json!({"_RecordName_": "EntityClassDefinition.C", "_RecordId_": "id", "_RecordValue_": {
+                "_Type_": "EntityClassDefinition", "Components": [{
+                    "_Type_": "ShipServicesProviderParams", "repairAvailable": true, "useZoneServicing": true,
+                    "allowHostile": false, "usingRequireBeingLanded": true,
+                    "servicesClass": "file://./../libs/foundry/records/areaservices/cryastro_vehicleservices.json"}]}}),
+            "libs/foundry/records/entities/spaceships/c",
+        )
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(parse_services(&carrier, None)).unwrap(),
+            json!({"servicesClass": "cryastro_vehicleservices", "repairAvailable": true, "useZoneServicing": true,
+                   "allowHostile": false, "usingRequireBeingLanded": true})
+        );
+        assert!(parse_services(&record, None).is_none());
     }
 
     #[test]

@@ -1,7 +1,7 @@
 ---
 title: game-salvage (game-salvage.json)
 tags: [docs, datasets]
-updated: 2026-11-30
+updated: 2026-12-21
 ---
 
 # game-salvage (game-salvage.json)
@@ -20,7 +20,7 @@ The global salvage constants: structural salvage (hull fracture and disintegrati
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `structural{}`, `repairBeam{}`, `vehicles[]`, `summary{}`. `_schema: "game-salvage@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
+Top-level keys: `_source`, `_extracted`, `_build`, `structural{}`, `repairBeam{}`, `tools[]`, `canisters[]`, `repairServices[]`, `_assumptions[]`, `vehicles[]`, `summary{}`. `_schema: "game-salvage@1"` after `_build` (since tags 4.10.201.48085 / 5.0.202.35026), and an entry in `build.json` `files[]`.
 
 ### `structural`
 
@@ -40,6 +40,41 @@ Top-level keys: `_source`, `_extracted`, `_build`, `structural{}`, `repairBeam{}
 | `hullThicknessMeters` | number | Hull thickness that repair material fills (salvage.rs:46) | 0.009; metres | `materialParams.hullThicknessMeters` |
 | `ammoToMaterialFactor` | number | Repair material units per unit of beam ammo (salvage.rs:49) | 100 | `materialParams.ammoToMaterialFactor` |
 | `materialResource` | string | Short name of the referenced `ResourceType` record | `"RMC"` | `materialParams.RMCResourceType` (`ref_short_name`) |
+
+### `tools[]` (since 2026-12-21)
+
+Every item with a `SWeaponActionFireSalvageRepairParams` fire action (`repair_tools`), by record name; `*template*` records left out. 7 on LIVE 5.0.205.33738: the Pyro RYT Multi-Tool attachment, four Cambio SRT records (base, two skins, Cambio-II "Glacier") and the two ship salvage heads (Salvage mode only, no canister).
+
+| Field | Type | Meaning | Units/range (LIVE) | Source |
+|---|---|---|---|---|
+| `item` | string | Record short name | `grin_salvage_repair_01` | record name |
+| `name` | string? | Localized name | `"Cambio SRT"` | `AttachDef.Localization.Name` |
+| `canister` | string? | The `canisters[].item` the tool's stock loadout names (first in name order) | `grin_tool_resource_salvage_repair_01` | `SEntityComponentDefaultLoadoutParams` |
+| `canisterCapacity` | number? | That canister's `capacity` | 750 (Cambio), 250 (multitool) | derived |
+| `repair`, `salvage` | object? | The fire action whose `salvageRepairMode` is `Repair` / `Salvage` | see below | `SWeaponActionFireSalvageRepairParams` |
+
+Mode fields, copied as recorded: `healthToAmmoRatio` (Cambio Repair 0.1, Salvage 5.8; multitool 0.08 / 2; heads 0.5), `maxHealthRepairRate` (160 / 670; 95 / 310; 10), `maxDamageMapRepairRate`, `materialEfficiency` (Cambio Salvage 0.7), `repairedMaterialRatio`, `maxVehicleDamageRatio`, `maxRepairRatio` (the Vec4's `x`; 0.9 on ship heads). Units are not stated in the records.
+
+### `canisters[]` (since 2026-12-21)
+
+Magazines whose `SAmmoContainerComponentParams.ammoContainerType` is `Salvage` (`canisters`): `item`, `name`, `capacity` (`maxAmmoCount`), `initial` (`initialAmmoCount`). 4 on LIVE: Cambio SRT Canister 750 and Cambio-Lite SRT Canister 250, each empty and `_filled`.
+
+### `repairServices[]` (since 2026-12-21)
+
+The entries of the `AreaServices` records that carry `commodityToHitPoints` (`repair_services`), by area name. 2 on LIVE 5.0.205.33738.
+
+| Field | Type | Meaning | LIVE | Source |
+|---|---|---|---|---|
+| `area` | string | `AreaServices` record short name | `CryAstro`, `CryAstro_VehicleServices` | record name |
+| `type` | string | The entry's struct type | `RepairService`, `RepairShipServiceDef` | `_Type_` |
+| `commodityToHitPoints` | number? | As recorded; by the name, hit points per unit of commodity. Unit not stated | 10, 2,250 | same name |
+| `commodityToDegradationLifetime` | number? | As recorded; meaning not established | 30, 2,250 | same name |
+| `commodity` | string? | `ResourceType` the service spends | `HPMC`, `RMC` | `repairCommodity` |
+| `serviceDelayTime` | number? | Seconds, by the name | 4 | same name |
+
+`CryAstro_VehicleServices` is the record the `ShipServicesProviderParams` of 86 vehicles name ([game-ships](game-ships.md) `services`): the repair a ship gets when landed on an Idris, Liberator, Polaris and the like. Which locations use `CryAstro` is not read.
+
+`_assumptions[]` holds the readings [game-ships](game-ships.md) `repair.canistersEstimate` and `repair.shipServiceEstimate` use.
 
 ### `vehicles`
 
