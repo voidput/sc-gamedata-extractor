@@ -159,6 +159,13 @@ pub struct Ammo {
     /// Tachyon beam ammo: `fullDamageRange` and `zeroDamageRange`, metres.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub beam_falloff: Option<BeamFalloff>,
+    /// Short name of the `ResourceType` a restock of this round draws (`ShipAmmoSize3`,
+    /// `ShipCountermeasuresDecoy`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resource: Option<String>,
+    /// `conversionRate.microSCU`: micro-SCU of that resource per round, by the field's name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub conversion_micro_scu: Option<f64>,
 }
 
 /// `ProjectileDetonationParams` with its `ExplosionParams`. Times and the safe distance are
@@ -339,6 +346,8 @@ pub fn parse_ammo(record: &GameRecord) -> Ammo {
         pierce: parse_pierce(at(v, "projectileParams.pierceabilityParams")),
         explosion: parse_explosion(at(v, "projectileParams.detonationParams")),
         beam_falloff: parse_beam_falloff(v.get("projectileParams")),
+        resource: crate::records::ref_short_name(v.get("resourceType")).map(str::to_string),
+        conversion_micro_scu: num(at(v, "conversionRate.microSCU")),
     }
 }
 
