@@ -553,6 +553,9 @@ pub struct BodySpin {
     pub rotation_hours: f64,
     /// Radius of the body's rotating zone, metres (`gridRadius`).
     pub grid_radius: Option<f64>,
+    /// The axis the body turns about, as written (`planetAxis`): three numbers in the
+    /// body's own container frame, not turned into the system frame.
+    pub axis: Option<Vec3>,
 }
 
 /// `\b<attr>="([^"]+)"` searched from `from`: the value of the first match.
@@ -566,21 +569,26 @@ fn boundary_before(b: &[u8], at: usize) -> bool {
     at == 0 || !is_word_byte(b[at - 1])
 }
 
-/// `xml.match(/\bplanetRotationSpeed="([^"]+)"/)?.[1]`.
-fn rotation_speed(xml: &str) -> Option<&str> {
-    const LIT: &str = "planetRotationSpeed=\"";
+/// `xml.match(/\b<lit>([^"]+)"/)?.[1]`, `lit` being `name="`: the first such attribute
+/// anywhere in the document that has a value.
+fn first_attribute<'a>(xml: &'a str, lit: &str) -> Option<&'a str> {
     let b = xml.as_bytes();
     let mut i = 0;
-    while let Some(rel) = xml[i..].find(LIT) {
+    while let Some(rel) = xml[i..].find(lit) {
         let at = i + rel;
         if boundary_before(b, at)
-            && let Some(v) = quoted_value_after(xml, at, LIT)
+            && let Some(v) = quoted_value_after(xml, at, lit)
         {
             return Some(v);
         }
         i = at + 1;
     }
     None
+}
+
+/// `xml.match(/\bplanetRotationSpeed="([^"]+)"/)?.[1]`.
+fn rotation_speed(xml: &str) -> Option<&str> {
+    first_attribute(xml, "planetRotationSpeed=\"")
 }
 
 /// `xml.match(/<ObjectContainer\b[^>]*\bgridRadius="([^"]+)"/)?.[1]`: the greedy
@@ -612,8 +620,8 @@ fn grid_radius(xml: &str) -> Option<&str> {
     None
 }
 
-/// `readSpin`: the body's own entity carries `planetRotationSpeed`, the document root
-/// `gridRadius`.
+/// `readSpin`: the body's own entity carries `planetRotationSpeed` and `planetAxis`, the
+/// document root `gridRadius`. The axis is not in the TypeScript this was ported from.
 pub fn read_spin(xml: &str) -> Option<BodySpin> {
     let hours = rotation_speed(xml).map_or(f64::NAN, js_to_number);
     // `!(hours > 0)`: NaN fails too.
@@ -624,6 +632,7 @@ pub fn read_spin(xml: &str) -> Option<BodySpin> {
     Some(BodySpin {
         rotation_hours: hours,
         grid_radius: (grid > 0.0).then_some(grid),
+        axis: numbers(first_attribute(xml, "planetAxis=\""), 3).map(|v| [v[0], v[1], v[2]]),
     })
 }
 
@@ -1053,16 +1062,26 @@ pub(crate) mod tests {
             read_spin(body),
             Some(BodySpin {
                 rotation_hours: 2.48,
-                grid_radius: Some(2_000_000.0)
+                grid_radius: Some(2_000_000.0),
+                axis: Some([0.0, 0.0, 1.0]),
             })
         );
         assert_eq!(
             read_spin(r#"<Entity planetRotationSpeed="5.1"/>"#),
             Some(BodySpin {
                 rotation_hours: 5.1,
-                grid_radius: None
+                grid_radius: None,
+                axis: None,
             })
         );
+        // A tilted axis is read as written; one that is not three numbers is left out.
+        let axis = |xml: &str| read_spin(xml).and_then(|s| s.axis);
+        assert_eq!(
+            axis(r#"<Entity planetRotationSpeed="5" planetAxis="0.5,0,-0.8660254"/>"#),
+            Some([0.5, 0.0, -0.866_025_4])
+        );
+        assert_eq!(axis(r#"<Entity planetRotationSpeed="5" planetAxis="0,1"/>"#), None);
+        assert_eq!(axis(r#"<Entity planetRotationSpeed="5" xplanetAxis="0,1,0"/>"#), None);
         assert_eq!(
             read_spin(
                 r#"<ObjectContainer gridRadius="500"><Entity label="station"/></ObjectContainer>"#

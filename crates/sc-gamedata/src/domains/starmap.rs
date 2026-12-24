@@ -94,6 +94,10 @@ pub struct Location {
     /// Hours a planet or moon takes to turn once.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rotation_hours: Option<f64>,
+    /// The axis a planet or moon turns about, as its container writes it (`planetAxis`),
+    /// in the body's own frame.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rotation_axis: Option<Xyz>,
     /// Radius of a planet's or moon's rotating zone, metres.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub grid_radius: Option<f64>,
@@ -103,6 +107,11 @@ pub struct Location {
     /// With `local`: record name of the body it turns with.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub turns_with: Option<String>,
+    /// Record name of the nearest star map location whose object container holds this
+    /// one's. Absent for a place the system container holds directly, and for one no
+    /// container places. It can differ from `parent`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub container_parent: Option<String>,
     /// Absolute position in the system frame, metres, star at the origin.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub position: Option<Xyz>,
@@ -331,9 +340,11 @@ pub fn parse_location(
         amenities: amenity_names(v.get("amenities"), amenity_types),
         quantum: quantum_geometry(v.get("quantumTravelData")),
         rotation_hours: None,
+        rotation_axis: None,
         grid_radius: None,
         local: None,
         turns_with: None,
+        container_parent: None,
         position: None,
         armistice_radius: None,
         monitored_radius: None,
@@ -426,6 +437,7 @@ pub fn build_locations(
             && is_body(location)
         {
             location.rotation_hours = Some(spin.rotation_hours);
+            location.rotation_axis = spin.axis.map(|[x, y, z]| Xyz { x, y, z });
             if let Some(g) = nonzero(spin.grid_radius) {
                 location.grid_radius = Some(g);
             }
@@ -439,6 +451,7 @@ pub fn build_locations(
         // Anything inside its body's obstruction radius is on or near the surface, which
         // turns with the body.
         let body = placed.parent_record.as_ref().and_then(|p| by_id.get(p));
+        location.container_parent = body.map(|(record, _)| record.clone());
         if let (Some((body_record, body_radius)), Some([px, py, pz])) = (body, placed.parent_position)
         {
             let out = js_hypot(&[x - px, y - py, z - pz]);
@@ -607,6 +620,7 @@ impl Domain for Starmap {
             "hidden": locations.len() - visible.len(),
             "positioned": count(|l| l.position.is_some()),
             "turning": count(|l| l.local.is_some()),
+            "contained": count(|l| l.container_parent.is_some()),
             "rotating": count(|l| nonzero(l.rotation_hours).is_some()),
             "armistice": count(|l| nonzero(l.armistice_radius).is_some()),
             "monitored": count(|l| nonzero(l.monitored_radius).is_some()),
@@ -842,8 +856,9 @@ pub(crate) mod tests {
             <Child external="1" name="Data/ObjectContainers/PU/loc/planet.socpak" entityName="P" pos="1000000,0,0" starMapRecord="id-Planet"/>
             <Child external="1" name="Data/ObjectContainers/PU/loc/station.socpak" entityName="S" pos="0,5000,0.0004" starMapRecord="id-Station"/>
           </ChildObjectContainers></ObjectContainer>"#;
-        let planet = r#"<ObjectContainer gridRadius="5000"><Entity planetRotationSpeed="3"/><ChildObjectContainers>
-            <Child entityName="O" pos="10,0,0" starMapRecord="id-Outpost"/></ChildObjectContainers></ObjectContainer>"#;
+        let planet = r#"<ObjectContainer gridRadius="5000"><Entity planetRotationSpeed="3" planetAxis="0,0,1"/><ChildObjectContainers>
+            <Child entityName="O" pos="10,0,0" starMapRecord="id-Outpost"/>
+            <Child entityName="F" pos="9000,0,0" starMapRecord="id-Far"/></ChildObjectContainers></ObjectContainer>"#;
         let mut f = MemFiles::default();
         f.insert(
             r"Data\ObjectContainers\PU\system\x\xsystem.socpak",
@@ -869,6 +884,7 @@ pub(crate) mod tests {
                 Some("Planet"),
             ),
             rec("StarMapObject", "starmap/pu/outpost", json!({"name": "Outpost"}), Some("Outpost")),
+            rec("StarMapObject", "starmap/pu/far", json!({"name": "Far", "hideInStarmap": true}), Some("Far")),
             rec("StarMapObject", "starmap/pu/station", json!({"name": "Station", "hideInStarmap": true}), Some("Station")),
         ]);
         let loc = Localization::new();
@@ -888,15 +904,26 @@ pub(crate) mod tests {
         let outpost = by("Outpost");
         assert_eq!(outpost["local"], json!({"x": 10.0, "y": 0.0, "z": 0.0}));
         assert_eq!(outpost["turnsWith"], "StarMapObject.Planet");
+        assert_eq!(outpost["containerParent"], "StarMapObject.Planet");
+        assert_eq!(by("Planet")["rotationAxis"], json!({"x": 0.0, "y": 0.0, "z": 1.0}));
+        // Outside the grid radius the container still names what holds it.
+        let far = by("Far");
+        assert_eq!(far["containerParent"], "StarMapObject.Planet");
+        assert!(far.get("turnsWith").is_none() && far.get("local").is_none());
+        assert_eq!(far["position"], json!({"x": 1009000.0, "y": 0.0, "z": 0.0}));
+        // The system container holds these two directly.
+        assert!(by("Planet").get("containerParent").is_none());
         assert!(outpost.get("position").is_none(), "inside the obstruction radius");
         let station = by("Station");
         assert_eq!(station["position"], json!({"x": 0.0, "y": 5000.0, "z": 0.0}));
         assert_eq!(station["monitoredRadius"], json!(50_000_000.0));
         assert_eq!(out["byType"], json!({"Planet": 1}));
-        assert_eq!(out["summary"]["positioned"], 2);
+        assert!(station.get("containerParent").is_none());
+        assert_eq!(out["summary"]["positioned"], 3);
         assert_eq!(out["summary"]["turning"], 1);
+        assert_eq!(out["summary"]["contained"], 2);
         assert_eq!(out["summary"]["monitored"], 1);
-        assert_eq!(out["summary"]["hidden"], 1);
+        assert_eq!(out["summary"]["hidden"], 2);
         assert_eq!(out["summary"]["typeNamesResolved"], 1);
     }
 }

@@ -1,7 +1,7 @@
 ---
 title: Changelog
 tags: [docs]
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # Changelog
@@ -9,6 +9,16 @@ updated: 2026-12-21
 What changed in the extractor and the published data, by day. Built from `git log` on `main`;
 merges and "published sizes" doc commits are left out. Per-field detail lives in each
 [dataset note](datasets/README.md); plan progress in the [specs](plans/README.md).
+
+## 2026-12-23
+
+- **[game-starmap](datasets/game-starmap.md): `containerParent` and `rotationAxis`.** Each placed location now
+  names the star map location whose object container holds it (997 on LIVE 5.0.205.33738; different from
+  `parent` on 116). HUR-L1 Green Glade Station has `parent` StantonStar and `containerParent` `Stanton1_L1`;
+  a gateway station sits inside its jump point, the reverse of `parent`. Planets and moons gain
+  `rotationAxis`, the container's `planetAxis` as written (`0,0,1` on all 28). `summary.contained` counts
+  the first. Asked for by [snares](consumers/snares.md), whose in-game route plots stop at the container
+  parent. Additive: stays `@1`. Not yet published.
 
 ## 2026-12-21
 

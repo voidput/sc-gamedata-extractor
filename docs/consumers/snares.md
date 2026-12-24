@@ -1,7 +1,7 @@
 ---
 title: snares (voidput/snares)
 tags: [docs, consumers]
-updated: 2026-11-30
+updated: 2026-12-23
 ---
 
 # snares (voidput/snares)
@@ -16,6 +16,8 @@ snares is the quantum snare planner at snare.starorg.tools: a static Vite/React 
 | [game-ship-components](../datasets/game-ship-components.md) | `quantumEnforcement[]`: `isTemplate`, `recordName`, `name`, `stats.radiusMeters`, `jammerRange`, `chargeTimeSecs`, `dischargeTimeSecs`, `cooldownTimeSecs`. `quantumDrives[]`: `isTemplate`, `manufacturer`, `recordName`, `name`, `size`, `grade`, `stats.driveSpeed`, `stageOneAccelRate`, `stageTwoAccelRate`, `spoolUpTime`, `cooldownTime` | `scripts/build-data.mjs:34`, `:130-156`, `:242-255` |
 | [game-quantum](../datasets/game-quantum.md) | `rules`, copied whole into `universe.json`; the app types it as `Record<string, number>` | `scripts/build-data.mjs:35`, `:232`; `src/lib/types.ts:113` |
 | [game-ships](../datasets/game-ships.md) | `vehicles[]`: `recordName`, `displayName`, `loadout.quantumEnforcement[0].item`, `loadout.quantumDrives[0].item` | `scripts/build-data.mjs:36`, `:135-151` |
+
+Not read at the pinned commit, added for it on 2026-12-23: `locations[].containerParent` (the star map location whose object container holds the place; it replaces the planner's "nearest Lagrange point within 50 Mm" guess for the stop a route makes on the way to a Lagrange station or a gateway) and `locations[].rotationAxis` (a body's spin axis, `0,0,1` on every body so far). See [game-starmap](../datasets/game-starmap.md#derived-estimated-and-curated-values).
 
 `bake-dumps.sh` also reads `build.json` `channel` and `revision` (`scripts/bake-dumps.sh:49-57`) and refuses a tag without the four files (`:58-60`).
 
@@ -37,6 +39,7 @@ These are snares' readings, not record facts.
 - **Traffic weight.** Three tiers of how busy a place is (city planet 10, refinery station 9, full-service hub 8, down to asteroid bases 0.25), read off amenities because "the game files hold no traffic figures". Jump points to systems not in the data are dead ends; Nyx I and Levski count as hot from 5.0 ([build-data.mjs:158-225](https://github.com/voidput/snares/blob/b000717/scripts/build-data.mjs)).
 - **Surface places.** Cities, outposts and points of interest without a position are baked as aliases of the nearest placed planet or moon above them ([build-data.mjs:99-121](https://github.com/voidput/snares/blob/b000717/scripts/build-data.mjs)).
 - **Quantum travel time.** One mean acceleration of the two drive stages, symmetric braking; "good to a few seconds" ([src/lib/kinematics.ts](https://github.com/voidput/snares/blob/b000717/src/lib/kinematics.ts)).
+- **Routes follow the containers.** Seen in game on 2026-12-23 (LIVE 5.0.205.33738): a far jump to HUR-L1 Green Glade Station is plotted through HUR L1 and stops there first, the same for CRU L1 and HUR L5, and a jump to a gateway stops at its jump point first. This matches `containerParent`, not `parent`; the records do not say the router uses it.
 - **Routes, markers and turning places.** Routes as cones to the arrival radius, orbital marker positions fitted to measured distances, routing round bodies, which places turn with a body, and the parked-ship assumption are all marked as models in [docs/architecture.md](https://github.com/voidput/snares/blob/b000717/docs/architecture.md).
 
 ## Its docs
