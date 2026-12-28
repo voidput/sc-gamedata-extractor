@@ -396,6 +396,11 @@ Recorded so they are not lost. Not designed here.
 - Ship mass is [not in the DataCore](../../datacore/README.md#what-the-datacore-does-not-hold),
   and thrust / mass with the IFCS scales does not reproduce in-game acceleration, so per-axis
   acceleration cannot come from the extractor.
+- Published 2026-12-28 as recorded, additively, under
+  [`flightControllers[].model`](../../datasets/game-ships.md#rulesatmosphericflight-and-flightcontrollers-raw-atmospheric-flight-values):
+  the limiter types, `speedProfile`, `accelerationData`, `jerkProfile`, `bootWaitTime` / `spoolUpTime`
+  and the `afterburner` block as `boostLegacy`. That covers the two items below. It does not do this
+  spec: `flight.boost` still reads `afterburnerNew` and nothing names which set is live.
 - `jerkProfile` (`linJerkTime`, `angJerkTime`, decays) is in every controller record and in no
   dataset.
 - `ifcsCoreParams.spoolUpTime` (3 on all 277) is in the record and in no dataset.

@@ -10,6 +10,31 @@ What changed in the extractor and the published data, by day. Built from `git lo
 merges and "published sizes" doc commits are left out. Per-field detail lives in each
 [dataset note](datasets/README.md); plan progress in the [specs](plans/README.md).
 
+## 2026-12-28
+
+- **[game-ships](datasets/game-ships.md): `flight.speedWall`.** Per vehicle, how far the boosted speed
+  limits sit above `scmSpeed`: `headroomForward` / `headroomBackward` (m/s) and `ratioForward` /
+  `ratioBackward`, arithmetic on three record fields. Gladius: SCM 226, boosted forward 520 = +294 (×2.301),
+  backward 268 = +42 (×1.186). On all 1035 vehicles with `flight` (LIVE 5.0.205.51942); backward headroom is
+  negative on 67. Acceleration, time to the limit and the fall back to SCM are not in the records and are
+  not derived. Additive: stays `@1`. +173 kB (0.75 %). Not published yet.
+- **[game-ships](datasets/game-ships.md): `flightControllers[].model`, the rest of the flight controller
+  record.** Per controller (275, joined by `vehicles[].flight.controller`): the two limiter types,
+  `bootWaitTime` / `spoolUpTime`, `speedProfile` (its rate set and limiters), `accelerationData` (scales,
+  limiters, the two thrust power curves), `jerkProfile`, and `boostLegacy`, the `afterburner` block that
+  `flight.boost` does not read (Gladius: `angVelocityMultiplier` 1.2 / 1.2 / 1.2 against 1.15 / 1 / 1.15 in
+  `flight.boost`). Copied as recorded; which set the game uses is still the open question of
+  [flight-model-blocks](plans/specs/flight-model-blocks.md), which this does not settle or replace.
+  `vehicles[]` is unchanged. Every controller now has an entry (was 268 of 275). Additive: stays `@1`.
+  +975 kB (4.2 %; 4.98 % with `speedWall`). Not published yet.
+- **Dumps repo: commits and tags are by a bot.** `sc-gamedata publish` now writes every commit and
+  annotated tag in [sc-gamedata-dumps](https://github.com/voidput/sc-gamedata-dumps) as
+  `sc-gamedata-bot <bot@starorg.tools>` (override: `SC_DUMPS_AUTHOR_NAME`, `SC_DUMPS_AUTHOR_EMAIL`), unsigned,
+  whatever git identity and signing config the machine running it has. The published history (43 commits,
+  47 tags) was rewritten to the same identity on 2026-12-28: trees, dates and messages are unchanged, every
+  commit and tag sha is new, and the tag signatures are gone. A reader that cached a sha must resolve the
+  tag again. The push itself and the GitHub release still come from the publisher's GitHub login.
+
 ## 2026-12-23
 
 - **[game-starmap](datasets/game-starmap.md): `containerParent` and `rotationAxis`.** Each placed location now
@@ -18,7 +43,7 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
   a gateway station sits inside its jump point, the reverse of `parent`. Planets and moons gain
   `rotationAxis`, the container's `planetAxis` as written (`0,0,1` on all 28). `summary.contained` counts
   the first. Asked for by [snares](consumers/snares.md), whose in-game route plots stop at the container
-  parent. Additive: stays `@1`. Not yet published.
+  parent. Additive: stays `@1`. Published in LIVE 5.0.205.51942 revision 2 (2026-12-23).
 
 ## 2026-12-21
 
@@ -32,7 +57,26 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
   (`hullHealth / 2250`; the unit is not stated in the records). No aUEC repair price: the records read hold none.
   For rearm maths, **[game-ammo](datasets/game-ammo.md)** rounds gain `resource` and `conversionMicroScu` (a decoy or
   noise round is 503 micro-SCU, 1,988 per SCU) and **[game-ordnance](datasets/game-ordnance.md)** missiles, bombs and
-  mines `volumeMicroScu`. Additive: all four stay `@1`. Not yet published.
+  mines `volumeMicroScu`. Additive: all four stay `@1`. Published in LIVE 5.0.205.51942 revision 2 (2026-12-23).
+
+## 2026-12-20
+
+- **New published file `first-seen.json`:** the first published build of every blueprint and contract id,
+  at the root of the dumps repo (read it from `main`). Each id has `[firstSeen, firstLive, lastSeen?]` as
+  indexes into a version-ordered `builds[]` with the short game version and channel. Every publish
+  rebuilds it from all build tags. `sc-gamedata first-seen [file]` prints it from the local checkout. See
+  [what a published tag contains](datasets/README.md#what-a-published-tag-contains). Not yet committed or
+  published.
+
+## 2026-12-19
+
+- **[game-bodies](datasets/game-bodies.md): terrain lists, creatures and the surface map layout.** Each body
+  now names the ecosystems (landform tiles) its planet file lists, and Nyx I its geology sets, soils (with
+  `beach` / `stagnantWater`) and creature rows. New top-level `biomeTags` (what each `biomeMask` bit means,
+  inferred from the rows) and `surfaceMaps` (row 0 north, column 0 longitude 0; measured on Nyx I against
+  its surface locations). `terrainMaterial`, `heightScale` and `heightOffset` say where a body's global
+  textures are and how its elevation map reads. Additive: `game-bodies@1` stays. Not yet committed or
+  published.
 
 ## 2026-12-10
 

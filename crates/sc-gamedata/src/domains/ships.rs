@@ -50,6 +50,7 @@ use crate::domain::{Domain, DomainError, ParseContext, field};
 use crate::domains::components::{Component, index_containers, parse_component};
 use crate::domains::fire::parse_fire_item;
 use crate::entity::{component, referenced_name, vec};
+use crate::helpers_ships::atmospheric::AtmosphericRules;
 use crate::helpers_ships::item_common::{
     ResourceProfile, attach_def, health_resistances, item_identity, resource_states,
 };
@@ -57,7 +58,6 @@ use crate::helpers_ships::weapons::{
     MissileSummary, WeaponContext, WeaponSummary, index_ammo, parse_bomb, parse_missile,
     parse_weapon, total_damage,
 };
-use crate::helpers_ships::atmospheric::AtmosphericRules;
 use crate::helpers_ships::{at_map, number, round_to};
 use crate::localization::{LocRefs, Localization, is_placeholder_name, loc_refs, localize};
 use crate::output::js_key_order;
@@ -277,7 +277,8 @@ pub fn hull_repair(
     let mut seen: Vec<(&str, f64)> = Vec::new();
     for tool in tools {
         let ratio = tool.repair.as_ref().and_then(|r| r.health_to_ammo_ratio);
-        if let (Some(ratio), Some(capacity)) = (ratio, tool.canister_capacity.filter(|c| *c > 0.0)) {
+        if let (Some(ratio), Some(capacity)) = (ratio, tool.canister_capacity.filter(|c| *c > 0.0))
+        {
             // A skin of a tool already counted: same canister, same ratio.
             let key = (tool.canister.as_deref().unwrap_or_default(), ratio);
             if seen.contains(&key) {
@@ -408,7 +409,9 @@ pub fn hull_health(parts: &[HullPart]) -> Option<(f64, f64)> {
         let mut up = p.parent.as_deref();
         let mut hops = 0;
         while let Some(name) = up {
-            let Some(parent) = parts.iter().find(|x| x.name == name) else { break };
+            let Some(parent) = parts.iter().find(|x| x.name == name) else {
+                break;
+            };
             if parent.vital {
                 return true;
             }
@@ -421,7 +424,11 @@ pub fn hull_health(parts: &[HullPart]) -> Option<(f64, f64)> {
         false
     };
     let main = parts.iter().find(|p| p.vital && !vital_ancestor(p))?;
-    let min = parts.iter().filter(|p| p.vital).map(|p| p.health).fold(f64::INFINITY, f64::min);
+    let min = parts
+        .iter()
+        .filter(|p| p.vital)
+        .map(|p| p.health)
+        .fold(f64::INFINITY, f64::min);
     Some((main.health, min))
 }
 
@@ -454,7 +461,11 @@ pub fn xml_port_control(root: &crate::cryxml::XmlNode) -> Vec<PortControl> {
                 node.children.iter().find(|c| c.tag == "ItemPort"),
             ) {
                 let def = port.children.iter().find(|c| c.tag == "ControllerDef");
-                let text = |v: Option<&str>| v.map(str::trim).filter(|v| !v.is_empty()).map(str::to_string);
+                let text = |v: Option<&str>| {
+                    v.map(str::trim)
+                        .filter(|v| !v.is_empty())
+                        .map(str::to_string)
+                };
                 let entry = PortControl {
                     port: name.to_string(),
                     tags: text(def.and_then(|d| d.attr("controllableTags"))),
@@ -506,7 +517,11 @@ pub fn xml_hull_parts(root: &crate::cryxml::XmlNode) -> Vec<HullPart> {
             .flat_map(|c| c.children.iter())
             .filter(|b| b.tag == "DamageBehavior" && b.attr("class") == Some("Group"))
             .flat_map(|b| b.children.iter())
-            .any(|g| g.tag == "Group" && g.attr("name").is_some_and(|n| n.eq_ignore_ascii_case("Destroy")))
+            .any(|g| {
+                g.tag == "Group"
+                    && g.attr("name")
+                        .is_some_and(|n| n.eq_ignore_ascii_case("Destroy"))
+            })
     }
     fn walk(node: &XmlNode, parent: Option<&str>, out: &mut Vec<HullPart>) {
         if node.tag == "Modifications" {
@@ -517,8 +532,13 @@ pub fn xml_hull_parts(root: &crate::cryxml::XmlNode) -> Vec<HullPart> {
             if node.attr("skipPart") == Some("1") {
                 return;
             }
-            let health = node.attr("damageMax").and_then(|v| v.trim().parse::<f64>().ok());
-            if let (Some(name), Some(health)) = (node.attr("name").filter(|n| !n.is_empty()), health.filter(|h| *h > 0.0)) {
+            let health = node
+                .attr("damageMax")
+                .and_then(|v| v.trim().parse::<f64>().ok());
+            if let (Some(name), Some(health)) = (
+                node.attr("name").filter(|n| !n.is_empty()),
+                health.filter(|h| *h > 0.0),
+            ) {
                 out.push(HullPart {
                     name: name.to_string(),
                     health,
@@ -559,12 +579,17 @@ fn gun_station(
     // A gimbal mount is itself a `Turret` item with turret params: it is the gun's mount,
     // not the turret someone sits in, so the search goes past it.
     let is_turret = |i: usize| {
-        ctx.items.get(&entries[i].item.to_lowercase()).is_some_and(|r| {
-            let def = attach_def(r);
-            matches!(str_(def.get("Type")), Some("Turret" | "TurretBase"))
-                && component(r, "SCItemTurretParams").is_some()
-                && !str_(def.get("Tags")).unwrap_or("").split_whitespace().any(|t| t == "gimbalMount")
-        })
+        ctx.items
+            .get(&entries[i].item.to_lowercase())
+            .is_some_and(|r| {
+                let def = attach_def(r);
+                matches!(str_(def.get("Type")), Some("Turret" | "TurretBase"))
+                    && component(r, "SCItemTurretParams").is_some()
+                    && !str_(def.get("Tags"))
+                        .unwrap_or("")
+                        .split_whitespace()
+                        .any(|t| t == "gimbalMount")
+            })
     };
     while let Some(p) = entries[top].parent {
         top = p;
@@ -609,10 +634,18 @@ fn gun_station(
         ("control", Some(s(control))),
         (
             "turret",
-            turret_at.filter(|_| control != "pilot").map(|t| s(&entries[t].item)),
+            turret_at
+                .filter(|_| control != "pilot")
+                .map(|t| s(&entries[t].item)),
         ),
-        ("controllableTags", xml.and_then(|p| p.tags.as_deref()).map(s)),
-        ("defaultWeaponGroup", xml.and_then(|p| p.weapon_group.as_deref()).map(s)),
+        (
+            "controllableTags",
+            xml.and_then(|p| p.tags.as_deref()).map(s),
+        ),
+        (
+            "defaultWeaponGroup",
+            xml.and_then(|p| p.weapon_group.as_deref()).map(s),
+        ),
     ])
 }
 
@@ -640,6 +673,9 @@ pub struct Flight {
     pub boost_speed_forward: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub boost_speed_backward: Option<f64>,
+    /// How far the boosted speed limits sit above `scm_speed`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speed_wall: Option<SpeedWall>,
     /// Degrees per second.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pitch: Option<f64>,
@@ -674,6 +710,39 @@ pub struct Flight {
     /// `afterburnerNew` beyond the capacitor figures.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub boost: Option<Boost>,
+}
+
+/// `flight.speedWall`: the boosted speed limits against `scmSpeed`, arithmetic on three
+/// record fields. `headroom*` is the limit minus `scmSpeed` (negative when boosting
+/// backward is capped below it), `ratio*` the limit over `scmSpeed` (3 dp).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpeedWall {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub headroom_forward: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub headroom_backward: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ratio_forward: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ratio_backward: Option<f64>,
+}
+
+impl SpeedWall {
+    /// `None` without a positive `scm` or without either boosted limit.
+    fn of(scm: Option<f64>, forward: Option<f64>, backward: Option<f64>) -> Option<Self> {
+        let scm = scm.filter(|s| *s > 0.0)?;
+        if forward.is_none() && backward.is_none() {
+            return None;
+        }
+        let round3 = |v: f64| (v * 1000.0).round() / 1000.0;
+        Some(SpeedWall {
+            headroom_forward: forward.map(|f| round2(f - scm)),
+            headroom_backward: backward.map(|b| round2(b - scm)),
+            ratio_forward: forward.map(|f| round3(f / scm)),
+            ratio_backward: backward.map(|b| round3(b / scm)),
+        })
+    }
 }
 
 /// `IFCSParams.afterburnerNew` fields besides `boostCapacitor`. Vectors are x/y/z as
@@ -822,7 +891,10 @@ pub fn parse_damage_model(record: &GameRecord) -> Option<DamageModel> {
 }
 
 /// The emitter of the first `ShieldController` in a vehicle's stock loadout.
-pub fn parse_shield_emitter(record: &GameRecord, items: &HashMap<String, &GameRecord>) -> Option<ShieldEmitter> {
+pub fn parse_shield_emitter(
+    record: &GameRecord,
+    items: &HashMap<String, &GameRecord>,
+) -> Option<ShieldEmitter> {
     loadout_entries(record).iter().find_map(|e| {
         let item = items.get(&e.item.to_lowercase())?;
         if str_(attach_def(item).get("Type")) != Some("ShieldController") {
@@ -851,12 +923,16 @@ pub fn parse_game_mode_rules(records: &RecordSet) -> Map<String, Value> {
                 r.short_name.as_str(),
                 GameModeRules {
                     ship_destruction_health_threshold: num(p.get("shipDestructionHealthThreshold")),
-                    ship_destruction_buffer_multiplier: num(p.get("shipDestructionBufferMultiplier")),
+                    ship_destruction_buffer_multiplier: num(
+                        p.get("shipDestructionBufferMultiplier")
+                    ),
                     enable_experimental_armor_penetration: b("enableExperimentalArmorPenetration"),
                     ship_pass_destroyed_part_damage_to_component: b(
                         "shipPassDestroyedPartDamageToComponent",
                     ),
-                    ship_pass_destroyed_part_damage_to_child: b("shipPassDestroyedPartDamageToChild"),
+                    ship_pass_destroyed_part_damage_to_child: b(
+                        "shipPassDestroyedPartDamageToChild",
+                    ),
                 },
             ))
         })
@@ -923,7 +999,7 @@ fn parse_hull(record: &GameRecord) -> Option<Hull> {
     let health = component(record, "SHealthComponentParams");
     let hull = Hull {
         damage_normalization: num(
-            vehicle.and_then(|v| v.get("vehicleHullDamageNormalizationValue")),
+            vehicle.and_then(|v| v.get("vehicleHullDamageNormalizationValue"))
         ),
         resistances: health_resistances(health.and_then(|h| h.get("DamageResistances"))),
         health: None,
@@ -944,7 +1020,9 @@ pub struct Entry {
 /// `loadoutEntries`: flatten the loadout tree, depth first, keeping each entry's parent.
 pub fn loadout_entries(record: &GameRecord) -> Vec<Entry> {
     fn walk(loadout: Option<&Value>, parent: Option<usize>, out: &mut Vec<Entry>) {
-        let Some(entries) = loadout.and_then(|l| at(l, "entries")).and_then(Value::as_array)
+        let Some(entries) = loadout
+            .and_then(|l| at(l, "entries"))
+            .and_then(Value::as_array)
         else {
             return;
         };
@@ -979,7 +1057,10 @@ pub fn loadout_entries(record: &GameRecord) -> Vec<Entry> {
 /// (`SItemPortDefaultItemDef.entityClass`), as the game spawns it. The Eclipse is one: it
 /// mounts `MRCK_S09_AEGS_Eclipse` with `loadout: null`, and the rack's three ports default
 /// to the Argos IX. `items`: lower-case short name -> ship item record.
-pub fn stock_loadout_entries(record: &GameRecord, items: &HashMap<String, &GameRecord>) -> Vec<Entry> {
+pub fn stock_loadout_entries(
+    record: &GameRecord,
+    items: &HashMap<String, &GameRecord>,
+) -> Vec<Entry> {
     let mut out = loadout_entries(record);
     for i in 0..out.len() {
         if out.iter().any(|c| c.parent == Some(i)) {
@@ -988,7 +1069,10 @@ pub fn stock_loadout_entries(record: &GameRecord, items: &HashMap<String, &GameR
         let Some(rack) = items.get(&out[i].item.to_lowercase()) else {
             continue;
         };
-        if !matches!(str_(attach_def(rack).get("Type")), Some("MissileLauncher" | "BombLauncher")) {
+        if !matches!(
+            str_(attach_def(rack).get("Type")),
+            Some("MissileLauncher" | "BombLauncher")
+        ) {
             continue;
         }
         let Some(ports) = component(rack, "SItemPortContainerComponentParams")
@@ -999,7 +1083,8 @@ pub fn stock_loadout_entries(record: &GameRecord, items: &HashMap<String, &GameR
         };
         for p in ports {
             let item = referenced_name(p.get("defaultItem").and_then(|d| d.get("entityClass")));
-            if let (Some(item), Some(port)) = (item.filter(|s| !s.is_empty()), str_(p.get("Name"))) {
+            if let (Some(item), Some(port)) = (item.filter(|s| !s.is_empty()), str_(p.get("Name")))
+            {
                 out.push(Entry {
                     port: port.to_string(),
                     item: item.to_string(),
@@ -1136,12 +1221,16 @@ pub fn parse_flight(controller: &GameRecord) -> Option<Flight> {
         || capacitor.regen_per_second.is_some()
         || capacitor.regen_delay.is_some();
     let a = |k: &str| num(angular.and_then(|a| at(a, k)));
+    let scm_speed = num(ifcs.get("scmSpeed"));
+    let boost_speed_forward = num(ifcs.get("boostSpeedForward"));
+    let boost_speed_backward = num(ifcs.get("boostSpeedBackward"));
     Some(Flight {
         controller: controller.short_name.clone(),
-        scm_speed: num(ifcs.get("scmSpeed")),
+        scm_speed,
         max_speed: num(ifcs.get("maxSpeed")),
-        boost_speed_forward: num(ifcs.get("boostSpeedForward")),
-        boost_speed_backward: num(ifcs.get("boostSpeedBackward")),
+        boost_speed_forward,
+        boost_speed_backward,
+        speed_wall: SpeedWall::of(scm_speed, boost_speed_forward, boost_speed_backward),
         // IFCS axes: x is pitch, y is roll, z is yaw.
         pitch: a("x"),
         yaw: a("z"),
@@ -1164,6 +1253,127 @@ pub fn parse_flight(controller: &GameRecord) -> Option<Flight> {
         angular_accel_decay: num(ifcs.get("angularAccelDecay")),
         boost: parse_boost(boost, capacitor.max),
     })
+}
+
+/// `flightControllers[name].model`: the rest of `IFCSParams` as recorded, per controller
+/// because many vehicles share one. The limiter types, the core timings, the second rate
+/// and acceleration set (`speedProfile`, `accelerationData`, `jerkProfile`) and the other
+/// boost block (`afterburner`, as `boostLegacy`). `vehicles[].flight` holds the rest.
+pub fn flight_rest(controller: &GameRecord) -> Option<Map<String, Value>> {
+    let ifcs = component(controller, "IFCSParams")?;
+    let mut out = Map::new();
+    let mut put = |key: &str, value: Option<Value>| {
+        if let Some(v) = value {
+            out.insert(key.to_string(), v);
+        }
+    };
+    let text = |k: &str| str_(ifcs.get(k)).map(|s| Value::String(s.to_string()));
+    let core = |k: &str| {
+        at_map(ifcs, &format!("ifcsCoreParams.{k}"))
+            .filter(|v| v.is_number())
+            .cloned()
+    };
+    put("linearLimiterType", text("linearLimiterType"));
+    put("pitchYawLimiterType", text("pitchYawLimiterType"));
+    put("bootWaitTime", core("bootWaitTime"));
+    put("spoolUpTime", core("spoolUpTime"));
+    put(
+        "speedProfile",
+        copy_fields(
+            ifcs.get("speedProfile"),
+            &[
+                "angularVelocity",
+                "linearVelocityLimiter",
+                "angularVelocityLimiter",
+            ],
+        )
+        .map(Value::Object),
+    );
+    put(
+        "accelerationData",
+        copy_fields(
+            ifcs.get("accelerationData"),
+            &[
+                "linearAccelerationLimiterDefault",
+                "positiveLinearScale",
+                "negativeLinearScale",
+                "linearThrustPowerAssignmentModifier",
+                "angularAccelerationLimiter",
+                "positiveAngularScale",
+                "negativeAngularScale",
+                "angularThrustPowerAssignmentModifier",
+            ],
+        )
+        .map(Value::Object),
+    );
+    put(
+        "jerkProfile",
+        copy_fields(
+            ifcs.get("jerkProfile"),
+            &[
+                "linJerkTime",
+                "linAccelerationDecay",
+                "angJerkTime",
+                "angAccelerationDecay",
+            ],
+        )
+        .map(Value::Object),
+    );
+    put(
+        "boostLegacy",
+        parse_boost_legacy(ifcs.get("afterburner")).map(Value::Object),
+    );
+    (!out.is_empty()).then_some(out)
+}
+
+/// `fields` of a record struct as recorded, in that order: numbers and strings copied,
+/// a Vec3 as `{x, y, z}`, a `BezierCurve` as its `points` (`[{x, y}, ...]`). Fields that
+/// are missing, null or of another shape are left out; `None` when nothing is left.
+fn copy_fields(block: Option<&Value>, fields: &[&str]) -> Option<Map<String, Value>> {
+    let block = block?.as_object()?;
+    let mut out = Map::new();
+    for field in fields {
+        let copied = match block.get(*field) {
+            Some(v @ (Value::Number(_) | Value::String(_))) => Some(v.clone()),
+            Some(Value::Object(o)) => match o.get("points") {
+                Some(points) => Some(Value::Array(
+                    array(Some(points))
+                        .iter()
+                        .filter_map(|p| vec(Some(p)).map(Value::Object))
+                        .collect(),
+                )),
+                None => vec(block.get(*field)).map(Value::Object),
+            },
+            _ => None,
+        };
+        if let Some(v) = copied {
+            out.insert((*field).to_string(), v);
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// `flight.boostLegacy`: the `afterburner` block (the one `flight.boost` does not read),
+/// with the same keys as `flight.boost` and its capacitor figures under `capacitor`. No
+/// duration estimate.
+fn parse_boost_legacy(block: Option<&Value>) -> Option<Map<String, Value>> {
+    let ab = block.filter(|b| b.is_object())?;
+    let mut out = match serde_json::to_value(parse_boost(Some(ab), None)?) {
+        Ok(Value::Object(o)) => o,
+        _ => Map::new(),
+    };
+    let n = |k: &str| num(ab.get(k));
+    let capacitor = BoostCapacitor {
+        max: n("capacitorMax"),
+        regen_per_second: n("capacitorRegenPerSec"),
+        regen_delay: n("capacitorRegenDelayAfterUse"),
+    };
+    if let Ok(Value::Object(c)) = serde_json::to_value(&capacitor)
+        && !c.is_empty()
+    {
+        out.insert("capacitor".into(), Value::Object(c));
+    }
+    (!out.is_empty()).then_some(out)
 }
 
 /// `flight.boost`: `afterburnerNew` beyond the capacitor, with the boost duration estimate.
@@ -1294,9 +1504,7 @@ pub fn parse_weapon_capacitor_buff(
     ] {
         out.insert(key.to_string(), number(num(modifier.get(field))?));
     }
-    out.values()
-        .any(|v| v.as_f64() != Some(1.0))
-        .then_some(out)
+    out.values().any(|v| v.as_f64() != Some(1.0)).then_some(out)
 }
 
 /// Whether a vehicle's stock loadout carries a salvage head, by the rules [`parse_loadout`]
@@ -1382,7 +1590,8 @@ fn by_state(parts: &[&[(String, ResourceProfile)]]) -> Option<Map<String, Value>
             ("ir", total(|p| p.ir)),
         ]);
         // Another state that sums to the same figures as Online says nothing new.
-        let same_as_online = name != "Online" && out.get("Online") == Some(&Value::Object(row.clone()));
+        let same_as_online =
+            name != "Online" && out.get("Online") == Some(&Value::Object(row.clone()));
         if !row.is_empty() && !same_as_online {
             out.insert(name.to_string(), Value::Object(row));
         }
@@ -1613,9 +1822,7 @@ pub fn parse_loadout(record: &GameRecord, ctx: &VehicleContext<'_>) -> Resolved 
             }
             Some(t) if GUN_TYPES.contains(&t) => {
                 let weapon = ctx.weapons.get(&key);
-                let name = weapon
-                    .map(|w| w.name.clone())
-                    .or_else(|| base_name.clone());
+                let name = weapon.map(|w| w.name.clone()).or_else(|| base_name.clone());
                 let size = weapon.and_then(|w| w.size).or(base_size);
                 push(
                     &mut loadout,
@@ -1628,7 +1835,9 @@ pub fn parse_loadout(record: &GameRecord, ctx: &VehicleContext<'_>) -> Resolved 
                         ("dps", weapon.and_then(|w| w.dps).map(number)),
                         (
                             "stations",
-                            Some(Value::Array(vec![Value::Object(gun_station(&entries, index, record, ctx))])),
+                            Some(Value::Array(vec![Value::Object(gun_station(
+                                &entries, index, record, ctx,
+                            ))])),
                         ),
                     ]),
                 );
@@ -1722,7 +1931,11 @@ pub fn parse_loadout(record: &GameRecord, ctx: &VehicleContext<'_>) -> Resolved 
                 "Main" => is_main && !is_retro,
                 _ => !is_main && !is_retro,
             };
-            if matches { c.stat("thrustCapacity") } else { None }
+            if matches {
+                c.stat("thrustCapacity")
+            } else {
+                None
+            }
         }))
     };
     let armor_item = loadout
@@ -1907,12 +2120,15 @@ pub fn parse_vehicle(
         insurance: parse_insurance(record),
         repair: ctx.and_then(|c| {
             let key = c.xml_hull.get(&record.short_name.to_lowercase())?;
-            hull_repair(c.hull_definitions.get(key)?, &c.repair_tools, &c.repair_services)
+            hull_repair(
+                c.hull_definitions.get(key)?,
+                &c.repair_tools,
+                &c.repair_services,
+            )
         }),
         services: parse_services(record, ctx.map(|c| c.records)),
-        cross_section: vec(component(record, "SSCSignatureSystemParams").and_then(|c| {
-            at_map(c, "radarProperties.crossSectionParams.crossSection")
-        })),
+        cross_section: vec(component(record, "SSCSignatureSystemParams")
+            .and_then(|c| at_map(c, "radarProperties.crossSectionParams.crossSection"))),
         loadout: resolved.loadout,
         totals: resolved.totals,
         flight: resolved.flight,
@@ -1954,8 +2170,7 @@ pub fn build_vehicle_context<'a>(
                 states.insert(key.clone(), s);
             }
         }
-        if parse_fire_item(record, localization)
-            .is_some_and(|f| f.health.is_some_and(|h| h != 0.0))
+        if parse_fire_item(record, localization).is_some_and(|f| f.health.is_some_and(|h| h != 0.0))
         {
             fire_parts.insert(key.clone());
         }
@@ -2096,11 +2311,19 @@ impl Domain for Ships {
         let entities = index_entities(ctx.records);
         let mut context = build_vehicle_context(ctx.records, ctx.localization, &entities);
         let mut defs = crate::domains::paints::Definitions::new(ctx.files);
-        for r in ctx.records.iter().filter(|r| is_vehicle_path(&r.record_path)) {
+        for r in ctx
+            .records
+            .iter()
+            .filter(|r| is_vehicle_path(&r.record_path))
+        {
             let params = component(r, "VehicleComponentParams");
-            let attr = |k: &str| params.and_then(|p| str_(p.get(k))).filter(|v| !v.is_empty());
-            if let Some((root, _)) = attr("vehicleDefinition")
-                .and_then(|d| defs.root(d, attr("modification")))
+            let attr = |k: &str| {
+                params
+                    .and_then(|p| str_(p.get(k)))
+                    .filter(|v| !v.is_empty())
+            };
+            if let Some((root, _)) =
+                attr("vehicleDefinition").and_then(|d| defs.root(d, attr("modification")))
             {
                 context.xml_ports.insert(
                     r.short_name.to_lowercase(),
@@ -2115,7 +2338,9 @@ impl Domain for Ships {
                         Some(m) => format!("{stem}#{m}"),
                         None => stem.to_string(),
                     };
-                    context.xml_hull.insert(r.short_name.to_lowercase(), key.clone());
+                    context
+                        .xml_hull
+                        .insert(r.short_name.to_lowercase(), key.clone());
                     context.hull_definitions.entry(key).or_insert(parts);
                 }
                 context
@@ -2134,7 +2359,8 @@ impl Domain for Ships {
         // Atmospheric flight: what most controllers share goes to the rules; a controller
         // keeps its surfaces and its differences, once, under its name (`flight.controller`
         // of the vehicles that use it). Controllers in name order, so a tie is stable.
-        let mut controllers: Vec<&GameRecord> = index_ship_items(ctx.records).into_values().collect();
+        let mut controllers: Vec<&GameRecord> =
+            index_ship_items(ctx.records).into_values().collect();
         controllers.sort_by(|a, b| a.short_name.cmp(&b.short_name));
         let atmospheric = AtmosphericRules::build(controllers.iter().copied());
         let mut flight_controllers = Map::new();
@@ -2146,12 +2372,18 @@ impl Domain for Ships {
             if let Some(differences) = atmospheric.differences(controller) {
                 entry.insert("atmospheric".into(), Value::Object(differences));
             }
+            if let Some(model) = flight_rest(controller) {
+                entry.insert("model".into(), Value::Object(model));
+            }
             if !entry.is_empty() {
                 flight_controllers.insert(controller.short_name.clone(), Value::Object(entry));
             }
         }
 
-        let named: Vec<&Vehicle> = vehicles.iter().filter(|v| v.is_template.is_none()).collect();
+        let named: Vec<&Vehicle> = vehicles
+            .iter()
+            .filter(|v| v.is_template.is_none())
+            .collect();
         let mut by_manufacturer = Map::new();
         let mut by_role = Map::new();
         for v in &named {
@@ -2195,7 +2427,10 @@ impl Domain for Ships {
             body.insert("rules".into(), Value::Object(rules));
         }
         if !flight_controllers.is_empty() {
-            body.insert("flightControllers".into(), Value::Object(flight_controllers));
+            body.insert(
+                "flightControllers".into(),
+                Value::Object(flight_controllers),
+            );
         }
         Ok(body)
     }
@@ -2224,9 +2459,17 @@ mod tests {
         .unwrap()
     }
 
-    fn ship_item(short: &str, dir: &str, ty: &str, name_key: &str, extra: Vec<Value>) -> GameRecord {
-        let mut list = vec![json!({"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": ty,
-            "SubType": "UNDEFINED", "Size": 1, "Localization": {"Name": name_key}}})];
+    fn ship_item(
+        short: &str,
+        dir: &str,
+        ty: &str,
+        name_key: &str,
+        extra: Vec<Value>,
+    ) -> GameRecord {
+        let mut list = vec![
+            json!({"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": ty,
+            "SubType": "UNDEFINED", "Size": 1, "Localization": {"Name": name_key}}}),
+        ];
         list.extend(extra);
         record(
             short,
@@ -2316,8 +2559,12 @@ mod tests {
         let item = |short: &str, ty: &str, extra: Vec<Value>| {
             ship_item(short, &short.to_lowercase(), ty, "@x", extra)
         };
-        let qd = item("QDRV_T", "QuantumDrive", vec![json!({"_Type_": "SItemPortContainerComponentParams",
-            "Ports": [port("hardpoint_jump_drive", "$uneditable invisible")]})]);
+        let qd = item(
+            "QDRV_T",
+            "QuantumDrive",
+            vec![json!({"_Type_": "SItemPortContainerComponentParams",
+            "Ports": [port("hardpoint_jump_drive", "$uneditable invisible")]})],
+        );
         let set = RecordSet::new(vec![
             ship.clone(),
             item("POWR_T", "PowerPlant", vec![]),
@@ -2331,17 +2578,29 @@ mod tests {
         let mut ctx = build_vehicle_context(&set, &loc, &entities);
         ctx.xml_ports.insert(
             "test_ship".into(),
-            HashMap::from([("hardpoint_radar".to_string(), vec!["invisible".to_string(), "editable".to_string()])]),
+            HashMap::from([(
+                "hardpoint_radar".to_string(),
+                vec!["invisible".to_string(), "editable".to_string()],
+            )]),
         );
         let l = Value::Object(parse_loadout(&ship, &ctx).loadout.unwrap());
-        assert_eq!(l["powerPlants"][0]["ports"], json!([{"name": "hardpoint_power_plant", "flags": ["uneditable"]}]));
-        assert_eq!(l["radars"][0]["ports"], json!([{"name": "hardpoint_radar", "flags": ["invisible", "editable"]}]));
+        assert_eq!(
+            l["powerPlants"][0]["ports"],
+            json!([{"name": "hardpoint_power_plant", "flags": ["uneditable"]}])
+        );
+        assert_eq!(
+            l["radars"][0]["ports"],
+            json!([{"name": "hardpoint_radar", "flags": ["invisible", "editable"]}])
+        );
         assert_eq!(l["coolers"][0]["count"], json!(2.0));
         assert_eq!(
             l["coolers"][0]["ports"],
             json!([{"name": "hardpoint_cooler_a"}, {"name": "hardpoint_cooler_b"}])
         );
-        assert_eq!(l["quantumDrives"][0]["ports"], json!([{"name": "hardpoint_qd", "flags": []}]));
+        assert_eq!(
+            l["quantumDrives"][0]["ports"],
+            json!([{"name": "hardpoint_qd", "flags": []}])
+        );
         assert_eq!(
             l["jumpDrives"][0]["ports"],
             json!([{"name": "hardpoint_jump_drive", "flags": ["$uneditable", "invisible"]}])
@@ -2415,7 +2674,11 @@ mod tests {
             }),
             salvage: None,
         };
-        let tools = [tool("a", Some(0.1)), tool("a_skin", Some(0.1)), tool("head", None)];
+        let tools = [
+            tool("a", Some(0.1)),
+            tool("a_skin", Some(0.1)),
+            tool("head", None),
+        ];
         let service = |ty: &str, per_unit: f64| crate::domains::salvage::RepairService {
             area: format!("area_{ty}"),
             ty: ty.into(),
@@ -2424,9 +2687,13 @@ mod tests {
             commodity: Some("RMC".into()),
             service_delay_time: None,
         };
-        let services = [service("RepairService", 10.0), service("RepairShipServiceDef", 2250.0)];
+        let services = [
+            service("RepairService", 10.0),
+            service("RepairShipServiceDef", 2250.0),
+        ];
         assert_eq!(
-            serde_json::to_value(hull_repair(&[part(6000.0), part(110.0)], &tools, &services)).unwrap(),
+            serde_json::to_value(hull_repair(&[part(6000.0), part(110.0)], &tools, &services))
+                .unwrap(),
             json!({"hullHealth": 6110.0, "parts": 2, "canistersEstimate": {"a": 0.81},
                    "shipServiceEstimate": {"service": "area_RepairShipServiceDef", "commodity": "RMC", "units": 2.72}})
         );
@@ -2459,10 +2726,17 @@ mod tests {
             vital,
         };
         // nose first in the file and vital, but under the vital body: the body is the main part
-        let nested = [part("body", 7000.0, None, true), part("nose", 7800.0, Some("body"), true), part("wing", 900.0, Some("body"), false)];
+        let nested = [
+            part("body", 7000.0, None, true),
+            part("nose", 7800.0, Some("body"), true),
+            part("wing", 900.0, Some("body"), false),
+        ];
         assert_eq!(hull_health(&nested), Some((7000.0, 7000.0)));
         // two vital parts side by side: the first is the main one, the weaker one is the minimum
-        let siblings = [part("geo_nose", 3000.0, None, true), part("geo_tail", 1000.0, None, true)];
+        let siblings = [
+            part("geo_nose", 3000.0, None, true),
+            part("geo_tail", 1000.0, None, true),
+        ];
         assert_eq!(hull_health(&siblings), Some((3000.0, 1000.0)));
         assert_eq!(hull_health(&[part("wing", 900.0, None, false)]), None);
     }
@@ -2480,8 +2754,24 @@ mod tests {
         .unwrap();
         let got = xml_port_control(&root);
         assert_eq!(got.len(), 3);
-        assert_eq!(got[0], PortControl { port: "hardpoint_seat_pilot".into(), tags: Some("pilotSeat".into()), weapon_group: None, user: true });
-        assert_eq!(got[1], PortControl { port: "hardpoint_weapon_left".into(), tags: Some("pilotSeat".into()), weapon_group: Some("1".into()), user: false });
+        assert_eq!(
+            got[0],
+            PortControl {
+                port: "hardpoint_seat_pilot".into(),
+                tags: Some("pilotSeat".into()),
+                weapon_group: None,
+                user: true
+            }
+        );
+        assert_eq!(
+            got[1],
+            PortControl {
+                port: "hardpoint_weapon_left".into(),
+                tags: Some("pilotSeat".into()),
+                weapon_group: Some("1".into()),
+                user: false
+            }
+        );
         assert_eq!(got[2].weapon_group, None);
     }
 
@@ -2495,31 +2785,81 @@ mod tests {
         .unwrap();
         RecordSet::new(vec![
             gladius(),
-            ship_item("KLWE_LaserRepeater_S3", "weapons", "WeaponGun", "@item_NamePanther", vec![
-                json!({"_Type_": "SCItemWeaponComponentParams", "fireActions": [{"_Type_": "SWeaponActionFireSingleParams",
+            ship_item(
+                "KLWE_LaserRepeater_S3",
+                "weapons",
+                "WeaponGun",
+                "@item_NamePanther",
+                vec![
+                    json!({"_Type_": "SCItemWeaponComponentParams", "fireActions": [{"_Type_": "SWeaponActionFireSingleParams",
                     "name": "Fire", "fireRate": 600, "launchParams": {"pelletCount": 1}}]}),
-                json!({"_Type_": "SAmmoContainerComponentParams", "maxAmmoCount": 0,
+                    json!({"_Type_": "SAmmoContainerComponentParams", "maxAmmoCount": 0,
                     "ammoParamsRecord": "file://./x/ammoparams.klwe_laserrepeater_s3_ammo.json"}),
-            ]),
-            ship_item("Mount_Gimbal_S3", "weapon_mounts/gimbal", "Turret", "@item_NameMount", vec![]),
-            ship_item("SHLD_GODI_S01_AllStop_SCItem", "shieldgenerator", "Shield", "@item_NameAllStop", vec![
-                json!({"_Type_": "SCItemShieldGeneratorParams", "MaxShieldHealth": 3168, "MaxShieldRegen": 602}),
-            ]),
-            ship_item("POWR_AEGS_S01_Regulus_SCItem", "powerplant", "PowerPlant", "@item_NameRegulus", vec![
-                json!({"_Type_": "ItemResourceComponentParams", "states": [{"name": "Online", "deltas": [
+                ],
+            ),
+            ship_item(
+                "Mount_Gimbal_S3",
+                "weapon_mounts/gimbal",
+                "Turret",
+                "@item_NameMount",
+                vec![],
+            ),
+            ship_item(
+                "SHLD_GODI_S01_AllStop_SCItem",
+                "shieldgenerator",
+                "Shield",
+                "@item_NameAllStop",
+                vec![
+                    json!({"_Type_": "SCItemShieldGeneratorParams", "MaxShieldHealth": 3168, "MaxShieldRegen": 602}),
+                ],
+            ),
+            ship_item(
+                "POWR_AEGS_S01_Regulus_SCItem",
+                "powerplant",
+                "PowerPlant",
+                "@item_NameRegulus",
+                vec![
+                    json!({"_Type_": "ItemResourceComponentParams", "states": [{"name": "Online", "deltas": [
                     {"generation": {"resource": "Power", "resourceAmountPerSecond": {"units": 16}}}]}]}),
-            ]),
-            ship_item("MRCK_S03_BEHR_Single_S03", "missile_racks", "MissileLauncher", "@item_NameRack", vec![]),
-            ship_item("MISL_S03_CS_FSKI_Arrester", "weapons", "Missile", "@item_NameArrester", vec![
-                json!({"_Type_": "SCItemMissileParams", "explosionParams": {"damage": {"_Type_": "DamageInfo", "DamagePhysical": 3200}}}),
-            ]),
-            ship_item("AEGS_Gladius_Thruster_Main", "thrusters", "MainThruster", "@x", vec![
-                json!({"_Type_": "SCItemThrusterParams", "thrustCapacity": 2324002}),
-            ]),
-            ship_item("AEGS_Gladius_Thruster_Retro", "thrusters", "ManneuverThruster", "@x", vec![
-                json!({"_Type_": "SCItemThrusterParams", "thrustCapacity": 500000}),
-            ]),
-            ship_item("AEGS_Gladius_SCItem_Seat_Pilot", "seat", "Seat", "@x", vec![]),
+                ],
+            ),
+            ship_item(
+                "MRCK_S03_BEHR_Single_S03",
+                "missile_racks",
+                "MissileLauncher",
+                "@item_NameRack",
+                vec![],
+            ),
+            ship_item(
+                "MISL_S03_CS_FSKI_Arrester",
+                "weapons",
+                "Missile",
+                "@item_NameArrester",
+                vec![
+                    json!({"_Type_": "SCItemMissileParams", "explosionParams": {"damage": {"_Type_": "DamageInfo", "DamagePhysical": 3200}}}),
+                ],
+            ),
+            ship_item(
+                "AEGS_Gladius_Thruster_Main",
+                "thrusters",
+                "MainThruster",
+                "@x",
+                vec![json!({"_Type_": "SCItemThrusterParams", "thrustCapacity": 2324002})],
+            ),
+            ship_item(
+                "AEGS_Gladius_Thruster_Retro",
+                "thrusters",
+                "ManneuverThruster",
+                "@x",
+                vec![json!({"_Type_": "SCItemThrusterParams", "thrustCapacity": 500000})],
+            ),
+            ship_item(
+                "AEGS_Gladius_SCItem_Seat_Pilot",
+                "seat",
+                "Seat",
+                "@x",
+                vec![],
+            ),
             ammo,
         ])
     }
@@ -2528,7 +2868,10 @@ mod tests {
     fn loadout_entries_flatten_the_tree_and_keep_parents() {
         let g = gladius();
         let entries = loadout_entries(&g);
-        let panther: Vec<&Entry> = entries.iter().filter(|e| e.item == "klwe_laserrepeater_s3").collect();
+        let panther: Vec<&Entry> = entries
+            .iter()
+            .filter(|e| e.item == "klwe_laserrepeater_s3")
+            .collect();
         assert_eq!(panther.len(), 3);
         assert_eq!(entries[panther[0].parent.unwrap()].item, "mount_gimbal_s3");
         assert!(!entries.iter().any(|e| e.port == "hardpoint_paint"));
@@ -2536,38 +2879,63 @@ mod tests {
 
     #[test]
     fn an_empty_rack_is_filled_from_its_ports_default_items() {
-        let port = |name: &str, default: &str| json!({"_Type_": "SItemPortDef", "Name": name,
-            "defaultItem": {"_Type_": "SItemPortDefaultItemDef", "entityClass": format!("file://./x/{default}.json")}});
-        let rack = ship_item("MRCK_S09_Test", "missile_racks", "MissileLauncher", "@x", vec![
-            json!({"_Type_": "SItemPortContainerComponentParams", "Ports": [
+        let port = |name: &str, default: &str| {
+            json!({"_Type_": "SItemPortDef", "Name": name,
+            "defaultItem": {"_Type_": "SItemPortDefaultItemDef", "entityClass": format!("file://./x/{default}.json")}})
+        };
+        let rack = ship_item(
+            "MRCK_S09_Test",
+            "missile_racks",
+            "MissileLauncher",
+            "@x",
+            vec![
+                json!({"_Type_": "SItemPortContainerComponentParams", "Ports": [
                 port("missile_01_attach", "misl_s09_test"), port("missile_02_attach", "misl_s09_test")]}),
-        ]);
-        let gun = ship_item("Gun_Test", "weapons", "WeaponGun", "@x", vec![
-            json!({"_Type_": "SItemPortContainerComponentParams", "Ports": [port("magazine", "mag_test")]}),
-        ]);
-        let ship = record("Test_Ship", "libs/foundry/records/entities/spaceships/test_ship", json!([
-            {"_Type_": "SEntityComponentDefaultLoadoutParams", "loadout": {"entries": [
-                entry("hardpoint_torpedorack", "mrck_s09_test.json", None),
-                entry("hardpoint_gun", "Gun_Test", None),
-                entry("hardpoint_rack_loaded", "MRCK_S09_Test", Some(vec![entry("missile_01_attach", "Other_Missile", None)])),
-            ]}}
-        ]));
-        let items: HashMap<String, &GameRecord> =
-            [("mrck_s09_test".to_string(), &rack), ("gun_test".to_string(), &gun)].into_iter().collect();
+            ],
+        );
+        let gun = ship_item(
+            "Gun_Test",
+            "weapons",
+            "WeaponGun",
+            "@x",
+            vec![
+                json!({"_Type_": "SItemPortContainerComponentParams", "Ports": [port("magazine", "mag_test")]}),
+            ],
+        );
+        let ship = record(
+            "Test_Ship",
+            "libs/foundry/records/entities/spaceships/test_ship",
+            json!([
+                {"_Type_": "SEntityComponentDefaultLoadoutParams", "loadout": {"entries": [
+                    entry("hardpoint_torpedorack", "mrck_s09_test.json", None),
+                    entry("hardpoint_gun", "Gun_Test", None),
+                    entry("hardpoint_rack_loaded", "MRCK_S09_Test", Some(vec![entry("missile_01_attach", "Other_Missile", None)])),
+                ]}}
+            ]),
+        );
+        let items: HashMap<String, &GameRecord> = [
+            ("mrck_s09_test".to_string(), &rack),
+            ("gun_test".to_string(), &gun),
+        ]
+        .into_iter()
+        .collect();
         let got: Vec<(String, String, Option<usize>)> = stock_loadout_entries(&ship, &items)
             .into_iter()
             .map(|e| (e.port, e.item, e.parent))
             .collect();
         let own = |p: &str, i: &str, parent: Option<usize>| (p.to_string(), i.to_string(), parent);
         // Only the empty rack is filled: not a gun's ports, not a rack the vehicle already loads.
-        assert_eq!(got, vec![
-            own("hardpoint_torpedorack", "mrck_s09_test", None),
-            own("hardpoint_gun", "Gun_Test", None),
-            own("hardpoint_rack_loaded", "MRCK_S09_Test", None),
-            own("missile_01_attach", "Other_Missile", Some(2)),
-            own("missile_01_attach", "misl_s09_test", Some(0)),
-            own("missile_02_attach", "misl_s09_test", Some(0)),
-        ]);
+        assert_eq!(
+            got,
+            vec![
+                own("hardpoint_torpedorack", "mrck_s09_test", None),
+                own("hardpoint_gun", "Gun_Test", None),
+                own("hardpoint_rack_loaded", "MRCK_S09_Test", None),
+                own("missile_01_attach", "Other_Missile", Some(2)),
+                own("missile_01_attach", "misl_s09_test", Some(0)),
+                own("missile_02_attach", "misl_s09_test", Some(0)),
+            ]
+        );
     }
 
     #[test]
@@ -2580,7 +2948,11 @@ mod tests {
         ]);
         assert_eq!(
             out,
-            vec![json!({"item": "A", "count": 2.0}), json!({"item": "B"}), json!({"item": "A", "size": 2})]
+            vec![
+                json!({"item": "A", "count": 2.0}),
+                json!({"item": "B"}),
+                json!({"item": "A", "size": 2})
+            ]
         );
     }
 
@@ -2662,10 +3034,75 @@ mod tests {
         assert_eq!(
             serde_json::to_value(&f).unwrap(),
             json!({"controller": "Controller_Flight_ORIG_100i", "scmSpeed": 223.0, "maxSpeed": 1230.0,
-                "boostSpeedForward": 610.0, "boostSpeedBackward": 290.0, "pitch": 60.0, "yaw": 52.0, "roll": 155.0,
+                "boostSpeedForward": 610.0, "boostSpeedBackward": 290.0,
+                "speedWall": {"headroomForward": 387.0, "headroomBackward": 67.0, "ratioForward": 2.735,
+                    "ratioBackward": 1.3},
+                "pitch": 60.0, "yaw": 52.0, "roll": 155.0,
                 "boostCapacitor": {"max": 20.0, "regenPerSecond": 0.75, "regenDelay": 0.2}, "stunThresholdGs": 50.0})
         );
         assert!(parse_flight(&record("X", "x", json!([]))).is_none());
+        // The rest of the record: copied as written, absent blocks left out.
+        let rest = Value::Object(
+            flight_rest(&controller(json!({
+                "linearLimiterType": "NormalizedUniformWithMaxRadius", "pitchYawLimiterType": "Ellipsoid",
+                "ifcsCoreParams": {"bootWaitTime": 4, "spoolUpTime": 3, "stunThresholdGs": 50},
+                "speedProfile": {"_Type_": "SIFCSSpeedProfile",
+                    "angularVelocity": {"_Type_": "Vec3", "x": 77, "y": 200, "z": 55},
+                    "linearVelocityLimiter": "NormalizedUniformWithMaxRadiusForwardOnly",
+                    "angularVelocityLimiter": "Ellipsoid", "proximityAssist": {"activationTime": 1.5}},
+                "accelerationData": {"positiveLinearScale": {"_Type_": "Vec3", "x": 1, "y": 1, "z": 1},
+                    "angularAccelerationLimiter": "PerAxis",
+                    "linearThrustPowerAssignmentModifier": {"_Type_": "BezierCurve", "useLUT": false,
+                        "points": [{"_Type_": "Vec2", "x": 0, "y": 0.9}, {"_Type_": "Vec2", "x": 1, "y": 1}]}},
+                "jerkProfile": {"linJerkTime": {"x": 0.2, "y": 0.2, "z": 0.2}, "linAccelerationDecay": 3,
+                    "angAccelerationDecay": 9, "unknown": null},
+                "afterburner": {"capacitorMax": 20, "capacitorAfterburnerIdleCost": 1, "capacitorRegenPerSec": 0.75,
+                    "afterburnAngVelocityMultiplier": {"x": 1.2, "y": 1.2, "z": 1.2}, "afterburnerRampUpTime": 0.6}
+            })))
+            .unwrap(),
+        );
+        assert_eq!(rest["linearLimiterType"], "NormalizedUniformWithMaxRadius");
+        assert_eq!(rest["pitchYawLimiterType"], "Ellipsoid");
+        assert_eq!(
+            (rest["bootWaitTime"].clone(), rest["spoolUpTime"].clone()),
+            (json!(4), json!(3))
+        );
+        assert_eq!(
+            rest["speedProfile"],
+            json!({"angularVelocity": {"x": 77, "y": 200, "z": 55},
+                "linearVelocityLimiter": "NormalizedUniformWithMaxRadiusForwardOnly",
+                "angularVelocityLimiter": "Ellipsoid"})
+        );
+        assert_eq!(
+            rest["accelerationData"],
+            json!({"positiveLinearScale": {"x": 1, "y": 1, "z": 1},
+                "linearThrustPowerAssignmentModifier": [{"x": 0, "y": 0.9}, {"x": 1, "y": 1}],
+                "angularAccelerationLimiter": "PerAxis"})
+        );
+        assert_eq!(
+            rest["jerkProfile"],
+            json!({"linJerkTime": {"x": 0.2, "y": 0.2, "z": 0.2}, "linAccelerationDecay": 3,
+                "angAccelerationDecay": 9})
+        );
+        // The other boost block: flight.boost's keys, its capacitor beside them, no estimate.
+        assert_eq!(
+            rest["boostLegacy"],
+            json!({"idleCost": 1.0, "angVelocityMultiplier": {"x": 1.2, "y": 1.2, "z": 1.2}, "rampUpTime": 0.6,
+                "capacitor": {"max": 20.0, "regenPerSecond": 0.75}})
+        );
+        assert!(flight_rest(&record("X", "x", json!([]))).is_none());
+        assert!(flight_rest(&controller(json!({"scmSpeed": 100}))).is_none());
+        // No wall without a positive scmSpeed or without a boosted limit; a backward limit
+        // under scmSpeed is negative headroom.
+        assert!(SpeedWall::of(None, Some(500.0), Some(200.0)).is_none());
+        assert!(SpeedWall::of(Some(0.0), Some(500.0), None).is_none());
+        assert!(SpeedWall::of(Some(200.0), None, None).is_none());
+        let w = SpeedWall::of(Some(200.0), None, Some(150.0)).unwrap();
+        assert_eq!(
+            (w.headroom_backward, w.ratio_backward),
+            (Some(-50.0), Some(0.75))
+        );
+        assert!(w.headroom_forward.is_none() && w.ratio_forward.is_none());
     }
 
     #[test]
@@ -2704,8 +3141,11 @@ mod tests {
                 "defaultItem": {"entityClass": "file://./x/engineering_buff_t.json"}}]}]),
         );
         let parse = |item: &GameRecord| {
-            parse_weapon_capacitor_buff(&ship, &HashMap::from([("engineering_buff_t".to_string(), item)]))
-                .map(Value::Object)
+            parse_weapon_capacitor_buff(
+                &ship,
+                &HashMap::from([("engineering_buff_t".to_string(), item)]),
+            )
+            .map(Value::Object)
         };
         assert_eq!(
             parse(&buff(2.7)),
@@ -2738,34 +3178,73 @@ mod tests {
     }
 
     fn hyun_records() -> RecordSet {
-        let state = |name: &str, power: f64, em: f64| json!({"name": name, "deltas": [
+        let state = |name: &str, power: f64, em: f64| {
+            json!({"name": name, "deltas": [
             {"consumption": {"resource": "Power", "resourceAmountPerSecond": {"units": power}}},
             {"consumption": {"resource": "Coolant", "resourceAmountPerSecond": {"units": 1}}}],
-            "signatureParams": {"EMSignature": {"nominalSignature": em}, "IRSignature": {"nominalSignature": 10}}});
+            "signatureParams": {"EMSignature": {"nominalSignature": em}, "IRSignature": {"nominalSignature": 10}}})
+        };
         RecordSet::new(vec![
             hyun(),
-            ship_item("POWR_Test", "powerplant", "PowerPlant", "@x", vec![
-                json!({"_Type_": "ItemResourceComponentParams", "states": [state("Online", 2.0, 500.0), state("Travelling", 5.0, 500.0), state("Boost", 2.0, 500.0)]}),
-                json!({"_Type_": "SHealthComponentParams", "Health": 100, "DeathExplosionParams": {"damage": {"_Type_": "DamageInfo", "DamageThermal": 5}}}),
-            ]),
-            ship_item("Hyun_Salvage_Arm", "utility/salvage", "UtilityTurret", "@x", vec![]),
-            ship_item("Salvage_Head_Standard", "utility/salvage/salvagehead", "SalvageHead", "@item_NameBaler", vec![]),
-            ship_item("Salvage_Modifier_Scraper_Medium", "utility/salvage/salvagemodifiers", "SalvageModifier", "@x", vec![]),
-            ship_item("SalvageInternalStorage_GAMA_Hyun", "salvagemunching", "SalvageInternalStorage", "@x", vec![
-                json!({"_Type_": "ResourceContainer", "capacity": {"_Type_": "SStandardCargoUnit", "standardCargoUnits": 40}}),
-            ]),
+            ship_item(
+                "POWR_Test",
+                "powerplant",
+                "PowerPlant",
+                "@x",
+                vec![
+                    json!({"_Type_": "ItemResourceComponentParams", "states": [state("Online", 2.0, 500.0), state("Travelling", 5.0, 500.0), state("Boost", 2.0, 500.0)]}),
+                    json!({"_Type_": "SHealthComponentParams", "Health": 100, "DeathExplosionParams": {"damage": {"_Type_": "DamageInfo", "DamageThermal": 5}}}),
+                ],
+            ),
+            ship_item(
+                "Hyun_Salvage_Arm",
+                "utility/salvage",
+                "UtilityTurret",
+                "@x",
+                vec![],
+            ),
+            ship_item(
+                "Salvage_Head_Standard",
+                "utility/salvage/salvagehead",
+                "SalvageHead",
+                "@item_NameBaler",
+                vec![],
+            ),
+            ship_item(
+                "Salvage_Modifier_Scraper_Medium",
+                "utility/salvage/salvagemodifiers",
+                "SalvageModifier",
+                "@x",
+                vec![],
+            ),
+            ship_item(
+                "SalvageInternalStorage_GAMA_Hyun",
+                "salvagemunching",
+                "SalvageInternalStorage",
+                "@x",
+                vec![
+                    json!({"_Type_": "ResourceContainer", "capacity": {"_Type_": "SStandardCargoUnit", "standardCargoUnits": 40}}),
+                ],
+            ),
             ship_item("BMBRCK_Test", "missile_racks", "BombLauncher", "@x", vec![]),
-            ship_item("BOMB_S05_FSKI", "weapons/missiles", "Bomb", "@item_NameBomb", vec![
-                json!({"_Type_": "SCItemBombParams", "explosionParams": {"damage": {"_Type_": "DamageInfo", "DamagePhysical": 22346, "DamageEnergy": 24356}}}),
-                json!({"_Type_": "SHealthComponentParams", "Health": 10}),
-            ]),
+            ship_item(
+                "BOMB_S05_FSKI",
+                "weapons/missiles",
+                "Bomb",
+                "@item_NameBomb",
+                vec![
+                    json!({"_Type_": "SCItemBombParams", "explosionParams": {"damage": {"_Type_": "DamageInfo", "DamagePhysical": 22346, "DamageEnergy": 24356}}}),
+                    json!({"_Type_": "SHealthComponentParams", "Health": 10}),
+                ],
+            ),
         ])
     }
 
     #[test]
     fn salvage_bombs_power_states_and_fire_parts() {
         let set = hyun_records();
-        let loc = parse_global_ini("item_NameBaler=Baler Salvage Head\nitem_NameBomb=Stormburst Bomb");
+        let loc =
+            parse_global_ini("item_NameBaler=Baler Salvage Head\nitem_NameBomb=Stormburst Bomb");
         let entities = index_entities(&set);
         let ctx = build_vehicle_context(&set, &loc, &entities);
         let v = parse_vehicle(&hyun(), &loc, Some(&ctx)).unwrap();
@@ -2794,7 +3273,10 @@ mod tests {
         let t = Value::Object(v.totals.clone().unwrap());
         assert_eq!(t["bombs"], 2.0);
         assert_eq!(t["bombDamage"], 93404.0);
-        assert_eq!(t["salvage"], json!({"heads": 2.0, "modifiers": 2.0, "storageScu": 40.0}));
+        assert_eq!(
+            t["salvage"],
+            json!({"heads": 2.0, "modifiers": 2.0, "storageScu": 40.0})
+        );
         // Boost sums to Online's figures, so only Travelling is listed beside it.
         assert_eq!(
             t["byStateEstimate"],
@@ -2805,9 +3287,15 @@ mod tests {
             v.fire_parts,
             Some(vec!["POWR_Test".to_string(), "BOMB_S05_FSKI".to_string()])
         );
-        assert!(v.capabilities.salvage, "a salvage head sets salvage whatever the role");
+        assert!(
+            v.capabilities.salvage,
+            "a salvage head sets salvage whatever the role"
+        );
         assert!(carries_salvage_head(&hyun(), &index_ship_items(&set)));
-        assert!(!carries_salvage_head(&gladius(), &index_ship_items(&records())));
+        assert!(!carries_salvage_head(
+            &gladius(),
+            &index_ship_items(&records())
+        ));
     }
 
     #[test]
@@ -2831,10 +3319,16 @@ mod tests {
         let set = RecordSet::new(vec![
             with_intake.clone(),
             ship_item("POWR_T", "powerplant", "PowerPlant", "@x", vec![power(2.0)]),
-            ship_item("INTK_T", "fuel_intakes", "FuelIntake", "@x", vec![
-                json!({"_Type_": "SCItemFuelIntakeParams", "fuelPushRate": 11.0, "minimumRate": 0.2}),
-                power(3.0),
-            ]),
+            ship_item(
+                "INTK_T",
+                "fuel_intakes",
+                "FuelIntake",
+                "@x",
+                vec![
+                    json!({"_Type_": "SCItemFuelIntakeParams", "fuelPushRate": 11.0, "minimumRate": 0.2}),
+                    power(3.0),
+                ],
+            ),
         ]);
         let loc = parse_global_ini("");
         let entities = index_entities(&set);
@@ -2852,8 +3346,14 @@ mod tests {
 
     #[test]
     fn classifiers_keep_the_meaningful_tail() {
-        assert_eq!(tidy_classifier(Some("@vehicle_focus_combat")).as_deref(), Some("combat"));
-        assert_eq!(tidy_classifier(Some("@Vehicle_Class_LightFighter")).as_deref(), Some("LightFighter"));
+        assert_eq!(
+            tidy_classifier(Some("@vehicle_focus_combat")).as_deref(),
+            Some("combat")
+        );
+        assert_eq!(
+            tidy_classifier(Some("@Vehicle_Class_LightFighter")).as_deref(),
+            Some("LightFighter")
+        );
         assert_eq!(tidy_classifier(Some("@other")).as_deref(), Some("other"));
         assert_eq!(tidy_classifier(Some("Plain")).as_deref(), Some("Plain"));
         assert_eq!(tidy_classifier(Some("@")), None);
@@ -2877,8 +3377,8 @@ mod tests {
                 "scan": true, "quantum": false, "qed": false, "emp": false, "missiles": false,
                 "cargo": true, "cargo_scu": 32.46})
         );
-        let none = serde_json::to_value(derive_capabilities(Some("Heavy Refueling"), None, None))
-            .unwrap();
+        let none =
+            serde_json::to_value(derive_capabilities(Some("Heavy Refueling"), None, None)).unwrap();
         assert_eq!(none["refuel"], json!(true));
         assert_eq!(none["cargo_scu"], Value::Null);
         assert_eq!(none["cargoKnown"], json!(false));
@@ -2912,11 +3412,30 @@ mod tests {
                     "afterburnerRampUpTime": 0.6, "afterburnerRampDownTime": 0.3}}]),
         );
         let f = serde_json::to_value(parse_flight(&c).unwrap()).unwrap();
-        assert_eq!(f["boostCapacitor"], json!({"max": 20.0}), "existing capacitor keys unchanged");
-        assert_eq!(f["positiveLinearScale"], json!({"x": 1.0, "y": 1.0, "z": 1.036}));
-        assert_eq!(f["negativeAngularScale"], json!({"x": 0.176, "y": 0.0958, "z": 0.306}));
-        assert_eq!(f["negativeLinearTimeToFullSpeed"], json!({"x": 1.85, "y": 1.5, "z": 1.85}));
-        assert_eq!((f["linearAccelDecay"].clone(), f["angularAccelDecay"].clone()), (json!(6.0), json!(12.0)));
+        assert_eq!(
+            f["boostCapacitor"],
+            json!({"max": 20.0}),
+            "existing capacitor keys unchanged"
+        );
+        assert_eq!(
+            f["positiveLinearScale"],
+            json!({"x": 1.0, "y": 1.0, "z": 1.036})
+        );
+        assert_eq!(
+            f["negativeAngularScale"],
+            json!({"x": 0.176, "y": 0.0958, "z": 0.306})
+        );
+        assert_eq!(
+            f["negativeLinearTimeToFullSpeed"],
+            json!({"x": 1.85, "y": 1.5, "z": 1.85})
+        );
+        assert_eq!(
+            (
+                f["linearAccelDecay"].clone(),
+                f["angularAccelDecay"].clone()
+            ),
+            (json!(6.0), json!(12.0))
+        );
         assert_eq!(
             f["boost"],
             json!({"idleCost": 1.0, "linearCost": 0.0, "angularCost": 0.0, "thresholdRatio": 0.25,
@@ -2934,7 +3453,11 @@ mod tests {
             json!([{"_Type_": "IFCSParams", "scmSpeed": 100, "afterburnerNew": {"capacitorAfterburnerIdleCost": 0}}]),
         );
         let b = serde_json::to_value(parse_flight(&bare).unwrap()).unwrap();
-        assert_eq!(b["boost"], json!({"idleCost": 0.0}), "no estimate without a positive cost");
+        assert_eq!(
+            b["boost"],
+            json!({"idleCost": 0.0}),
+            "no estimate without a positive cost"
+        );
         assert!(b.get("positiveLinearScale").is_none());
     }
 
@@ -2987,16 +3510,28 @@ mod tests {
         );
         let set = RecordSet::new(vec![
             ship.clone(),
-            ship_item("Controller_Shield_Test", "controller", "ShieldController", "@x", vec![
-                json!({"_Type_": "SCItemShieldEmitterParams", "FaceType": "Quadrant", "MaxReallocation": 1.0,
+            ship_item(
+                "Controller_Shield_Test",
+                "controller",
+                "ShieldController",
+                "@x",
+                vec![
+                    json!({"_Type_": "SCItemShieldEmitterParams", "FaceType": "Quadrant", "MaxReallocation": 1.0,
                     "ReconfigurationCooldown": 2.5, "MaxElectricalChargeDamageRate": 100.0}),
-            ]),
-            ship_item("ARMR_Test", "armor", "Armor", "@x", vec![
-                json!({"_Type_": "SCItemVehicleArmorParams", "damageMultiplier": {"DamagePhysical": 0.75}}),
-                json!({"_Type_": "SHealthComponentParams", "Health": 3900, "DamageResistances": {
+                ],
+            ),
+            ship_item(
+                "ARMR_Test",
+                "armor",
+                "Armor",
+                "@x",
+                vec![
+                    json!({"_Type_": "SCItemVehicleArmorParams", "damageMultiplier": {"DamagePhysical": 0.75}}),
+                    json!({"_Type_": "SHealthComponentParams", "Health": 3900, "DamageResistances": {
                     "PhysicalResistance": {"Multiplier": 0.81}, "EnergyResistance": {"Multiplier": 1.21},
                     "StunResistance": {"Multiplier": 1}}}),
-            ]),
+                ],
+            ),
         ]);
         let loc = Localization::new();
         let entities = index_entities(&set);
@@ -3009,12 +3544,22 @@ mod tests {
         );
         let armor = Value::Object(v.armor.clone().unwrap());
         assert_eq!(armor["damageMultiplier"], json!({"physical": 0.75}));
-        assert_eq!(armor["poolResistances"], json!({"physical": 0.81, "energy": 1.21}));
+        assert_eq!(
+            armor["poolResistances"],
+            json!({"physical": 0.81, "energy": 1.21})
+        );
         assert!(
-            !Value::Object(v.loadout.unwrap()).to_string().contains("Controller_Shield"),
+            !Value::Object(v.loadout.unwrap())
+                .to_string()
+                .contains("Controller_Shield"),
             "the controller stays out of the loadout"
         );
-        assert!(parse_vehicle(&ship, &loc, None).unwrap().shield_emitter.is_none());
+        assert!(
+            parse_vehicle(&ship, &loc, None)
+                .unwrap()
+                .shield_emitter
+                .is_none()
+        );
     }
 
     #[test]

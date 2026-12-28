@@ -259,7 +259,7 @@ One per ship variant, in `entities/scitem/ships/controller/controller_flight_*.j
 | `positiveAngularScale` / `negativeAngularScale` | Vec3 | per ship | Per-axis scale on angular acceleration | **No** |
 | `accelerationData.*Scale` | Vec3 | equals the top-level scales on 117 of 277 | A second set under the newer model | **No** |
 | `linearAccelDecay` / `angularAccelDecay` | float | 1.0 – 12.5 / 2.5 – 14.25 | Decay rates | **No** |
-| `jerkProfile.linJerkTime` / `angJerkTime` | Vec3 | per ship | Acceleration onset time | **No** |
+| `jerkProfile.linJerkTime` / `angJerkTime` | Vec3 | per ship | Acceleration onset time | **Built**: game-ships `flightControllers[].model.jerkProfile` |
 | `afterburnerNew.capacitorMax` | float | 20 on 527 of 554 struct instances (both afterburner copies counted); 10 – 2800 | Boost capacitor size | `flight.boostCapacitor.max` |
 | `afterburnerNew.capacitorRegenPerSec` | float | 0.75 on 541 | Regen per second | Read |
 | `afterburnerNew.capacitorRegenDelayAfterUse` | float | 0.2 – 4.0 | Regen delay | Read |
