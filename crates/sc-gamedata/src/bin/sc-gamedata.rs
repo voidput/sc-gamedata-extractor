@@ -714,91 +714,36 @@ fn shell_line(args: &[String]) -> String {
         .join(" ")
 }
 
-/// `gh release create` exactly as `ensureRelease` runs it.
-fn release_create_line(plan: &publish::PublishPlan) -> String {
-    let mut args: Vec<String> = [
-        "gh",
-        "release",
-        "create",
-        &plan.build,
-        "-R",
-        &plan.repo,
-        "--verify-tag",
-        "--title",
-    ]
-    .iter()
-    .map(|s| s.to_string())
-    .collect();
-    args.push(plan.title());
-    args.push("--notes".into());
-    args.push(publish::release_notes(
-        &plan.build,
-        &plan.origin,
-        plan.patch.as_deref(),
-        &plan.dumps,
-    ));
-    args.extend(
-        publish::release_flags(&plan.origin)
-            .iter()
-            .map(|f| f.to_string()),
-    );
-    shell_line(&args)
-}
-
-/// `gh release edit` as the republish path runs it.
-fn release_edit_line(plan: &publish::PublishPlan) -> String {
-    let args: Vec<String> = vec![
-        "gh".into(),
-        "release".into(),
-        "edit".into(),
-        plan.build.clone(),
-        "-R".into(),
-        plan.repo.clone(),
-        "--title".into(),
-        plan.title(),
-        "--notes".into(),
+/// `gh workflow run release.yml` on the dumps repo: its job creates the release (or, with
+/// `update`, rewrites the title and notes of the one it finds) as `github-actions[bot]` and
+/// uploads the tag's `build.json`. No release is ever created by the publisher's own login.
+/// `fanout` also starts the dumps repo's fanout workflow for the tag.
+fn release_workflow_line(plan: &publish::PublishPlan, update: bool, fanout: bool) -> String {
+    let flags = publish::release_flags(&plan.origin);
+    let field = |name: &str, value: String| ["-f".to_string(), format!("{name}={value}")];
+    let mut args: Vec<String> = ["gh", "workflow", "run", "release.yml", "-R", &plan.repo]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    args.extend(field("tag", plan.build.clone()));
+    args.extend(field("title", plan.title()));
+    args.extend(field(
+        "notes",
         publish::release_notes(
             &plan.build,
             &plan.origin,
             plan.patch.as_deref(),
             &plan.dumps,
         ),
-    ];
+    ));
+    args.extend(field(
+        "prerelease",
+        flags.contains(&"--prerelease").to_string(),
+    ));
+    args.extend(field("latest", flags.contains(&"--latest").to_string()));
+    args.extend(field("update", update.to_string()));
+    args.extend(field("fanout", fanout.to_string()));
     shell_line(&args)
-}
-
-/// `gh release upload <tag> build.json --clobber`, run from the dumps checkout, so the
-/// release carries the tag's manifest as an asset.
-fn release_upload_line(plan: &publish::PublishPlan) -> String {
-    shell_line(&[
-        "gh".into(),
-        "release".into(),
-        "upload".into(),
-        plan.build.clone(),
-        "build.json".into(),
-        "--clobber".into(),
-        "-R".into(),
-        plan.repo.clone(),
-    ])
-}
-
-/// The upload, only when the checkout is at the tag (its `build.json` is then the tag's
-/// blob; after an "already published" stop, main may have moved on to a later build).
-fn release_upload_block(plan: &publish::PublishPlan) -> String {
-    let work_dir = plan.work_dir.to_string_lossy().into_owned();
-    let cd = shell_line(&["cd".into(), work_dir]);
-    let tag_commit = shell_line(&[format!("{}^{{commit}}", plan.build)]);
-    let skip = shell_line(&[
-        "echo".into(),
-        format!(
-            "build.json: the checkout is not at {}; release asset not uploaded.",
-            plan.build
-        ),
-    ]);
-    format!(
-        "{cd}\nif [ \"$(git rev-parse HEAD)\" = \"$(git rev-parse {tag_commit})\" ]; then\n  {}\nelse\n  {skip}\nfi\n",
-        release_upload_line(plan)
-    )
 }
 
 /// The tool repos told about a publish, `owner/repo` each: `$SC_TOOL_REPOS` (space
@@ -857,53 +802,33 @@ fn dispatch_block(plan: &publish::PublishPlan, repos: &[String]) -> String {
 
 fn print_release_steps(plan: &publish::PublishPlan, edit: bool, dispatch: bool) {
     println!("\nrelease (run yourself; this tool does not call gh):");
-    if edit {
-        println!("{}", release_edit_line(plan));
-    }
-    println!(
-        "# unless `gh release view {} -R {}` already finds one:",
-        plan.build, plan.repo
-    );
-    println!("{}", release_create_line(plan));
-    println!("# then, from {}:", plan.work_dir.display());
-    println!("{}", release_upload_line(plan));
+    println!("{}", release_workflow_line(plan, edit, dispatch));
     if dispatch {
         println!("# then tell the tool repos:");
         print!("{}", dispatch_block(plan, &tool_repos()));
     }
 }
 
-/// The script's GitHub release steps as a POSIX shell script, for `make publish` to run:
-/// `gh release edit` first when the build was republished, then `ensureRelease` (create
-/// the release unless `gh release view` finds one), then `gh release upload <tag>
-/// build.json --clobber` from the dumps checkout, then (when `dispatch`, i.e. something was
-/// published) the tool repos' data-sync. This tool never runs it.
+/// The GitHub release step as a POSIX shell script, for `make publish` to run: start the
+/// dumps repo's release workflow (see [`release_workflow_line`]; `edit` when the build was
+/// republished), then (when `dispatch`, i.e. something was published) the tool repos'
+/// data-sync. This tool never runs it.
 fn release_script(plan: &publish::PublishPlan, edit: bool, dispatch: bool) -> String {
-    let view = shell_line(&[
-        "gh".into(),
-        "release".into(),
-        "view".into(),
-        plan.build.clone(),
-        "-R".into(),
-        plan.repo.clone(),
-    ]);
-    let exists = shell_line(&[
-        "echo".into(),
-        format!("Release {} already exists.", plan.build),
-    ]);
     let mut script = format!(
         "#!/bin/sh\n# GitHub release for {}, written by `sc-gamedata publish --gh-script`.\nset -e\n",
         plan.build
     );
-    if edit {
-        script.push_str(&release_edit_line(plan));
-        script.push('\n');
-    }
-    script.push_str(&format!(
-        "if {view} >/dev/null 2>&1; then\n  {exists}\nelse\n  {}\nfi\n",
-        release_create_line(plan)
-    ));
-    script.push_str(&release_upload_block(plan));
+    script.push_str(&release_workflow_line(plan, edit, dispatch));
+    script.push('\n');
+    let started = shell_line(&[
+        "echo".into(),
+        format!(
+            "Release workflow started for {} (https://github.com/{}/actions/workflows/release.yml).",
+            plan.build, plan.repo
+        ),
+    ]);
+    script.push_str(&started);
+    script.push('\n');
     if dispatch {
         script.push_str(&dispatch_block(plan, &tool_repos()));
     }
@@ -2624,7 +2549,7 @@ mod tests {
     }
 
     #[test]
-    fn release_script_edits_only_on_republish_and_creates_unless_found() {
+    fn release_script_starts_the_release_workflow() {
         let plan = publish::PublishPlan {
             build: "5.0.202.35026".into(),
             repo: "voidput/sc-gamedata-dumps".into(),
@@ -2647,29 +2572,31 @@ mod tests {
         let fresh = release_script(&plan, false, true);
         assert!(fresh.starts_with("#!/bin/sh\n"));
         assert!(fresh.contains("set -e\n"));
-        assert!(!fresh.contains("gh release edit"));
-        assert!(fresh.contains(
-            "if gh release view 5.0.202.35026 -R voidput/sc-gamedata-dumps >/dev/null 2>&1; then\n  echo 'Release 5.0.202.35026 already exists.'\nelse\n  gh release create 5.0.202.35026 -R voidput/sc-gamedata-dumps --verify-tag --title '5.0.0 PTU (5.0.202.35026)' --notes "
-        ));
-        assert!(fresh.contains("--prerelease\nfi\n"));
-        // build.json goes up after the release exists, from the checkout, at the tag only.
-        let upload = fresh.find("gh release upload 5.0.202.35026 build.json --clobber -R voidput/sc-gamedata-dumps\n").unwrap();
-        assert!(fresh.find("gh release create").unwrap() < upload);
-        assert!(fresh.contains("\ncd '/tmp/dumps checkout'\nif [ \"$(git rev-parse HEAD)\" = \"$(git rev-parse '5.0.202.35026^{commit}')\" ]; then\n  gh release upload"));
-        assert!(fresh.contains("release asset not uploaded.'\nfi\n"));
-        // Then every tool repo is told, after the upload, unless SC_NO_DISPATCH is set.
+        // The release is made by the dumps repo's workflow, never by a local `gh release`.
+        assert!(!fresh.contains("gh release"));
+        let run = fresh
+            .find("gh workflow run release.yml -R voidput/sc-gamedata-dumps -f tag=5.0.202.35026 -f 'title=5.0.0 PTU (5.0.202.35026)' -f 'notes=Parsed game data")
+            .unwrap();
+        assert!(
+            fresh.contains("-f prerelease=true -f latest=false -f update=false -f fanout=true\n")
+        );
+        // Then every tool repo is told, unless SC_NO_DISPATCH is set.
         let dispatch = fresh
             .find("if [ -z \"${SC_NO_DISPATCH:-}\" ]; then\n")
             .unwrap();
-        assert!(upload < dispatch);
+        assert!(run < dispatch);
         assert!(fresh.ends_with("fi\n"));
+        // A republish rewrites the title and notes.
         let edited = release_script(&plan, true, true);
+        assert!(edited.contains("-f update=true -f fanout=true\n"));
         // An "already published" run backfills the release but dispatches nothing.
         let quiet = release_script(&plan, false, false);
-        assert!(quiet.contains("gh release upload") && !quiet.contains("gh workflow run"));
-        let edit = edited.find("gh release edit 5.0.202.35026").unwrap();
-        assert!(edit < edited.find("gh release view").unwrap());
-        assert!(edited.contains("gh release upload 5.0.202.35026 build.json --clobber"));
+        assert!(quiet.contains("-f update=false -f fanout=false\n"));
+        assert!(!quiet.contains("data-sync.yml") && !quiet.contains("SC_NO_DISPATCH"));
+        // LIVE is the latest release, not a prerelease.
+        let mut live = plan.clone();
+        live.origin.channel = "LIVE".into();
+        assert!(release_script(&live, false, true).contains("-f prerelease=false -f latest=true "));
     }
 
     #[test]

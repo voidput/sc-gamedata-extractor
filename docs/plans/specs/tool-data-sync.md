@@ -170,8 +170,9 @@ second install and no extra login.
   The extract takes about 48 s (Rust, see [rust-pipeline](rust-pipeline.md)).
 - **Release creation.** The Rust `publish` never runs `gh`: `make publish` / `republish` have
   it write the release steps to `.tmp/gh-release-<CHANNEL>.sh` (`--gh-script`), then `sh` that
-  with the local `gh` auth (`gh release edit` on a republish, then create unless `gh release
-  view` finds one). The hook runs `make publish`, so it publishes with Rust since 2026-11-25.
+  with the local `gh` auth. Since 2026-12-28 the script creates no release itself: it starts the
+  dumps repo's `release.yml` (`gh workflow run`), whose job creates or rewrites the release as
+  `github-actions[bot]` and uploads `build.json`. The hook runs `make publish`, so it publishes with Rust since 2026-11-25.
 - **Limit.** PTU updates only when you open the launcher on PTU. Fixing that needs an
   unattended launcher; see the later option.
 

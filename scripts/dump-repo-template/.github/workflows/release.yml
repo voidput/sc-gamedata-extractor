@@ -1,0 +1,116 @@
+# Release: create or update the GitHub release of a build tag, as github-actions[bot].
+# Installed into sc-gamedata-dumps by `sc-gamedata publish` (template copy, refreshed each
+# publish). `make publish` starts it with `gh workflow run release.yml`, passing the title
+# and notes it computed; nothing on the publisher's machine creates a release, so a release
+# is never "released by" a person. A release that someone else's login created is deleted
+# (the tag stays) and created again here. The tag's build.json is uploaded as an asset.
+# A release made with the workflow token does not start `fanout` by itself, so this job
+# starts it when `fanout` is true.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Build tag (e.g. 5.0.205.51942)
+        required: true
+        type: string
+      title:
+        description: Release title
+        required: true
+        type: string
+      notes:
+        description: Release body (markdown)
+        required: false
+        type: string
+        default: ""
+      prerelease:
+        description: Mark as prerelease (PTU, EPTU, TECH-PREVIEW)
+        type: boolean
+        default: false
+      latest:
+        description: Mark as the latest release (LIVE)
+        type: boolean
+        default: false
+      update:
+        description: Rewrite title and notes when the release already exists (a republish)
+        type: boolean
+        default: false
+      fanout:
+        description: Start the fanout workflow for this tag afterwards
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$TAG" | grep -Eq '^[0-9]+(\.[0-9]+)+$'; then
+            echo "::error::tag '$TAG' is not a dotted build string"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          sparse-checkout: /build.json
+          sparse-checkout-cone-mode: false
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+          NOTES: ${{ inputs.notes }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          LATEST: ${{ inputs.latest }}
+          UPDATE: ${{ inputs.update }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then
+            flags+=(--prerelease)
+          elif [ "$LATEST" = "true" ]; then
+            flags+=(--latest)
+          else
+            flags+=(--latest=false)
+          fi
+          author="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.author.login' 2>/dev/null || true)"
+          if [ -n "$author" ] && [ "$author" != "github-actions[bot]" ]; then
+            echo "::notice::release $TAG was created by another login; creating it again"
+            gh release delete "$TAG" --yes
+            author=""
+          fi
+          if [ -z "$author" ]; then
+            gh release create "$TAG" --verify-tag --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+          elif [ "$UPDATE" = "true" ]; then
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+          else
+            echo "::notice::release $TAG already exists; left as it is"
+          fi
+          if [ -f build.json ]; then
+            gh release upload "$TAG" build.json --clobber
+          else
+            echo "::notice::tag $TAG has no build.json; no asset uploaded"
+          fi
+
+      - name: Start fanout
+        if: inputs.fanout
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh workflow run fanout.yml -R "$GITHUB_REPOSITORY" -f "tag=$TAG"

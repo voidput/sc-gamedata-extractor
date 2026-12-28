@@ -27,6 +27,12 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
   [flight-model-blocks](plans/specs/flight-model-blocks.md), which this does not settle or replace.
   `vehicles[]` is unchanged. Every controller now has an entry (was 268 of 275). Additive: stays `@1`.
   +975 kB (4.2 %; 4.98 % with `speedWall`). Published in LIVE 5.0.205.51942 revision 3 and PTU 5.0.205.26720 revision 2 (2026-12-28).
+- **Dumps repo: releases are made by a workflow.** `make publish` no longer runs `gh release create` /
+  `edit` / `upload`. Its script starts the dumps repo's new `release.yml` (`gh workflow run`, with the
+  title, notes and flags the publish computed), and that job creates or rewrites the release as
+  `github-actions[bot]`, uploads the tag's `build.json` and starts `fanout`. A release another login
+  created is deleted (tag kept) and created again by the job; every existing release was put through it
+  on 2026-12-28. The workflow run itself is still started by the publisher's login.
 - **Dumps repo: commits and tags are by a bot.** `sc-gamedata publish` now writes every commit and
   annotated tag in [sc-gamedata-dumps](https://github.com/voidput/sc-gamedata-dumps) as
   `sc-gamedata-bot <bot@starorg.tools>` (override: `SC_DUMPS_AUTHOR_NAME`, `SC_DUMPS_AUTHOR_EMAIL`), unsigned,

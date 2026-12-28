@@ -37,6 +37,10 @@ pub const TEMPLATE_FILES: &[(&str, &str)] = &[
         include_str!("../../../scripts/dump-repo-template/.github/workflows/fanout.yml"),
     ),
     (
+        ".github/workflows/release.yml",
+        include_str!("../../../scripts/dump-repo-template/.github/workflows/release.yml"),
+    ),
+    (
         "NOTICE",
         include_str!("../../../scripts/dump-repo-template/NOTICE"),
     ),

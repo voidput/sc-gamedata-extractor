@@ -27,8 +27,9 @@ make publish        # commit, tag, push, then the GitHub release
 
 `sc-gamedata publish` commits, tags and pushes; it never runs `gh`. `make
 publish` has it write the release steps to `.tmp/gh-release-<CHANNEL>.sh` and
-runs that script: `gh release edit` on a republish, then `gh release create`
-unless the release already exists.
+runs that script: `gh workflow run release.yml` on the dumps repo, whose job
+creates the release (or rewrites it on a republish) as `github-actions[bot]`.
+No release is created by the publisher's own login.
 
 Each tag also gets a GitHub release titled with the patch and channel, such as
 `4.10.2 LIVE (4.10.197.2878)`. The channel is recorded at extract time:

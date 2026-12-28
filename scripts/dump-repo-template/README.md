@@ -64,6 +64,10 @@ It will be removed on request from Cloud Imperium Games. See [NOTICE](NOTICE).
 
 ## Automation
 
+`.github/workflows/release.yml` creates or updates the GitHub release of a build
+tag as `github-actions[bot]` and uploads the tag's `build.json`. The publish
+starts it with the title and notes; it then starts `fanout` for the tag.
+
 `.github/workflows/fanout.yml` runs when a release is published or edited (or by
 hand with a `tag` input). It reads `build.json` at that tag (older tags have
 none: it falls back to the channel named in the release title, then to the

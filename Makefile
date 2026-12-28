@@ -138,8 +138,9 @@ export: build-ts
 	DATA='$(OUT)' npm run export
 
 # Commits, tags and pushes the build to the dumps repo (sc-gamedata publish),
-# then runs the GitHub release it wrote to GH_RELEASE: gh release edit on a
-# republish, then gh release create unless the release exists (PTU, EPTU and
+# then runs the GitHub release step it wrote to GH_RELEASE: gh workflow run
+# release.yml on the dumps repo, whose job creates the release as
+# github-actions[bot], or rewrites it on a republish (PTU, EPTU and
 # TECH-PREVIEW are prereleases; only LIVE is --latest). The binary never runs gh.
 # The channel comes from the extract marker; PUBLISH_CHANNEL overrides it.
 # PATCH=4.10.3 names the patch in the release title when the manifest branch

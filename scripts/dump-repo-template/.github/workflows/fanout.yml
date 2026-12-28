@@ -2,6 +2,9 @@
 # Installed into sc-gamedata-dumps by `sc-gamedata publish` (template copy, refreshed each
 # publish). A second automatic path: `make publish` also dispatches each tool directly with
 # the publisher's gh login, so this job only acts when TOOLS_DISPATCH_TOKEN is set.
+# Releases are made by release.yml with the workflow token, which starts no `release`
+# event: release.yml starts this workflow by hand (workflow_dispatch) instead. The
+# `release` trigger stays for a release made or edited by hand.
 # Sends repository_dispatch "gamedata-published" {tag, build, channel} to each
 # tool; each tool's data-sync.yml bakes the datasets at that tag.
 name: fanout
