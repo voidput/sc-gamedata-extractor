@@ -17,7 +17,7 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
   `ratioBackward`, arithmetic on three record fields. Gladius: SCM 226, boosted forward 520 = +294 (×2.301),
   backward 268 = +42 (×1.186). On all 1035 vehicles with `flight` (LIVE 5.0.205.51942); backward headroom is
   negative on 67. Acceleration, time to the limit and the fall back to SCM are not in the records and are
-  not derived. Additive: stays `@1`. +173 kB (0.75 %). Not published yet.
+  not derived. Additive: stays `@1`. +173 kB (0.75 %). Published in LIVE 5.0.205.51942 revision 3 and PTU 5.0.205.26720 revision 2 (2026-12-28).
 - **[game-ships](datasets/game-ships.md): `flightControllers[].model`, the rest of the flight controller
   record.** Per controller (275, joined by `vehicles[].flight.controller`): the two limiter types,
   `bootWaitTime` / `spoolUpTime`, `speedProfile` (its rate set and limiters), `accelerationData` (scales,
@@ -26,14 +26,15 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
   `flight.boost`). Copied as recorded; which set the game uses is still the open question of
   [flight-model-blocks](plans/specs/flight-model-blocks.md), which this does not settle or replace.
   `vehicles[]` is unchanged. Every controller now has an entry (was 268 of 275). Additive: stays `@1`.
-  +975 kB (4.2 %; 4.98 % with `speedWall`). Not published yet.
+  +975 kB (4.2 %; 4.98 % with `speedWall`). Published in LIVE 5.0.205.51942 revision 3 and PTU 5.0.205.26720 revision 2 (2026-12-28).
 - **Dumps repo: commits and tags are by a bot.** `sc-gamedata publish` now writes every commit and
   annotated tag in [sc-gamedata-dumps](https://github.com/voidput/sc-gamedata-dumps) as
   `sc-gamedata-bot <bot@starorg.tools>` (override: `SC_DUMPS_AUTHOR_NAME`, `SC_DUMPS_AUTHOR_EMAIL`), unsigned,
   whatever git identity and signing config the machine running it has. The published history (43 commits,
   47 tags) was rewritten to the same identity on 2026-12-28: trees, dates and messages are unchanged, every
   commit and tag sha is new, and the tag signatures are gone. A reader that cached a sha must resolve the
-  tag again. The push itself and the GitHub release still come from the publisher's GitHub login.
+  tag again. The push itself and the GitHub release still come from the publisher's GitHub login. First
+  publishes under it: LIVE 5.0.205.51942 revision 3 and PTU 5.0.205.26720 revision 2.
 
 ## 2026-12-23
 
@@ -65,8 +66,7 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
   at the root of the dumps repo (read it from `main`). Each id has `[firstSeen, firstLive, lastSeen?]` as
   indexes into a version-ordered `builds[]` with the short game version and channel. Every publish
   rebuilds it from all build tags. `sc-gamedata first-seen [file]` prints it from the local checkout. See
-  [what a published tag contains](datasets/README.md#what-a-published-tag-contains). Not yet committed or
-  published.
+  [what a published tag contains](datasets/README.md#what-a-published-tag-contains). Published in LIVE 5.0.205.51942 revision 3 and PTU 5.0.205.26720 revision 2 (2026-12-28).
 
 ## 2026-12-19
 
@@ -75,8 +75,7 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
   `beach` / `stagnantWater`) and creature rows. New top-level `biomeTags` (what each `biomeMask` bit means,
   inferred from the rows) and `surfaceMaps` (row 0 north, column 0 longitude 0; measured on Nyx I against
   its surface locations). `terrainMaterial`, `heightScale` and `heightOffset` say where a body's global
-  textures are and how its elevation map reads. Additive: `game-bodies@1` stays. Not yet committed or
-  published.
+  textures are and how its elevation map reads. Additive: `game-bodies@1` stays. Published in LIVE 5.0.205.51942 revision 3 and PTU 5.0.205.26720 revision 2 (2026-12-28).
 
 ## 2026-12-10
 

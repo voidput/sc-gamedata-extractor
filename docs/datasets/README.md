@@ -1,7 +1,7 @@
 ---
 title: The data pack
 tags: [docs, datasets]
-updated: 2026-12-23
+updated: 2026-12-28
 ---
 
 # The data pack
@@ -139,7 +139,7 @@ Contracts that hold for every file ([consumer-datasets](../plans/specs/consumer-
 
 ## Dataset notes
 
-Sizes are published bytes at `5.0.205.51942` revision 2 (published 2026-12-23), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
+Sizes are published bytes at `5.0.205.51942` revision 3 (published 2026-12-28), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
 
 | Note | Bytes | Hook |
 |---|---:|---|
@@ -148,7 +148,7 @@ Sizes are published bytes at `5.0.205.51942` revision 2 (published 2026-12-23), 
 | [game-atmosphere](game-atmosphere.md) | 95,417 | 13 gas rules, 16 gases, 30 compositions, 67 atmosphere states, 45 room classes, 139 connector sets, player environment thresholds |
 | [game-attributes](game-attributes.md) | 72,133 | 345 default Options-screen values and the cvars they drive |
 | [game-blueprints](game-blueprints.md) | 4,823,115 | 1,634 crafting blueprints, recipe cost trees and the missions that award them |
-| [game-bodies](game-bodies.md) | 49,757 | 32 planets and moons: radius, gravity, atmosphere state and gas mix, derived pressure and density curve |
+| [game-bodies](game-bodies.md) | 101,518 | 32 planets and moons: radius, gravity, atmosphere state and gas mix, derived pressure and density curve |
 | [game-cargo](game-cargo.md) | 52,442 | 82 NPC and mission cargo manifests, plus freight elevator timings |
 | [game-commodities](game-commodities.md) | 551,733 | 207 resource types, 135 cargo items and the quality-roll curves |
 | [game-console](game-console.md) | 2,021,505 | 7,015 console variables and 441 commands from the game executable, 21 quality-preset groups (not published yet) |
@@ -176,7 +176,7 @@ Sizes are published bytes at `5.0.205.51942` revision 2 (published 2026-12-23), 
 | [game-salvage](game-salvage.md) | 7,575 | Global structural salvage and repair-beam constants, and the 34 vehicles with a stock salvage head |
 | [game-search-index](game-search-index.md) | 1,490,111 | Derived: compact fuzzy-find rows for 13,123 items and 1,104 ships |
 | [game-ship-components](game-ship-components.md) | 4,468,113 | 3,623 ship components in 22 categories with shared headline stats |
-| [game-ships](game-ships.md) | 11,047,988 | 1,104 vehicles: identity, hull, flight, stock loadout, totals and capabilities |
+| [game-ships](game-ships.md) | 11,595,966 | 1,104 vehicles: identity, hull, flight, stock loadout, totals and capabilities |
 | [game-shops](game-shops.md) | 3,973 | Global shop rules: sell-back percents, kiosk thresholds, box fees; prices are server-side |
 | [game-starmap](game-starmap.md) | 1,221,067 | 2,132 star-map objects with parents, jurisdiction, amenities and positions |
 | [game-strings-english](game-strings-english.md) | 900,811 | The English string table, cut to name keys on publish |
