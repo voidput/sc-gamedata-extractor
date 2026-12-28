@@ -16,6 +16,7 @@
 use crate::diff::{
     BuildSource, Error, Result, js_string, js_to_number, js_truthy, normalize_numbers, sort_utf16,
 };
+use crate::first_seen::{self, BuildIds};
 use crate::localization::redaction::redact_dump;
 use crate::notes::{NotesOptions, notes_against, render_notes};
 use crate::output::{js_key_order, to_js_json, to_js_json_compact};
@@ -570,10 +571,28 @@ pub fn previous_build(build: &str, tags: &[String]) -> Option<String> {
     older.last().map(|s| s.to_string())
 }
 
+/// Who the dumps repo's commits and tags are by: `$SC_DUMPS_AUTHOR_NAME` and
+/// `$SC_DUMPS_AUTHOR_EMAIL`, else a bot. Never the git identity of whoever runs the
+/// publish, so the public history names no person.
+pub fn publisher() -> (String, String) {
+    (
+        env_or("SC_DUMPS_AUTHOR_NAME").unwrap_or_else(|| "sc-gamedata-bot".into()),
+        env_or("SC_DUMPS_AUTHOR_EMAIL").unwrap_or_else(|| "bot@starorg.tools".into()),
+    )
+}
+
 fn git(work_dir: &Path, args: &[&str]) -> Result<String> {
+    let (name, email) = publisher();
     let out = Command::new("git")
+        // Unsigned: a signature made with the runner's key would name them again.
+        .args(["-c", "commit.gpgSign=false", "-c", "tag.gpgSign=false"])
         .args(args)
         .current_dir(work_dir)
+        // Author of a commit, committer of a commit and tagger of an annotated tag.
+        .env("GIT_AUTHOR_NAME", &name)
+        .env("GIT_AUTHOR_EMAIL", &email)
+        .env("GIT_COMMITTER_NAME", &name)
+        .env("GIT_COMMITTER_EMAIL", &email)
         .stdin(Stdio::null())
         .output()
         .map_err(|e| Error::Message(format!("git {}: {e}", args.join(" "))))?;
@@ -589,6 +608,79 @@ fn git(work_dir: &Path, args: &[&str]) -> Result<String> {
 
 fn git_ok(work_dir: &Path, args: &[&str]) -> bool {
     git(work_dir, args).is_ok()
+}
+
+/// What `tag` of the checkout holds, for [`first_seen`]: channel and patch from its
+/// `build.json` (older tags have none) and the ids of each indexed dataset it carries.
+fn tag_ids(work_dir: &Path, tag: &str) -> Result<BuildIds> {
+    let manifest: Option<Value> = git(work_dir, &["show", &format!("{tag}:build.json")])
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok());
+    let field = |name: &str| {
+        manifest
+            .as_ref()
+            .and_then(|m| m.get(name)?.as_str())
+            .map(str::to_string)
+    };
+    let mut out = BuildIds {
+        build: tag.to_string(),
+        channel: field("channel"),
+        patch: field("patch"),
+        ..Default::default()
+    };
+    for (kind, file, collection) in first_seen::KINDS {
+        let spec = format!("{tag}:data/{file}");
+        // A tag published before the dataset existed has no such blob.
+        if !git_ok(work_dir, &["cat-file", "-e", &spec]) {
+            continue;
+        }
+        let text = git(work_dir, &["show", &spec])?;
+        let parsed: Value = serde_json::from_str(&text).map_err(|source| Error::Json {
+            file: spec.clone(),
+            source,
+        })?;
+        out.add_dataset(kind, collection, &parsed);
+    }
+    Ok(out)
+}
+
+/// `first-seen.json` from every build tag of the checkout at `work_dir` (no fetch), with
+/// `current` in place of its own tag: the build being published, whose tag does not hold
+/// its data yet.
+pub fn first_seen_index(work_dir: &Path, current: Option<BuildIds>) -> Result<String> {
+    let mut builds = Vec::new();
+    if work_dir.join(".git").exists() {
+        for tag in git(work_dir, &["tag", "--list"])?.split('\n') {
+            if is_version(tag) && current.as_ref().is_none_or(|c| c.build != tag) {
+                builds.push(tag_ids(work_dir, tag)?);
+            }
+        }
+    }
+    builds.extend(current);
+    Ok(format!(
+        "{}\n",
+        to_js_json_compact(&first_seen::build_index(builds))
+    ))
+}
+
+/// [`BuildIds`] of the build a plan publishes, from its redacted datasets.
+fn plan_ids(plan: &PublishPlan) -> BuildIds {
+    let patch = plan
+        .patch
+        .as_deref()
+        .or_else(|| plan.origin.branch.as_deref().and_then(first_version));
+    let mut out = BuildIds {
+        build: plan.build.clone(),
+        channel: Some(plan.origin.channel.clone()),
+        patch: patch.map(str::to_string),
+        ..Default::default()
+    };
+    for (kind, file, collection) in first_seen::KINDS {
+        if let Some(d) = plan.dumps.iter().find(|d| d.file == *file) {
+            out.add_dataset(kind, collection, &d.parsed);
+        }
+    }
+    out
 }
 
 /// `computeNotes`: notes for this build against the previous published one in the
@@ -938,6 +1030,12 @@ pub fn stage(plan: &PublishPlan, work_dir: &Path, push: bool) -> Result<StageOut
         ),
     )
     .map_err(io(&manifest))?;
+
+    // The whole tag history plus this build, so it is the same whatever order the builds
+    // were published in. Not in the manifest: it is not this build's data.
+    let index = work_dir.join(first_seen::FILE);
+    let seen = first_seen_index(work_dir, Some(plan_ids(plan)))?;
+    std::fs::write(&index, seen).map_err(io(&index))?;
 
     // After the fetch, so the base is chosen from every published tag.
     let notes = compute_notes(build, &plan.dumps, work_dir);
@@ -1330,6 +1428,42 @@ mod tests {
         assert!(!republished && committed && !pushed);
         assert!(git(&work, &["tag", "--list", "1.0.2"]).unwrap() == "1.0.2");
         assert!(work.join("notes/1.0.2.md").exists() && work.join("README.md").exists());
+        // Commit and tag are by the bot, not by the checkout's own git identity ("test").
+        let by = "sc-gamedata-bot <bot@starorg.tools>";
+        assert_eq!(
+            git(
+                &work,
+                &["log", "-1", "--format=%an <%ae>|%cn <%ce>", "1.0.2"]
+            )
+            .unwrap(),
+            format!("{by}|{by}")
+        );
+        assert_eq!(
+            git(
+                &work,
+                &[
+                    "for-each-ref",
+                    "--format=%(taggername) %(taggeremail)",
+                    "refs/tags/1.0.2"
+                ]
+            )
+            .unwrap(),
+            by
+        );
+        assert!(
+            !git(&work, &["cat-file", "tag", "1.0.2"])
+                .unwrap()
+                .contains("SIGNATURE")
+        );
+        // first-seen.json: committed at the tag, both builds, outside the manifest.
+        let seen: Value =
+            serde_json::from_str(&git(&work, &["show", "1.0.2:first-seen.json"]).unwrap()).unwrap();
+        assert_eq!(seen["_schema"], "first-seen@1");
+        assert_eq!(seen["builds"][0]["build"], "1.0.1");
+        assert_eq!(seen["builds"][1]["build"], "1.0.2");
+        assert_eq!(seen["builds"][1]["channel"], "LIVE");
+        assert_eq!(seen["builds"][1]["version"], "1.0");
+        assert_eq!(seen["kinds"], json!({}));
         let ships = std::fs::read_to_string(work.join("data/game-ships.json")).unwrap();
         assert!(!ships.contains("prose") && ships.contains("\"_redacted\":[\"description\"]"));
         assert!(

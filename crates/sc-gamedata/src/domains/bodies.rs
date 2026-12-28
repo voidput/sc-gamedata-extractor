@@ -29,7 +29,7 @@ use crate::helpers_world::last_segment;
 use crate::records::{GameRecord, RecordSet, array, at, num, str_};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 pub static DOMAIN: Bodies = Bodies;
 
@@ -46,6 +46,9 @@ pub const ASSUMPTIONS: &[&str] = &[
     "name, system, type and starmapSize come from the star map record whose name is the container's file name (stanton1 -> StarMapObject.Stanton1). starmapSize is authored separately from radius and differs from it by up to 0.3 % on some Stanton bodies; radius is the one the game measures altitude from.",
     "Numbers in the planet file are 32-bit floats written with 9 digits (-9.81000042); they are published as the shortest decimal that gives the same float (-9.81).",
     "resources is the planet file's resourceDistributions, row for row; only bodies built with the newer planet format carry it (Nyx I on PTU 5.0). name and minable come from the planet resource library (Data/Libs/Planets/resources), rock is the row's entity class resolved to its record, to join to game-mining-spawns rocks[]. The unit of density, how portion and biomeMask are applied, and what ground and tag-set names select are not stated in the files. planetResources lists the whole library with the bodies that place each resource: one with no body (Sadaryx and Aphorite on PTU 5.0.202.46035) is defined but placed by no planet file read here, whatever the star map text says; whether the game places it some other way is not known.",
+    "ecosystems, geology and soils are the planet file's uniqueEcoSystemsGUIDs, uniqueGeologySetGUIDs and uniqueSoilSetGUIDs in file order, named from the libraries (Data/Libs/EcoSystems, Data/Libs/Planets/geology_sets and soil_sets); id is the position in that list. An ecosystem is a terrain tile (elevation, climate and data textures): a landform, and it names no geology, soil or vegetation. A resource row of type Geology names a geology set, Substate a soil set and TagSet a vegetation tag mask. Which soil a place has is not in any file read here.",
+    "surfaceMaps is measured, not read: the planet's global textures (terrainMaterial + '_elev.dds', '_splat.dds', '_geo_soil_type.dds') are equirectangular with row 0 at the north pole and column 0 at longitude 0, longitude = atan2(y, x) and latitude = asin(z / r) in the body frame (z the spin axis), columns running with increasing longitude. Found by sampling nyx1_elev.dds under 1,634 surface locations of the Nyx I container (correlation 0.998 with their altitude; the next best of 32 orientations 0.57) on LIVE 5.0.205.33738; assumed, not checked, for other bodies and for the other textures. Altitude in metres reads as (elev / 65535 - heightOffset) x heightScale: the fit gave 12087 and -6008 where the file says 12000 and 0.5. That ecosystems[].id is the splat value / 16 and geology[].id is channel 0 of geo_soil_type >> 6 are inferred from the value counts of Nyx I alone.",
+    "biomeTags is inferred: a TagSet row carries a mask and a comma-separated list of tag names; where the list has as many names as the mask has bits, the names are paired with the bits in ascending order. Rows spell some tags two ways (High Grass and Grass_High, both bit 4 on LIVE 5.0.205.33738): every spelling is listed. The files hold no table of these bits. The same bits are the biomeTag of a climate asset's sub-assets (Data/Libs/Planets/climate_assets), which this dataset does not read.",
 ];
 
 /// Altitudes (m) at which `atmosphere.model.curve` samples the law, below the atmosphere
@@ -64,6 +67,12 @@ const DRY_AIR_R: f64 = 287.058;
 pub(crate) const BODY_CONTAINERS: &str = "**/ObjectContainers/PU/system/*/*.socpak";
 /// The planet resource library: one small JSON file per resource (PTU 5.0 on).
 pub(crate) const RESOURCE_LIBRARY: &str = "**/Libs/Planets/resources/*.resource";
+/// The terrain libraries a planet file names by guid: small JSON files, the guid under
+/// `GUID` or `guid`. Only an ecosystem carries a `name`; the rest are named by file.
+const ECOSYSTEM_LIBRARY: &str = "**/Libs/EcoSystems/**/*.eco";
+const GEOLOGY_LIBRARY: &str = "**/Libs/Planets/geology_sets/*.geology";
+const SOIL_LIBRARY: &str = "**/Libs/Planets/soil_sets/*.soil";
+const CREATURE_LIBRARY: &str = "**/Libs/Planets/creatures/*.creature";
 
 /// An unset record reference in an entity document.
 const NULL_GUID: &str = "00000000-0000-0000-0000-000000000000";
@@ -94,6 +103,16 @@ struct PlanetGeneral {
     rotation_speed: Option<f64>,
     #[serde(rename = "resourceDistributions", default)]
     resources: Vec<ResourceGroup>,
+    // Read loosely: these lists are not in every planet format, and a shape this code
+    // does not expect must not cost the body.
+    #[serde(rename = "uniqueEcoSystemsGUIDs", default)]
+    ecosystems: Value,
+    #[serde(rename = "uniqueGeologySetGUIDs", default)]
+    geology: Value,
+    #[serde(rename = "uniqueSoilSetGUIDs", default)]
+    soils: Value,
+    #[serde(rename = "creatureDistributions", default)]
+    creatures: Value,
 }
 
 /// One planet resource and the ground it is scattered over.
@@ -129,6 +148,12 @@ struct Sphere {
     radius: Option<f64>,
     #[serde(rename = "bGasGiant", default)]
     gas_giant: Option<bool>,
+    #[serde(rename = "sMaterialTerrainPlanet", default)]
+    material: Option<String>,
+    #[serde(rename = "fScaleH", default)]
+    scale_h: Option<f64>,
+    #[serde(rename = "fNegativeOffsetWorld", default)]
+    negative_offset: Option<f64>,
     #[serde(rename = "physProperties", default)]
     phys: PhysProperties,
 }
@@ -344,6 +369,91 @@ pub struct Body {
     /// `resourceDistributions` of the planet file: what is scattered over the surface.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub resources: Vec<Resource>,
+    /// `sMaterialTerrainPlanet`: the path stem of the body's global textures
+    /// (`Textures/planets/global/nyx/nyx1/nyx1`, then `_elev.dds`, `_splat.dds`, ...).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub terrain_material: Option<String>,
+    /// `fScaleH`: the height the elevation texture spans, metres (see `_assumptions`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub height_scale: Option<f64>,
+    /// `fNegativeOffsetWorld`: the share of that span below altitude 0.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub height_offset: Option<f64>,
+    /// `uniqueEcoSystemsGUIDs`: the terrain tiles the body is built from.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub ecosystems: Vec<TerrainSet>,
+    /// `uniqueGeologySetGUIDs`: what a `Geology` resource row names.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub geology: Vec<TerrainSet>,
+    /// `uniqueSoilSetGUIDs`: what a `Substate` resource row names.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub soils: Vec<TerrainSet>,
+    /// `creatureDistributions` of the planet file, row for row.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub creatures: Vec<Creature>,
+}
+
+/// One entry of a planet file's ecosystem, geology or soil list.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TerrainSet {
+    /// Position in the planet file's list.
+    pub id: usize,
+    /// The library entry's name (an ecosystem's `name`, else the file name); absent when
+    /// no library file has the guid.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub guid: String,
+    /// A soil's `bBeach`, `bStagnantWater`, `bTrash` and `bAcid`, each only when true.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub beach: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub stagnant_water: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub trash: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub acid: bool,
+}
+
+/// One row of a planet file's `creatureDistributions`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Creature {
+    /// The creature library file's name (`kopion_forest`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// `creatureGUID`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub creature: Option<String>,
+    /// The row's `name`, as for a resource row: a tag set
+    /// (`Tagset: , High Grass, Fauna Sustaining`) or the ground it is tied to (`saturated_01`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ground: Option<String>,
+    /// `eDistType` without its `e`: `Geology`, `Substate` or `TagSet`.
+    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
+    pub ty: Option<String>,
+    /// The tag names in `ground`, for a `TagSet` row.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    /// `biomeMask`, when not 0.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub biome_mask: Option<u64>,
+    /// `fDensity`, as the file gives it. The unit is not stated.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub density: Option<f64>,
+    /// `optimalTemperature` and `temperatureRange`, as the file gives them (they read as
+    /// degrees Celsius; not stated).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub optimal_temperature: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature_range: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_elevation: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_elevation: Option<f64>,
+    /// `groupSize`: smallest and largest.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub group_size: Vec<f64>,
 }
 
 /// One row of a planet file's `resourceDistributions`.
@@ -444,6 +554,143 @@ pub fn planet_resources(ctx: &ParseContext<'_>) -> Vec<PlanetResources> {
     }
     out.sort_by(|a, b| compare_names(&a.key, &b.key));
     out
+}
+
+/// One entry of a terrain library.
+#[derive(Debug, Clone, Default)]
+struct TerrainEntry {
+    name: String,
+    beach: bool,
+    stagnant_water: bool,
+    trash: bool,
+    acid: bool,
+}
+
+/// The ecosystem, geology, soil and creature libraries, each by lower-case guid.
+#[derive(Debug, Default)]
+struct TerrainLibrary {
+    ecosystems: HashMap<String, TerrainEntry>,
+    geology: HashMap<String, TerrainEntry>,
+    soils: HashMap<String, TerrainEntry>,
+    creatures: HashMap<String, TerrainEntry>,
+}
+
+/// The terrain libraries of the archive. An unreadable file is reported through `warn`.
+fn read_terrain_library(files: &dyn crate::domain::FileSource, mut warn: impl FnMut(String)) -> TerrainLibrary {
+    let mut library = TerrainLibrary::default();
+    for name in files_matching(files, &[ECOSYSTEM_LIBRARY, GEOLOGY_LIBRARY, SOIL_LIBRARY, CREATURE_LIBRARY]) {
+        let path = name.replace('\\', "/");
+        let file = last_segment(&path);
+        let (stem, kind) = file.rsplit_once('.').unwrap_or((file, ""));
+        let into = match kind.to_lowercase().as_str() {
+            "eco" => &mut library.ecosystems,
+            "geology" => &mut library.geology,
+            "soil" => &mut library.soils,
+            "creature" => &mut library.creatures,
+            _ => continue,
+        };
+        let read = files
+            .read(name)
+            .and_then(|bytes| serde_json::from_slice::<Value>(bytes.strip_suffix(&[0]).unwrap_or(&bytes)).map_err(|e| e.to_string()));
+        let doc = match read {
+            Ok(doc) => doc,
+            Err(e) => {
+                warn(format!("game-bodies: {name}: {e}"));
+                continue;
+            }
+        };
+        let Some(guid) = str_(doc.get("GUID")).or_else(|| str_(doc.get("guid"))).filter(|g| !g.is_empty()) else {
+            continue;
+        };
+        let flag = |k: &str| doc.get(k).and_then(Value::as_bool).unwrap_or(false);
+        into.insert(
+            guid.to_lowercase(),
+            TerrainEntry {
+                name: str_(doc.get("name")).filter(|n| !n.is_empty()).unwrap_or(stem).to_string(),
+                beach: flag("bBeach"),
+                stagnant_water: flag("bStagnantWater"),
+                trash: flag("bTrash"),
+                acid: flag("bAcid"),
+            },
+        );
+    }
+    library
+}
+
+/// A planet file's guid list as output rows, in file order. Anything but a list of
+/// strings gives no rows.
+fn terrain_sets(list: &Value, library: &HashMap<String, TerrainEntry>) -> Vec<TerrainSet> {
+    let Some(list) = list.as_array() else {
+        return Vec::new();
+    };
+    list.iter()
+        .enumerate()
+        .filter_map(|(id, guid)| {
+            let guid = guid.as_str()?;
+            let known = library.get(&guid.to_lowercase());
+            Some(TerrainSet {
+                id,
+                name: known.map(|k| k.name.clone()),
+                guid: guid.to_string(),
+                beach: known.is_some_and(|k| k.beach),
+                stagnant_water: known.is_some_and(|k| k.stagnant_water),
+                trash: known.is_some_and(|k| k.trash),
+                acid: known.is_some_and(|k| k.acid),
+            })
+        })
+        .collect()
+}
+
+/// The tag names in a tag-set row's `name`: `Tagset: , High Grass, Fauna Sustaining` and
+/// `Fauna Sustaining, Deciduous Tree` both list them after an optional `Tagset:`.
+fn tag_names(name: &str) -> Vec<String> {
+    let list = name.trim().strip_prefix("Tagset:").unwrap_or(name);
+    list.split(',').map(str::trim).filter(|t| !t.is_empty()).map(str::to_string).collect()
+}
+
+/// The planet file's creature rows, in file order.
+fn creatures_of(groups: &Value, library: &TerrainLibrary) -> Vec<Creature> {
+    let mut out = Vec::new();
+    for group in array(Some(groups)) {
+        let guid = str_(group.get("creatureGUID")).filter(|g| *g != NULL_GUID && !g.is_empty());
+        for d in array(group.get("distributions")) {
+            let get = |k: &str| num(d.get(k)).map(f32_clean);
+            let ground = str_(d.get("name"));
+            let ty = str_(d.get("eDistType")).map(|t| t.strip_prefix('e').unwrap_or(t));
+            out.push(Creature {
+                name: guid.and_then(|g| library.creatures.get(&g.to_lowercase())).map(|k| k.name.clone()),
+                creature: guid.map(str::to_string),
+                ground: ground.map(str::to_string),
+                ty: ty.map(str::to_string),
+                tags: ground.filter(|_| ty == Some("TagSet")).map(tag_names).unwrap_or_default(),
+                biome_mask: d.get("biomeMask").and_then(Value::as_u64).filter(|m| *m != 0),
+                density: get("fDensity"),
+                optimal_temperature: get("optimalTemperature"),
+                temperature_range: get("temperatureRange"),
+                min_elevation: get("minElevation"),
+                max_elevation: get("maxElevation"),
+                group_size: array(d.get("groupSize")).iter().filter_map(|x| num(Some(x))).collect(),
+            });
+        }
+    }
+    out
+}
+
+/// Bit to tag names, from every row that lists as many names as its mask has bits (names
+/// taken in ascending bit order). A bit can have more than one spelling (`High Grass`,
+/// `Grass_High`): all are kept, sorted.
+fn biome_tags<'a>(rows: impl Iterator<Item = (u64, Vec<String>)> + 'a) -> Vec<Value> {
+    let mut seen: BTreeMap<u64, BTreeSet<String>> = BTreeMap::new();
+    for (mask, names) in rows {
+        if mask.count_ones() as usize != names.len() {
+            continue;
+        }
+        let bits = (0..64).map(|i| 1u64 << i).filter(|bit| mask & bit != 0);
+        for (bit, name) in bits.zip(names) {
+            seen.entry(bit).or_default().insert(name);
+        }
+    }
+    seen.into_iter().map(|(bit, names)| json!({"bit": bit, "names": names})).collect()
 }
 
 /// One file of the planet resource library (`Data/Libs/Planets/resources/<name>.resource`,
@@ -606,6 +853,7 @@ fn body_of(
     place: Option<&Location>,
     quantum_pressure: Option<f64>,
     library: &Library,
+    terrain: &TerrainLibrary,
 ) -> Result<Option<Body>, String> {
     let directory = zip_directory(socpak)?;
     let entry = |name: &str| directory.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, e)| e);
@@ -678,6 +926,13 @@ fn body_of(
             humidity_range: attr_num(room, "HumidityRange").map(f32_clean).or(defaults.humidity_range),
         },
         resources: resources_of(&planet.data.general.resources, records, library),
+        terrain_material: sphere.material.clone().filter(|m| !m.is_empty()),
+        height_scale: clean(sphere.scale_h),
+        height_offset: clean(sphere.negative_offset),
+        ecosystems: terrain_sets(&planet.data.general.ecosystems, &terrain.ecosystems),
+        geology: terrain_sets(&planet.data.general.geology, &terrain.geology),
+        soils: terrain_sets(&planet.data.general.soils, &terrain.soils),
+        creatures: creatures_of(&planet.data.general.creatures, terrain),
     }))
 }
 
@@ -707,7 +962,7 @@ impl Domain for Bodies {
     }
 
     fn files(&self) -> &'static [&'static str] {
-        &[BODY_CONTAINERS, RESOURCE_LIBRARY]
+        &[BODY_CONTAINERS, RESOURCE_LIBRARY, ECOSYSTEM_LIBRARY, GEOLOGY_LIBRARY, SOIL_LIBRARY, CREATURE_LIBRARY]
     }
 
     fn needs_localization(&self) -> bool {
@@ -743,9 +998,10 @@ impl Domain for Bodies {
             .collect();
 
         let library = read_library(ctx.files, |w| ctx.warn(w));
+        let terrain = read_terrain_library(ctx.files, |w| ctx.warn(w));
 
         let mut bodies: Vec<Body> = Vec::new();
-        for name in files_matching(ctx.files, self.files()) {
+        for name in files_matching(ctx.files, &[BODY_CONTAINERS]) {
             let file = last_segment(&name.replace('\\', "/")).to_lowercase();
             let Some(key) = file.strip_suffix(".socpak") else {
                 continue;
@@ -757,7 +1013,7 @@ impl Domain for Bodies {
                     continue;
                 }
             };
-            match body_of(key, name, &socpak, ctx.records, &defaults, starmap.get(key).copied(), quantum_pressure, &library) {
+            match body_of(key, name, &socpak, ctx.records, &defaults, starmap.get(key).copied(), quantum_pressure, &library, &terrain) {
                 Ok(Some(body)) => bodies.push(body),
                 Ok(None) => {}
                 Err(e) => ctx.warn(format!("game-bodies: {name}: {e}")),
@@ -772,7 +1028,19 @@ impl Domain for Bodies {
             "withModel": bodies.iter().filter(|b| b.atmosphere.model.is_some()).count(),
             "stateFromTemplate": bodies.iter().filter(|b| b.atmosphere.state_source == "template").count(),
             "withResources": bodies.iter().filter(|b| !b.resources.is_empty()).count(),
+            "withEcosystems": bodies.iter().filter(|b| !b.ecosystems.is_empty()).count(),
+            "withGeology": bodies.iter().filter(|b| !b.geology.is_empty()).count(),
+            "withCreatures": bodies.iter().filter(|b| !b.creatures.is_empty()).count(),
         });
+        let tags = biome_tags(bodies.iter().flat_map(|b| {
+            let plants = b
+                .resources
+                .iter()
+                .filter(|r| r.ty.as_deref() == Some("TagSet"))
+                .filter_map(|r| Some((r.biome_mask?, tag_names(r.ground.as_deref()?))));
+            let animals = b.creatures.iter().filter_map(|c| Some((c.biome_mask?, c.tags.clone())));
+            plants.chain(animals)
+        }));
         let mut body = Map::new();
         body.insert("_assumptions".into(), json!(ASSUMPTIONS));
         if let Some(q) = quantum_pressure {
@@ -798,6 +1066,24 @@ impl Domain for Bodies {
                 })
                 .collect();
             body.insert("planetResources".into(), Value::Array(rows));
+        }
+        if !tags.is_empty() {
+            body.insert("biomeTags".into(), Value::Array(tags));
+        }
+        if bodies.iter().any(|b| b.terrain_material.is_some()) {
+            // Measured on Nyx I, not read from a file: see `_assumptions`.
+            body.insert(
+                "surfaceMaps".into(),
+                json!({
+                    "projection": "equirectangular",
+                    "row0": "north pole",
+                    "column0": "longitude 0",
+                    "longitude": "atan2(y, x), columns run with increasing longitude",
+                    "latitude": "asin(z / r)",
+                    "altitude": "(elev / 65535 - heightOffset) * heightScale",
+                    "measuredOn": "nyx1",
+                }),
+            );
         }
         field(&mut body, "bodies", &bodies)?;
         body.insert("summary".into(), summary);
@@ -968,7 +1254,11 @@ pub(crate) mod tests {
             socpak("stanton1", HURSTON, &pivot(node("state", &[], vec![]), None, &[])),
         );
         let out = parse(&files);
-        assert_eq!(out["summary"], json!({"bodies": 1, "named": 1, "withRadius": 1, "withModel": 1, "stateFromTemplate": 1, "withResources": 0}));
+        assert_eq!(
+            out["summary"],
+            json!({"bodies": 1, "named": 1, "withRadius": 1, "withModel": 1, "stateFromTemplate": 1, "withResources": 0,
+                   "withEcosystems": 0, "withGeology": 0, "withCreatures": 0})
+        );
         assert_eq!(out["quantumPressureCeiling"], 0.4);
         assert_eq!(out["quantumMinimumAltitude"], 2000.0);
         let b = &out["bodies"][0];
@@ -1092,6 +1382,99 @@ pub(crate) mod tests {
                 {"name": "sadaryx", "minable": true, "resource": "res-sadaryx", "bodies": []}
             ])
         );
+    }
+
+    /// The planet file's guid lists resolve through the terrain libraries; a guid no
+    /// library file has keeps its row without a name.
+    #[test]
+    fn terrain_lists_are_named_from_the_libraries() {
+        let planet = r#"{"data": {"General": {
+            "tSphere": {"fPlanetTerrainRadius": 1000000.0, "fScaleH": 12000.0, "fNegativeOffsetWorld": 0.5,
+                        "sMaterialTerrainPlanet": "Textures/planets/global/nyx/nyx1/nyx1"},
+            "uniqueEcoSystemsGUIDs": ["ECO-a", "eco-missing"],
+            "uniqueGeologySetGUIDs": ["geo-a"],
+            "uniqueSoilSetGUIDs": ["soil-a"],
+            "resourceDistributions": [
+              {"planetResourceGUID": "res-weed", "distributions": [
+                {"name": "Stagnant Water", "eDistType": "eTagSet", "fDensity": 100.0, "biomeMask": 16384}]},
+              {"planetResourceGUID": "res-fungus", "distributions": [
+                {"name": "Fauna Sustaining, Deciduous Tree, Tall Tree", "eDistType": "eTagSet", "biomeMask": 2688}]},
+              {"planetResourceGUID": "res-wood", "distributions": [
+                {"name": "Unknown Tag set", "eDistType": "eTagSet", "biomeMask": 0}]},
+              {"planetResourceGUID": "res-ore", "distributions": [
+                {"name": "Grass_High", "eDistType": "eTagSet", "biomeMask": 4}]}],
+            "creatureDistributions": [
+              {"creatureGUID": "cre-a", "distributions": [
+                {"name": "Tagset: , High Grass, Fauna Sustaining", "eDistType": "eTagSet", "fDensity": 1.0, "biomeMask": 132,
+                 "optimalTemperature": 20.0, "temperatureRange": 40.0, "minElevation": 0.0, "maxElevation": 4096.0,
+                 "groupSize": [1, 5]}]}]}}}"#;
+        let mut files = MemFiles::default();
+        files.insert(
+            r"Data\ObjectContainers\PU\system\nyx\nyx1.socpak",
+            socpak("nyx1", planet, &pivot(node("state", &[], vec![]), None, &[])),
+        );
+        files.insert(
+            r"Data\Libs\EcoSystems\PU\system\planet_techv5\techv5_flatland_marsh_02.eco",
+            b"{\"GUID\": \"eco-a\", \"name\": \"techv5_flatland_marsh_02\"}".to_vec(),
+        );
+        files.insert(r"Data\Libs\Planets\geology_sets\granite_01.geology", b"{\"GUID\": \"geo-a\"}".to_vec());
+        files.insert(
+            r"Data\Libs\Planets\soil_sets\saturated_01.soil",
+            b"{\"GUID\": \"soil-a\", \"bBeach\": false, \"bStagnantWater\": true}".to_vec(),
+        );
+        files.insert(r"Data\Libs\Planets\creatures\quasigrazer_grassland.creature", b"{\"guid\": \"cre-a\"}".to_vec());
+        files.insert(r"Data\Libs\Planets\soil_sets\broken.soil", b"not json".to_vec());
+        let set = RecordSet::new(records());
+        let loc = Localization::default();
+        let ctx = ParseContext::new(&set, &loc, &files);
+        let out = DOMAIN.parse(&ctx).unwrap();
+        let body = &out["bodies"][0];
+        assert_eq!(
+            body["ecosystems"],
+            json!([{"id": 0, "name": "techv5_flatland_marsh_02", "guid": "ECO-a"}, {"id": 1, "guid": "eco-missing"}])
+        );
+        assert_eq!(body["geology"], json!([{"id": 0, "name": "granite_01", "guid": "geo-a"}]));
+        assert_eq!(body["soils"], json!([{"id": 0, "name": "saturated_01", "guid": "soil-a", "stagnantWater": true}]));
+        assert_eq!(
+            body["creatures"],
+            json!([{"name": "quasigrazer_grassland", "creature": "cre-a", "ground": "Tagset: , High Grass, Fauna Sustaining", "type": "TagSet",
+                    "tags": ["High Grass", "Fauna Sustaining"], "biomeMask": 132,
+                    "density": 1.0, "optimalTemperature": 20.0, "temperatureRange": 40.0, "minElevation": 0.0, "maxElevation": 4096.0,
+                    "groupSize": [1.0, 5.0]}])
+        );
+        assert_eq!((&body["heightScale"], &body["heightOffset"]), (&json!(12000.0), &json!(0.5)));
+        assert_eq!(body["terrainMaterial"], "Textures/planets/global/nyx/nyx1/nyx1");
+        // Names pair with a mask's bits in ascending order; mask 0 names nothing.
+        assert_eq!(
+            out["biomeTags"],
+            json!([{"bit": 4, "names": ["Grass_High", "High Grass"]}, {"bit": 128, "names": ["Fauna Sustaining"]},
+                   {"bit": 512, "names": ["Deciduous Tree"]}, {"bit": 2048, "names": ["Tall Tree"]},
+                   {"bit": 16384, "names": ["Stagnant Water"]}])
+        );
+        assert_eq!(out["surfaceMaps"]["row0"], "north pole");
+        assert_eq!(out["summary"]["withEcosystems"], 1);
+        assert_eq!(ctx.take_warnings().len(), 1, "the unreadable soil file");
+    }
+
+    /// A body with no terrain lists (or lists of another shape) carries none of the keys.
+    #[test]
+    fn a_body_without_terrain_lists_has_no_terrain_keys() {
+        let planet = r#"{"data": {"General": {"tSphere": {"fPlanetTerrainRadius": 1.0},
+            "uniqueEcoSystemsGUIDs": {"odd": 1}, "creatureDistributions": 3}}}"#;
+        let mut files = MemFiles::default();
+        files.insert(
+            r"Data\ObjectContainers\PU\system\nyx\nyx1.socpak",
+            socpak("nyx1", planet, &pivot(node("state", &[], vec![]), None, &[])),
+        );
+        let set = RecordSet::new(records());
+        let loc = Localization::default();
+        let ctx = ParseContext::new(&set, &loc, &files);
+        let out = DOMAIN.parse(&ctx).unwrap();
+        let body = out["bodies"][0].as_object().unwrap();
+        for key in ["ecosystems", "geology", "soils", "creatures", "terrainMaterial", "heightScale"] {
+            assert!(!body.contains_key(key), "{key}");
+        }
+        assert!(out.get("biomeTags").is_none() && out.get("surfaceMaps").is_none());
     }
 
     #[test]

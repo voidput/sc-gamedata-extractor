@@ -18,6 +18,8 @@
 #   SC_AUTO_PUBLISH      [0]  1 publishes; 0 stops after publish-dry and notifies
 #   SC_RELEASE_DIR       [~/git/worktrees/sc-gamedata-release]  the clean worktree
 #   SC_DUMPS_REMOTE      [git@github.com:voidput/sc-gamedata-dumps.git]
+#   SC_DUMPS_AUTHOR_NAME / SC_DUMPS_AUTHOR_EMAIL  [sc-gamedata-bot / bot@starorg.tools]
+#                        who the dumps commits and tags are by (read by the publish itself)
 #   SC_HOOK_DIR          [/mnt/games/star-citizen]  where sc-postexit.sh / sc-prelaunch.sh live
 #   SC_RELEASE_DELAY     [60]  seconds to wait before `run` looks, so wine processes settle
 

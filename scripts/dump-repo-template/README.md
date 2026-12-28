@@ -33,6 +33,17 @@ Each file is an envelope — `_source`, `_extracted`, `_build` — wrapping name
 collections. The `by*` keys are derived indexes over the same records, not
 additional records.
 
+## First seen
+
+`first-seen.json` (repo root, read it from `main`) says which published build
+each blueprint and contract `id` first appears in. `builds[]` is in version
+order; `kinds.<kind>.entries[id]` is `[firstSeen, firstLive, lastSeen?]`, each an
+index into `builds[]`. `firstLive` is `null` for an id no LIVE build holds, and
+`lastSeen` is there only for an id the newest build lacks. An entry whose
+`firstSeen` equals the kind's `baseline` was already in the oldest published
+build, so only "at or before" is known. The file's `_assumptions` list the
+limits.
+
 ## What is not here
 
 Localisation is limited to name keys. Descriptive text, dialogue and mission

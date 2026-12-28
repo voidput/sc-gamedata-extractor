@@ -1,7 +1,7 @@
 ---
 title: The data pack
 tags: [docs, datasets]
-updated: 2026-12-18
+updated: 2026-12-23
 ---
 
 # The data pack
@@ -17,6 +17,7 @@ Written by `publish::stage` (`crates/sc-gamedata/src/publish.rs:775`):
 - **`data/game-*.json`**: 38 datasets, redacted ([Redaction](#redaction)), written compact, one file per dataset. Together they come to 47,202,312 bytes at `4.10.201.48085` revision 8 (50,740,492 at `5.0.202.46035` revision 4).
 - **`notes/<build>.md` and `notes/<build>.json`**: patch notes against the previous published build on the same release line (same first version number; `notes_for`, publish.rs:551). The `.md` lists new and removed ships, weapons, armour and so on by display name. The `.json` has the same sections with record names. When there is no earlier build on that line, no notes are written.
 - **`build.json`** (`build_manifest`, publish.rs:338): `build`, `channel` (from the extract's `_build.json` marker, or `--channel`, else `LIVE` with a warning), `patch`, `branch` and `revision` (1 on the first publish of a build, one more on each republish). For `4.10.201.48085`: `LIVE`, `4.10.0`, `sc-alpha-4.10.0`, revision 8.
+- **`first-seen.json`** (`first_seen::build_index`, written by `stage` in publish.rs): at the repo root, the first published build of every blueprint and contract `id`. It describes the tag history, not one build, so it is not in `build.json` `files[]` and a reader takes it from `main` (`https://raw.githubusercontent.com/voidput/sc-gamedata-dumps/main/first-seen.json`), not from a build tag. Every publish rebuilds it whole from the build tags plus the build being published, so publish order does not matter. `builds[]` is in version order with `build`, `version` (first two numbers of `patch`, else of the build), `channel` and `patch` (both `null` for tags from before `build.json`). `kinds.<kind>` (`blueprints`, `contracts`) has `dataset`, `builds` (the builds that dataset was published for), `baseline` (the oldest of them) and `entries`: `id` to `[firstSeen, firstLive, lastSeen?]`, all indexes into `builds[]`. `firstLive` is `null` when no `LIVE` build holds the id. `lastSeen` is there only for an id the newest build lacks. An entry whose `firstSeen` equals `baseline` was already in the oldest published build: only "at or before" is known. Limits: a first sighting is the first *published* one (contracts were not published between `4.10.201.48085` and `5.0.203.55743`), a re-keyed record shows as a new id, and records the extractor started to read later look new in that build. `sc-gamedata first-seen [file]` prints it from the local checkout.
   - `extractor.commit`, plus `files[]` with `name`, `sha256`, `bytes` and `schema` for every dataset ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#a-buildjson-as-the-per-tag-manifest); sc-gamedata main commit `b9e3700d0`).
 - **Template files** from `scripts/dump-repo-template/`: `.github/workflows/fanout.yml` is rewritten on every publish. `README.md` and `NOTICE` are copied only when they are missing.
 
@@ -35,7 +36,7 @@ Every dataset is a JSON object. A few underscore keys come first, followed by it
 | `_build` | string | all 38 | The game build. It equals the tag; [sc-telemetry](../consumers/sc-telemetry.md) and [snares](../consumers/snares.md) check this. |
 | `_schema` | string `"<dataset>@1"` | all 38 | Comes right after `_build` ([since tags 4.10.201.48085 / 5.0.202.35026](../plans/specs/dump-reuse.md#b-_schema-per-dataset)). The part before `@` is the file stem, and the number is bumped only on a breaking change ([consumer-datasets](../plans/specs/consumer-datasets.md)). |
 | `_redacted` | string[] or string | published files that strip something | The prose fields publish removed, or for game-strings-english a note that the table keeps name keys only. Not present in the parse output. |
-| `_assumptions` | string[] | [game-atmosphere](game-atmosphere.md) (4), [game-bodies](game-bodies.md) (9), [game-commodities](game-commodities.md) (4), [game-console](game-console.md) (8), [game-contracts](game-contracts.md) (7), [game-item-obtain](game-item-obtain.md) (6), [game-mining-spawns](game-mining-spawns.md) (6), [game-missions](game-missions.md) (2), [game-npc-loadouts](game-npc-loadouts.md) (1), [game-ordnance](game-ordnance.md) (3), [game-paints](game-paints.md) (4), [game-search-index](game-search-index.md) (1), [game-ship-components](game-ship-components.md) (2), [game-ships](game-ships.md) (5), [game-starmap](game-starmap.md) (1), [game-wikelo-trades](game-wikelo-trades.md) (2) | Plain-language statements of what the derived numbers in that file assume, because the records do not state it. |
+| `_assumptions` | string[] | [game-atmosphere](game-atmosphere.md) (4), [game-bodies](game-bodies.md) (12), [game-commodities](game-commodities.md) (4), [game-console](game-console.md) (8), [game-contracts](game-contracts.md) (7), [game-item-obtain](game-item-obtain.md) (6), [game-mining-spawns](game-mining-spawns.md) (6), [game-missions](game-missions.md) (2), [game-npc-loadouts](game-npc-loadouts.md) (1), [game-ordnance](game-ordnance.md) (3), [game-paints](game-paints.md) (4), [game-search-index](game-search-index.md) (1), [game-ship-components](game-ship-components.md) (2), [game-ships](game-ships.md) (5), [game-starmap](game-starmap.md) (1), [game-wikelo-trades](game-wikelo-trades.md) (2) | Plain-language statements of what the derived numbers in that file assume, because the records do not state it. |
 
 ## Redaction
 
@@ -138,11 +139,11 @@ Contracts that hold for every file ([consumer-datasets](../plans/specs/consumer-
 
 ## Dataset notes
 
-Sizes are published bytes at `5.0.205.33738` revision 1 (published 2026-12-18), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
+Sizes are published bytes at `5.0.205.51942` revision 2 (published 2026-12-23), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
 
 | Note | Bytes | Hook |
 |---|---:|---|
-| [game-ammo](game-ammo.md) | 143,042 | 249 `AmmoParams` projectiles: where weapon damage actually lives |
+| [game-ammo](game-ammo.md) | 154,337 | 249 `AmmoParams` projectiles: where weapon damage actually lives |
 | [game-armor](game-armor.md) | 2,324,583 | 2,497 armour and 1,874 clothing pieces, with resistance multipliers and storage |
 | [game-atmosphere](game-atmosphere.md) | 95,417 | 13 gas rules, 16 gases, 30 compositions, 67 atmosphere states, 45 room classes, 139 connector sets, player environment thresholds |
 | [game-attributes](game-attributes.md) | 72,133 | 345 default Options-screen values and the cvars they drive |
@@ -150,7 +151,7 @@ Sizes are published bytes at `5.0.205.33738` revision 1 (published 2026-12-18), 
 | [game-bodies](game-bodies.md) | 49,757 | 32 planets and moons: radius, gravity, atmosphere state and gas mix, derived pressure and density curve |
 | [game-cargo](game-cargo.md) | 52,442 | 82 NPC and mission cargo manifests, plus freight elevator timings |
 | [game-commodities](game-commodities.md) | 551,733 | 207 resource types, 135 cargo items and the quality-roll curves |
-| [game-console](game-console.md) | 2,020,303 | 7,015 console variables and 441 commands from the game executable, 21 quality-preset groups (not published yet) |
+| [game-console](game-console.md) | 2,021,505 | 7,015 console variables and 441 commands from the game executable, 21 quality-preset groups (not published yet) |
 | [game-consumables](game-consumables.md) | 118,104 | 231 medpens, pills, food and drink, with effects scaled to volume |
 | [game-containers](game-containers.md) | 166,858 | 596 inventory containers with interior dimensions and computed SCU |
 | [game-contracts](game-contracts.md) | 6,253,672 | 3,001 contract generator contracts: cooldown and respawn timers, prerequisites, rewards, subcontract ids |
@@ -167,17 +168,17 @@ Sizes are published bytes at `5.0.205.33738` revision 1 (published 2026-12-18), 
 | [game-mining-spawns](game-mining-spawns.md) | 1,088,294 | Where ores spawn, walked from provider presets down to rock compositions |
 | [game-missions](game-missions.md) | 2,043,834 | 2,584 contract-manager entries: giver, type, payout, buy-in |
 | [game-npc-loadouts](game-npc-loadouts.md) | 3,435,723 | What 2,312 NPC types wear and wield, with estimated chances |
-| [game-ordnance](game-ordnance.md) | 642,157 | 64 missiles, 3 bombs, 2 mines, 173 racks, 18 controllers, countermeasures, and the racks each vehicle fits |
+| [game-ordnance](game-ordnance.md) | 643,920 | 64 missiles, 3 bombs, 2 mines, 173 racks, 18 controllers, countermeasures, and the racks each vehicle fits |
 | [game-paints](game-paints.md) | 2,020,760 | 1,042 ship paints and the vehicles each fits, by the paint port's tag rule |
 | [game-quantum](game-quantum.md) | 837 | Global quantum-travel rules (start altitude, party range, spline constants) |
 | [game-refining](game-refining.md) | 13,837 | 9 refining methods and 30 raw-to-refined pairs; yields are server-side |
 | [game-reputation](game-reputation.md) | 196,977 | 380 reputation ranks in 239 groups, with thresholds and drift |
-| [game-salvage](game-salvage.md) | 2,122 | Global structural salvage and repair-beam constants, and the 34 vehicles with a stock salvage head |
+| [game-salvage](game-salvage.md) | 7,575 | Global structural salvage and repair-beam constants, and the 34 vehicles with a stock salvage head |
 | [game-search-index](game-search-index.md) | 1,490,111 | Derived: compact fuzzy-find rows for 13,123 items and 1,104 ships |
 | [game-ship-components](game-ship-components.md) | 4,468,113 | 3,623 ship components in 22 categories with shared headline stats |
-| [game-ships](game-ships.md) | 10,663,274 | 1,104 vehicles: identity, hull, flight, stock loadout, totals and capabilities |
+| [game-ships](game-ships.md) | 11,047,988 | 1,104 vehicles: identity, hull, flight, stock loadout, totals and capabilities |
 | [game-shops](game-shops.md) | 3,973 | Global shop rules: sell-back percents, kiosk thresholds, box fees; prices are server-side |
-| [game-starmap](game-starmap.md) | 1,176,912 | 2,132 star-map objects with parents, jurisdiction, amenities and positions |
+| [game-starmap](game-starmap.md) | 1,221,067 | 2,132 star-map objects with parents, jurisdiction, amenities and positions |
 | [game-strings-english](game-strings-english.md) | 900,811 | The English string table, cut to name keys on publish |
 | [game-tag-index](game-tag-index.md) | 1,035,486 | Derived: 1,680 tag paths → the items carrying them and the loot archetypes selecting them (r8) |
 | [game-weapons](game-weapons.md) | 1,169,281 | Ship and FPS weapons joined to their ammo: DPS, alpha, range, sustain |

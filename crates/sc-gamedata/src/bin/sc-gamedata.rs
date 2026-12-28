@@ -146,6 +146,10 @@ Commands:
   languages        List string-table languages
   builds           List builds available to diff (local parse, snapshots, published tags)
   snapshot         Save the current data/ as a snapshot of its build (parse does this)
+  first-seen [file]
+                   The first published build of every blueprint and contract id,
+                   from the dumps checkout's tags (to file, else stdout);
+                   publish writes it to the dumps repo as first-seen.json
   diff <a> <b>     What changed between two builds, for one or every dataset
   deflect <ship>   Which ship weapons get through a ship's stock armour
   changes <a> <b>  Buffs and nerfs between two builds as chart-ready CSV and JSON
@@ -347,6 +351,7 @@ fn run(args: Args) -> Result<ExitCode, String> {
         "changes" => run_changes(&flags, &rest),
         "notes" => run_notes(&flags, &rest),
         "snapshot" => run_snapshot(&flags),
+        "first-seen" => run_first_seen(&rest),
         "diff" => run_diff(&flags, &rest),
         "deflect" => run_deflect(&flags, &rest),
         "find" => run_find(&flags, &rest),
@@ -486,6 +491,21 @@ fn build_stamp(text: &str) -> Option<String> {
         from = start + 1;
     }
     None
+}
+
+/// `first-seen`: the index of the dumps checkout as it stands (no fetch).
+fn run_first_seen(rest: &[String]) -> Result<ExitCode, String> {
+    let repo = diff::dumps_repo_options(&repo_root());
+    let text = publish::first_seen_index(&repo.work_dir, None).map_err(|e| e.to_string())?;
+    match rest.first() {
+        Some(file) => {
+            let path = resolve(file);
+            std::fs::write(&path, &text).map_err(|e| format!("{}: {e}", path.display()))?;
+            println!("{} ({})", path.display(), publish::mb(text.len()));
+        }
+        None => print!("{text}"),
+    }
+    Ok(ExitCode::SUCCESS)
 }
 
 fn run_snapshot(flags: &Flags) -> Result<ExitCode, String> {

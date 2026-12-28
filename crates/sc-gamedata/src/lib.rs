@@ -74,5 +74,7 @@ pub mod diff;
 pub mod notes;
 // Publishing a build to the dumps checkout (`scripts/publish-dump.mjs`, no GitHub release).
 pub mod publish;
+// first-seen.json: the first published build of every blueprint and contract id.
+pub mod first_seen;
 // SCMCP's item finder (`SCMCP/src/itemfinder.ts`) behind `sc-gamedata mcp-query`.
 pub mod mcp;

@@ -22,13 +22,13 @@ It answers "how big is this body", "how thick is its air", and "how high before 
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `_schema: "game-bodies@1"`, `_assumptions[9]`, `quantumPressureCeiling`, `quantumMinimumAltitude`, `planetResources[]` (builds with a planet resource library: PTU 5.0 on), `bodies[32]`, `summary{6}`.
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema: "game-bodies@1"`, `_assumptions[12]`, `quantumPressureCeiling`, `quantumMinimumAltitude`, `planetResources[]` (builds with a planet resource library: PTU 5.0 on), `biomeTags[]` and `surfaceMaps{}` (below), `bodies[32]`, `summary{9}`.
 
 `quantumPressureCeiling` is `maximumAtmosphericPressureForQuantum` (0.4), repeated from [game-quantum](game-quantum.md) because `model.quantumPressureAltitude` rests on it; left out when the record is missing.
 
 `quantumMinimumAltitude` is `minimumAltitudeForQuantum` (2,000 m) from the same record, also repeated from [game-quantum](game-quantum.md): the other half of the quantum gate. A reader wanting "how high before quantum" takes the higher of it and a body's `model.quantumPressureAltitude` (an estimate, see below); the dataset does not compute that. Left out when the record has no such number.
 
-`summary` keys: `bodies`, `named`, `withRadius`, `withModel`, `stateFromTemplate`, `withResources` (bodies whose planet file has resource rows: its presence says the extractor writes `resources`).
+`summary` keys: `bodies`, `named`, `withRadius`, `withModel`, `stateFromTemplate`, `withResources` (bodies whose planet file has resource rows: its presence says the extractor writes `resources`), `withEcosystems`, `withGeology`, `withCreatures` (bodies carrying each list; LIVE 5.0.205.33738: 30, 1, 1 of 30).
 
 `planetResources[]` is the planet resource library, `Data/Libs/Planets/resources/<name>.resource` (one small JSON file each: `guid`, `name`, `bMinable`, `tintPalettePath`). Rows are `{name, minable, resource, bodies[]}`: `resource` is the library guid a planet file's `planetResourceGUID` names, `bodies` the body keys whose planet file places it. An empty `bodies` means the resource is defined and no planet file read here places it. PTU 5.0.202.46035 has 24: 13 ship ores and 4 plants on `nyx1`; **Aphorite, Beryl, Hadanite, Lindinium, Platinum, Sadaryx and Taranite are on no body.** The folder does not exist on LIVE 4.10.201, so the key is absent there.
 
@@ -54,6 +54,47 @@ Sorted by `key`. Every field but `key`, `container` and `atmosphere` is optional
 | `atmosphere` | object | Below | | |
 | `weather` | object? | `maxWindSpeed` (0 to 120; Ita 120, Euterpe 100; unit not stated), `temperatureRange`, `humidityRange` | | pivot `Weather.maximumWindSpeed`, `Room.TemperatureRange` / `HumidityRange`, else the class default |
 
+| `terrainMaterial` | string? | Path stem of the body's global textures (`Textures/planets/global/nyx/nyx1/nyx1`, then `_elev.dds`, `_splat.dds`, `_geo_soil_type.dds`). The textures are not published | 30 | `General.tSphere.sMaterialTerrainPlanet` |
+| `heightScale` | number? | Height the elevation texture spans | m (read as); 12,000 Nyx I, 4,096 on most, 0 or 1 on gas giants | `…tSphere.fScaleH` |
+| `heightOffset` | number? | Share of that span below altitude 0 | 0 to 0.5 | `…tSphere.fNegativeOffsetWorld` |
+| `ecosystems` | object[]? | Below | 16 rows on all 30 | `General.uniqueEcoSystemsGUIDs` |
+| `geology`, `soils` | object[]? | Below | `nyx1` only: 4 and 5 | `General.uniqueGeologySetGUIDs`, `uniqueSoilSetGUIDs` |
+| `creatures` | object[]? | Below | `nyx1` only: 7 | `General.creatureDistributions` |
+
+### `bodies[].ecosystems[]`, `geology[]`, `soils[]`
+
+The planet file's guid lists in file order, named from the terrain libraries. Rows: `{id, name?, guid}`; `id` is the position in the list, `name` is absent when no library file has the guid (ArcCorp's slots 7 to 15 repeat one such guid).
+
+- **An ecosystem is a landform, not a biome.** `Data/Libs/EcoSystems/**/<name>.eco` (163 files on LIVE 5.0.205.33738) holds `GUID`, `name`, a sound bed and five textures (elevation, climate, data, normal, object-preset mask). It names no geology, soil or vegetation. Nyx I: `techv4_flatland_tundra_01`, `techv4_hill_wasteland_03`, `techv4_flatland_rivers_02`, `techv4_flatland_hill_03`, `techv5_flatland_marsh_02`, `techv5_terrain_02_flatland_01`, `techv4_canyon_coast_02`, `techv4_hills_swirly_eroded_02`, `techv4_mountain_scree_05`, `techv4_mountain_swirly_eroded_03`, `techv5_terrain_01_hills_01`, `_02`, `techv5_terrain_01_mountain_01` to `_04`.
+- `geology[]`: `Data/Libs/Planets/geology_sets/<name>.geology` (no `name` field: the file name is used). Nyx I: `limestone_01`, `limestone_02`, `granite_01`, `granite_02`. A `Geology` resource row's `ground` is one of these.
+- `soils[]`: `Data/Libs/Planets/soil_sets/<name>.soil`, with the file's `bBeach`, `bStagnantWater`, `bTrash`, `bAcid` as `beach`, `stagnantWater`, `trash`, `acid`, each present only when true. Nyx I: `beach_substrate`, `arid_01`, `semi_arid_01`, `balanced_01` (all `beach`), `saturated_01` (`stagnantWater`). A `Substate` resource row's `ground` is one of these.
+
+### `bodies[].creatures[]`
+
+`data.General.creatureDistributions[]`, one row per `distributions[]` entry, in file order.
+
+| Field | Type | Meaning | Values (LIVE 5.0.205.33738, `nyx1`) | Source |
+|---|---|---|---|---|
+| `name` | string? | File name of the creature library entry | `quasigrazer_boreal`, `kopion_forest`, `kopion_savannah`, `quasigrazer_grassland`, `boids_birds_sphereflying_marok_forest` (2 rows), `…_marok_savannah` | `Data/Libs/Planets/creatures/*.creature`, by `creatureGUID` |
+| `creature` | string? | `creatureGUID` | | planet file |
+| `ground`, `type` | string? | As on a resource row | `Tagset: , Deciduous Tree` … (`TagSet` 6), `saturated_01` (`Substate` 1) | `name`, `eDistType` |
+| `tags` | string[]? | The tag names in `ground`, `TagSet` rows only | `Deciduous Tree`, `High Grass`, `Fauna Sustaining`, `Bush` | `name` |
+| `biomeMask` | number? | Left out when 0 | 512, 132, 16 | |
+| `density` | number? | `fDensity`. **Unit not stated** | 0.25 to 2 | |
+| `optimalTemperature`, `temperatureRange` | number? | As written; read as °C, not stated | 20 or 25; 20 or 40 | |
+| `minElevation`, `maxElevation` | number? | As written; unit not stated | 0; 4096 | |
+| `groupSize` | number[2]? | Smallest and largest | `[1,1]` to `[1,10]` | |
+
+The creature file's `entityClass` (a record id) is not resolved.
+
+### `biomeTags[]` (inferred)
+
+`{bit, names[]}`: what each bit of a `biomeMask` means, paired from the rows that list as many tag names as their mask has bits (names in ascending bit order). The files hold no such table. LIVE 5.0.205.33738: 2 `Grass_Low`, 4 `Grass_High` / `High Grass`, 16 `Bush`, 128 `Fauna Sustaining`, 512 `Deciduous Tree`, 2048 `Tall Tree`, 16384 `Stagnant Water` / `Water_Stagnant`, 524288 `LooseRock`. Rows spell some tags two ways; every spelling is kept. The same bits are `subAssets[].biomeTag` in `Data/Libs/Planets/climate_assets/*.climasset` (not read): `pouchweed_01` has 20480 = 16384 + 4096.
+
+### `surfaceMaps{}` (measured)
+
+How a pixel of a body's global textures maps to the globe: `projection` (`equirectangular`), `row0` (north pole), `column0` (longitude 0), `longitude` (`atan2(y, x)`, columns run with increasing longitude), `latitude` (`asin(z / r)`), `altitude` (`(elev / 65535 - heightOffset) * heightScale`), `measuredOn` (`nyx1`). Not read from a file: see [Derived, estimated and curated values](#derived-estimated-and-curated-values).
+
 ### `bodies[].resources[]`
 
 What the planet file scatters over the surface: `data.General.resourceDistributions[]`, one row per `distributions[]` entry, in file order. Present only on bodies built with the newer planet format (`bV5Planet: "eV5"`). On PTU 5.0.202.46035 that is `nyx1` alone, 19 rows; on LIVE 4.10.201 `nyx1` has one placeholder row naming nothing.
@@ -71,7 +112,7 @@ What the planet file scatters over the surface: `data.General.resourceDistributi
 | `sizeRange` | number[2]? | `assetSizeRange` | ores about 10 to 100 (Gold to 50); plants 1 to 10 | |
 | `biomeMask` | number? | `biomeMask`, left out when 0 | set on 3 plant rows | |
 
-Not read: `distGUID` (the geology set, soil or tag set the row is tied to, files under `Data/Libs/Planets/geology_sets` and `soil_sets`), `harvestableSetupRecord` (one `HarvestableSetup` record, `MineableRockHarvestableSetup`, on every row: despawn after 600 s, respawn in slot 3,600 s), and `creatureDistributions[]` (4 rows on `nyx1`; their `creatureGUID`s name `Data/Libs/Planets/creatures/*.creature` files).
+Not read: `distGUID` (the geology set or soil the row is tied to; `ground` already names it, and `geology[]` / `soils[]` list the sets), `harvestableSetupRecord` (one `HarvestableSetup` record, `MineableRockHarvestableSetup`, on every row: despawn after 600 s, respawn in slot 3,600 s).
 
 ### `bodies[].atmosphere`
 
@@ -129,6 +170,17 @@ Not read: `distGUID` (the geology set, soil or tag set the row is tied to, files
 8. **Float cleaning.** The planet file writes 32-bit floats with 9 digits (`-9.81000042`); they are published as the shortest decimal giving the same float (`-9.81`). [game-starmap](game-starmap.md) `rotationHours` keeps the raw digits (`2.5999999`), so the two files differ in the last digits there.
 9. **`resources` and `planetResources`** are the files row for row. Not stated anywhere: the unit of `density`, how `portion` and `biomeMask` apply, what a ground or tag-set name selects. A library resource on no body is defined but placed by no planet file read here, whatever the star map text says; whether the game places it another way is not known.
 
+### Surface maps (measured on Nyx I)
+
+`surfaceMaps` was found by sampling `nyx1_elev.dds` (4096 × 2048, 16-bit, 128-byte DDS header) under the 1,634 surface locations of the Nyx I container, LIVE 5.0.205.33738, for 32 orientations (axis swap, sign, 45° steps, row flip). One fits: correlation 0.998 with the locations' altitude, the next best 0.57. A linear fit gives altitude = elev / 65535 × 12,087 − 6,008 m (residual sd 97 m), against `heightScale` 12,000 and `heightOffset` 0.5 in the file, so the formula is read off the fit and the field names, not from code. It is **assumed** to hold for other bodies and for the body's other textures; neither was checked.
+
+Two readings of the other Nyx I textures rest on value counts alone:
+
+- `nyx1_splat.dds` (4096 × 2048, 8-bit, DX10 header 148 bytes) holds 16 values, multiples of 16: read as `ecosystems[].id` × 16.
+- `nyx1_geo_soil_type.dds` (2048 × 1024, RGBA8) channel 0 has four dominant values `0x20`, `0x60`, `0xA0`, `0xE0`: read as `geology[].id` = value >> 6. Channels 1 and 2 are continuous, channel 3 is 0.
+
+Which soil a place has was not found: the soil list runs dry to wet (beach, arid, semi-arid, balanced, saturated), which suggests it is picked from a wetness value at run time. `_geo_soil_type` exists for `nyx1` and `nyx2` only; `_splat` for 36 bodies.
+
 ## Redaction
 
 Nothing. No prose fields.
@@ -147,6 +199,9 @@ Nothing. No prose fields.
 - `ellis3` ("Green") is a microTech-derived body with the star map system `Stanton`; whether it is reachable in game is not established.
 - `Weather.airDensity` (1.0 everywhere) is a wind-area parameter, not the flight air density, and is not published. `terrainHeightMapParams.MaxTerrainHeight` is 4.0 on all 32 bodies including gas giants (an untouched default) and is not published.
 - Gravity falloff: the executable sets the gravity area's outer radius to `radius + atmosphere.height` and an inner ratio of `(gravityDecayAltitude + radius) / (radius + height)`; the shape of the decay between them is unread.
+
+- **Soil and vegetation zones are not derivable yet.** 7 of the Nyx I ores sit on a soil (`Substate` rows) and the plants on a tag set. The per-pixel soil source and the chain from `_hum_temp` through the climate lookup tables (`groundTexIDLUT`, `objectPresetLUT`, `brushIDLUT` in the planet file) and `Data/Libs/ObjectPresets/**/*.opr` to the climate assets are untraced. Pouchweed's tag is `Stagnant Water` and only `saturated_01` has `stagnantWater`: a likely link, not shown.
+- The surface locations of a body (settlements, caves, their armistice flags under `<body>/hcd/`) are in its container and are not published by any dataset.
 
 ## Related
 
