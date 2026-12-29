@@ -139,7 +139,7 @@ Contracts that hold for every file ([consumer-datasets](../plans/specs/consumer-
 
 ## Dataset notes
 
-Sizes are published bytes at `5.0.205.51942` revision 3 (published 2026-12-28), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
+Sizes are published bytes at `5.0.205.51942` revision 4 (published 2026-12-28), from that revision's `build.json` (which includes the `_schema` key); written by `scripts/docs_published_sizes.py`, not by hand.
 
 | Note | Bytes | Hook |
 |---|---:|---|
@@ -153,7 +153,7 @@ Sizes are published bytes at `5.0.205.51942` revision 3 (published 2026-12-28), 
 | [game-commodities](game-commodities.md) | 551,733 | 207 resource types, 135 cargo items and the quality-roll curves |
 | [game-console](game-console.md) | 2,021,505 | 7,015 console variables and 441 commands from the game executable, 21 quality-preset groups (not published yet) |
 | [game-consumables](game-consumables.md) | 118,104 | 231 medpens, pills, food and drink, with effects scaled to volume |
-| [game-containers](game-containers.md) | 166,858 | 596 inventory containers with interior dimensions and computed SCU |
+| [game-containers](game-containers.md) | 215,733 | 596 inventory containers with interior dimensions and computed SCU |
 | [game-contracts](game-contracts.md) | 6,253,672 | 3,001 contract generator contracts: cooldown and respawn timers, prerequisites, rewards, subcontract ids |
 | [game-fire](game-fire.md) | 720,320 | Global fire rules and 526 ship items that can ignite, explode or overheat |
 | [game-fps-weapons](game-fps-weapons.md) | 115,333 | Thin catalogue of 520 personal weapons (492 ranged, 28 melee) |
@@ -175,8 +175,8 @@ Sizes are published bytes at `5.0.205.51942` revision 3 (published 2026-12-28), 
 | [game-reputation](game-reputation.md) | 196,977 | 380 reputation ranks in 239 groups, with thresholds and drift |
 | [game-salvage](game-salvage.md) | 7,575 | Global structural salvage and repair-beam constants, and the 34 vehicles with a stock salvage head |
 | [game-search-index](game-search-index.md) | 1,490,111 | Derived: compact fuzzy-find rows for 13,123 items and 1,104 ships |
-| [game-ship-components](game-ship-components.md) | 4,468,113 | 3,623 ship components in 22 categories with shared headline stats |
-| [game-ships](game-ships.md) | 11,595,966 | 1,104 vehicles: identity, hull, flight, stock loadout, totals and capabilities |
+| [game-ship-components](game-ship-components.md) | 4,488,476 | 3,623 ship components in 22 categories with shared headline stats |
+| [game-ships](game-ships.md) | 11,940,310 | 1,104 vehicles: identity, hull, flight, stock loadout, totals and capabilities |
 | [game-shops](game-shops.md) | 3,973 | Global shop rules: sell-back percents, kiosk thresholds, box fees; prices are server-side |
 | [game-starmap](game-starmap.md) | 1,221,067 | 2,132 star-map objects with parents, jurisdiction, amenities and positions |
 | [game-strings-english](game-strings-english.md) | 900,811 | The English string table, cut to name keys on publish |

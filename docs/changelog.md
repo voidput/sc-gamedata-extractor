@@ -26,7 +26,8 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
   Reverse links no longer read a grid's `container` name as an item (it gave the Taurus tail grid a false
   `stockOn`). `boundingBox` axis order is documented as not uniform (z is the long axis on 33 vehicles).
   Additive: all three stay `@1`. game-ships +344 kB (2.9 %), game-containers +49 kB (29 %),
-  game-ship-components +20 kB (0.5 %), minified. Not published yet.
+  game-ship-components +20 kB (0.5 %), minified. Published in LIVE 5.0.205.51942 revision 4
+  (2026-12-28); not published for PTU.
 - **[game-ships](datasets/game-ships.md): `flight.speedWall`.** Per vehicle, how far the boosted speed
   limits sit above `scmSpeed`: `headroomForward` / `headroomBackward` (m/s) and `ratioForward` /
   `ratioBackward`, arithmetic on three record fields. Gladius: SCM 226, boosted forward 520 = +294 (×2.301),
