@@ -42,6 +42,27 @@ pub struct Container {
     pub unbounded: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub excluded_sub_types: Option<Vec<String>>,
+    /// The interior in 1.25 m cells, x/y/z, when every side is a whole number of cells.
+    /// With it, `approxScu` is exact (the product of the three).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cells: Option<[u32; 3]>,
+    /// `inventoryType.minPermittedItemSize`, metres, as the record states it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_permitted_item_size: Option<Map<String, Value>>,
+    /// `inventoryType.maxPermittedItemSize`, metres, as the record states it. Not a
+    /// tested limit: some grids list less than the boxes they carry in game.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_permitted_item_size: Option<Map<String, Value>>,
+    /// `inventoryType.isExternalContainer`, when the record has it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_external_container: Option<bool>,
+    /// `inventoryType.gridPosOffset`, metres, when it is not zero.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grid_pos_offset: Option<Map<String, Value>>,
+    /// `inventoryType.capacity` of a closed container, with the record's own unit key
+    /// (`standardCargoUnits`, `centiSCU` or `microSCU`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub capacity: Option<Map<String, Value>>,
 }
 
 const CUBIC_METRES_PER_SCU: f64 = 1.25 * 1.25 * 1.25;
@@ -49,6 +70,29 @@ const CUBIC_METRES_PER_SCU: f64 = 1.25 * 1.25 * 1.25;
 /// Above this, a dimension is a sentinel rather than a measurement. The largest real cargo
 /// grids are tens of metres; 999 is the game's stand-in for unbounded.
 const SENTINEL_DIMENSION: f64 = 900.0;
+
+/// One side of an SCU cube, metres.
+const CELL_METRES: f64 = 1.25;
+
+/// The dimensions as whole 1.25 m cells, or `None` when a side is zero or not a multiple.
+fn whole_cells(dims: &Map<String, Value>) -> Option<[u32; 3]> {
+    let mut cells = [0u32; 3];
+    for (slot, key) in cells.iter_mut().zip(["x", "y", "z"]) {
+        let n = dims.get(key).and_then(Value::as_f64)? / CELL_METRES;
+        if n < 1.0 || (n - n.round()).abs() > 1e-6 {
+            return None;
+        }
+        *slot = n.round() as u32;
+    }
+    Some(cells)
+}
+
+/// A struct value without its `_Type_` key.
+fn untyped(v: Option<&Value>) -> Option<Map<String, Value>> {
+    let mut map = v?.as_object()?.clone();
+    map.remove("_Type_");
+    (!map.is_empty()).then_some(map)
+}
 
 pub fn parse_container(record: &GameRecord) -> Container {
     let v = &record.value;
@@ -79,6 +123,10 @@ pub fn parse_container(record: &GameRecord) -> Container {
         });
 
     let inv = v.get("inventoryType");
+    let cells = dims
+        .as_ref()
+        .filter(|_| unbounded.is_none())
+        .and_then(whole_cells);
     Container {
         name: record.short_name.clone(),
         record_name: record.name.clone(),
@@ -93,6 +141,16 @@ pub fn parse_container(record: &GameRecord) -> Container {
             .map(|v| round_to(v / CUBIC_METRES_PER_SCU, 100.0)),
         unbounded,
         excluded_sub_types: excluded.filter(|e| !e.is_empty()),
+        cells,
+        min_permitted_item_size: inv.and_then(|i| vec(i.get("minPermittedItemSize"))),
+        max_permitted_item_size: inv.and_then(|i| vec(i.get("maxPermittedItemSize"))),
+        is_external_container: inv
+            .and_then(|i| i.get("isExternalContainer"))
+            .and_then(Value::as_bool),
+        grid_pos_offset: inv
+            .and_then(|i| vec(i.get("gridPosOffset")))
+            .filter(|o| numbers_of(o).any(|x| x != 0.0)),
+        capacity: inv.and_then(|i| untyped(i.get("capacity"))),
     }
 }
 
@@ -185,6 +243,45 @@ mod tests {
         assert_eq!(c.inventory_type.as_deref(), Some("InventoryOpenContainerType"));
         assert_eq!(c.excluded_sub_types, Some(vec!["Personal".to_string()]));
         assert_eq!(c.unbounded, None);
+        assert_eq!(c.cells, Some([2, 1, 1]));
+        assert_eq!(c.max_permitted_item_size, None);
+    }
+
+    #[test]
+    fn reads_item_size_limits_and_capacity() {
+        let c = parse_container(&container(
+            "Module",
+            json!({"interiorDimensions": {"x": 5.0, "y": 7.5, "z": 5.0},
+                "inventoryType": {"_Type_": "InventoryOpenContainerType",
+                    "minPermittedItemSize": {"_Type_": "Vec3", "x": 1.25, "y": 1.25, "z": 1.25},
+                    "maxPermittedItemSize": {"_Type_": "Vec3", "x": 2.5, "y": 7.5, "z": 2.5},
+                    "isExternalContainer": true,
+                    "gridPosOffset": {"_Type_": "Vec3", "x": 0.0, "y": 0.0, "z": 0.0}}}),
+        ));
+        assert_eq!(c.cells, Some([4, 6, 4]));
+        assert_eq!(c.approx_scu, Some(96.0));
+        assert_eq!(
+            serde_json::to_value(&c.max_permitted_item_size).unwrap(),
+            json!({"x": 2.5, "y": 7.5, "z": 2.5})
+        );
+        assert_eq!(
+            serde_json::to_value(&c.min_permitted_item_size).unwrap(),
+            json!({"x": 1.25, "y": 1.25, "z": 1.25})
+        );
+        assert_eq!(c.is_external_container, Some(true));
+        assert_eq!(c.grid_pos_offset, None);
+
+        let closed = parse_container(&container(
+            "Locker",
+            json!({"interiorDimensions": {"x": 1.0, "y": 0.6, "z": 0.5},
+                "inventoryType": {"_Type_": "InventoryClosedContainerType",
+                    "capacity": {"_Type_": "SMicroCargoUnit", "microSCU": 250000}}}),
+        ));
+        assert_eq!(closed.cells, None);
+        assert_eq!(
+            serde_json::to_value(&closed.capacity).unwrap(),
+            json!({"microSCU": 250000})
+        );
     }
 
     #[test]

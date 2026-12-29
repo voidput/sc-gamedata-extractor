@@ -157,9 +157,91 @@ pub struct Vehicle {
     /// `ShipServicesProviderParams`: the services this vehicle gives ships landed on it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub services: Option<ServiceProvider>,
+    /// `CargoControllerParams` and `cargoEntrySize`, as recorded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cargo_handling: Option<CargoHandling>,
     pub capabilities: Capabilities,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub is_template: Option<bool>,
+}
+
+/// How a vehicle's cargo is loaded, as recorded.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CargoHandling {
+    /// `cargoRequiresDocking`: true on the Hull C records.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub requires_docking: Option<bool>,
+    /// `cargoDeckLoaded`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deck_loaded: Option<bool>,
+    /// `loadBatchAmount`, with the record's own unit key (`microSCU` or `standardCargoUnits`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub load_batch: Option<Map<String, Value>>,
+    /// `unloadBatchAmount`, as `loadBatch`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unload_batch: Option<Map<String, Value>>,
+    /// `VehicleComponentParams.cargoEntrySize` (x/y), when it is not zero. No unit is stated.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entry_size: Option<Map<String, Value>>,
+}
+
+/// The vehicle's `CargoControllerParams` component and its `cargoEntrySize`.
+pub fn parse_cargo_handling(record: &GameRecord) -> Option<CargoHandling> {
+    let controller = component(record, "CargoControllerParams");
+    let entry_size = component(record, "VehicleComponentParams")
+        .and_then(|p| vec(p.get("cargoEntrySize")))
+        .filter(|e| e.values().any(|v| v.as_f64().is_some_and(|x| x != 0.0)));
+    if controller.is_none() && entry_size.is_none() {
+        return None;
+    }
+    let flag = |k: &str| controller.and_then(|c| c.get(k)).and_then(Value::as_bool);
+    let amount = |k: &str| controller.and_then(|c| vec(c.get(k)));
+    Some(CargoHandling {
+        requires_docking: flag("cargoRequiresDocking"),
+        deck_loaded: flag("cargoDeckLoaded"),
+        load_batch: amount("loadBatchAmount"),
+        unload_batch: amount("unloadBatchAmount"),
+        entry_size,
+    })
+}
+
+/// One `LandingPadSize` record: the largest ship and ground vehicle a pad of that class takes.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LandingPadSize {
+    /// The record's short name (`Tiny` to `XLarge`).
+    pub name: String,
+    pub record_name: String,
+    /// The record's own `id` (1 to 6), not its GUID.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<f64>,
+    /// Metres, as x/y/z.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ship_size: Option<Map<String, Value>>,
+    /// Metres, as x/y/z; all zero where the class takes no ground vehicle.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ground_vehicle_size: Option<Map<String, Value>>,
+}
+
+/// Every `LandingPadSize` record, by its `id`.
+pub fn parse_landing_pad_sizes(records: &RecordSet) -> Vec<LandingPadSize> {
+    let mut sizes: Vec<LandingPadSize> = records
+        .of_type("LandingPadSize")
+        .map(|r| LandingPadSize {
+            name: r.short_name.clone(),
+            record_name: r.name.clone(),
+            id: num(r.value.get("id")),
+            ship_size: vec(r.value.get("shipSize")),
+            ground_vehicle_size: vec(r.value.get("groundVehicleSize")),
+        })
+        .collect();
+    sizes.sort_by(|a, b| {
+        a.id.partial_cmp(&b.id)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.name.cmp(&b.name))
+    });
+    sizes
 }
 
 /// A vehicle's insurance claim figures, as recorded.
@@ -1721,7 +1803,34 @@ pub fn parse_loadout(record: &GameRecord, ctx: &VehicleContext<'_>) -> Resolved 
             }
             Some("QuantumFuelTank") => push(&mut loadout, "quantumFuelTanks", base(vec![])),
             Some("FuelIntake") => push(&mut loadout, "fuelIntakes", base(vec![])),
-            Some("CargoGrid") => push(&mut loadout, "cargoGrids", base(vec![])),
+            Some("CargoGrid") => {
+                // The grid's container, copied from its component entry so a consumer
+                // needs no join: sizes in metres, `cells` in 1.25 m cells when whole.
+                let detail = |k: &str| {
+                    comp.and_then(|c| c.detail.as_ref())
+                        .and_then(|d| d.get(k))
+                        .cloned()
+                };
+                push(
+                    &mut loadout,
+                    "cargoGrids",
+                    base(vec![
+                        ("container", detail("container")),
+                        ("dimensions", detail("interiorDimensions")),
+                        ("cells", detail("cells")),
+                        ("scu", comp.and_then(|c| c.stat("scu")).map(number)),
+                        ("minPermittedItemSize", detail("minPermittedItemSize")),
+                        ("maxPermittedItemSize", detail("maxPermittedItemSize")),
+                        ("isExternalContainer", detail("isExternalContainer")),
+                        // Also set for a grid item with no container component at all
+                        // (the Hull A cargo plate), which has no component entry.
+                        (
+                            "noContainer",
+                            detail("container").is_none().then_some(Value::Bool(true)),
+                        ),
+                    ]),
+                );
+            }
             Some(t @ ("MainThruster" | "ManneuverThruster")) => {
                 if sub_type == Some("Retro") || retro_port(&entry.port) {
                     retro += 1;
@@ -2127,6 +2236,7 @@ pub fn parse_vehicle(
             )
         }),
         services: parse_services(record, ctx.map(|c| c.records)),
+        cargo_handling: parse_cargo_handling(record),
         cross_section: vec(component(record, "SSCSignatureSystemParams")
             .and_then(|c| at_map(c, "radarProperties.crossSectionParams.crossSection"))),
         loadout: resolved.loadout,
@@ -2290,6 +2400,7 @@ impl Domain for Ships {
             "**/entities/scitem/ships/**",
             "**/ammoparams/**",
             "**/inventorycontainers/**",
+            "**/landingpadsize/**",
             crate::domains::manufacturers::MANUFACTURER_FILTER,
             GAME_MODE_FILTER,
             crate::domains::salvage::REPAIR_TOOL_FILTERS[0],
@@ -2406,6 +2517,10 @@ impl Domain for Ships {
         field(&mut body, "vehicles", &vehicles)?;
         if !context.hull_definitions.is_empty() {
             field(&mut body, "hullDefinitions", &context.hull_definitions)?;
+        }
+        let pad_sizes = parse_landing_pad_sizes(ctx.records);
+        if !pad_sizes.is_empty() {
+            field(&mut body, "landingPadSizes", &pad_sizes)?;
         }
         let makers = crate::domains::manufacturers::names_by_code(ctx.records, ctx.localization);
         crate::domains::manufacturers::add_manufacturer_names(body.get_mut("vehicles"), &makers);

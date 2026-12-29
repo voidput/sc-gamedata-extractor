@@ -32,7 +32,7 @@ use serde_json::Value;
 /// and the actor status and stamina records; `game-ship-components` radar rules:
 /// `radarsystem/vehicleradarsystemsharedparams`, `radarsystem/radarcontactgroups`;
 /// `entities/scitem/{airlocks,characters,doors}` fall inside `entities/scitem` already; `game-contracts`: `crafting/blueprintrewards`,
-/// inside `crafting` already).
+/// inside `crafting` already; `game-ships` pad classes: `landingpadsize`).
 /// A ported domain's `filters()` must be a subset; a test checks the registry.
 pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/actor/actors/**",
@@ -88,6 +88,7 @@ pub const GOLDEN_EXTRACTION_FILTERS: &[&str] = &[
     "**/inventorycontainers/**",
     "**/itemresourcenetwork/**",
     "**/jumppoints/**",
+    "**/landingpadsize/**",
     "**/lawsystem/infractiondefinitions/**",
     "**/lawsystem/jurisdictions/**",
     "**/loadoutkits/**",

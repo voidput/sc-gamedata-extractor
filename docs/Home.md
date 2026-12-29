@@ -1,7 +1,7 @@
 ---
 title: sc-gamedata docs
 tags: [docs]
-updated: 2026-12-06
+updated: 2026-12-28
 ---
 
 # sc-gamedata docs
@@ -24,6 +24,7 @@ Vault index (Obsidian). Plain-link twin: [README.md](README.md).
 - [[flight-model-blocks]] — ([open](plans/specs/flight-model-blocks.md)) — game-ships flight: boost from the block the flight-model flag selects, both blocks named, new-model fields moved (draft)
 - [[crafting-data]] — ([open](plans/specs/crafting-data.md)) — game-blueprints: quality-to-stat modifiers per slot, properties, fabricators, starter blueprints; owns item provenance (draft)
 - [[wikelo-trades-data]] — ([open](plans/specs/wikelo-trades-data.md)) — game-wikelo-trades: prerequisites, availability, tags and locations joined onto each trade (draft)
+- [[cargo-grid-data]] — ([open](plans/specs/cargo-grid-data.md)) — cargo grid cells and item sizes on ships, cargoHandling, landingPadSizes; phase 1 built, docking, pads and grid position open (active)
 - [[stealth-signature-data]] — ([open](plans/specs/stealth-signature-data.md)) — game-ship-components radar rules, cross-section globals, radar group modifiers, heat-to-IR and spikes; game-ships thruster items and base signatures; no schema bump (draft)
 - [[dump-reuse]] — ([open](plans/specs/dump-reuse.md)) — build.json manifest, _schema, game-npc-loadouts for starorg-codex reuse (done)
 - [[consumer-datasets]] — ([open](plans/specs/consumer-datasets.md)) — dataset asks from snares/MCsim/Bindscape/sc-telemetry: game-fire gaps, game-ordnance, ship capabilities (done)

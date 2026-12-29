@@ -723,16 +723,35 @@ const CATEGORIES: &[Category] = &[
             if let Some(scu) = parsed.as_ref().and_then(|p| p.approx_scu) {
                 stats.insert("scu".into(), number(scu));
             }
+            // A grid item whose `containerParams` names no container record has no size.
+            let no_container = parsed.is_none().then_some(Value::Bool(true));
+            let p = parsed.as_ref();
+            let size = |m: Option<&Map<String, Value>>| m.cloned().map(Value::Object);
             Parsed {
                 stats,
                 detail: Some(vec![
                     ("container", name.map(|n| Value::String(n.to_string()))),
                     (
                         "interiorDimensions",
-                        parsed
-                            .and_then(|p| p.interior_dimensions)
-                            .map(Value::Object),
+                        size(p.and_then(|p| p.interior_dimensions.as_ref())),
                     ),
+                    (
+                        "cells",
+                        p.and_then(|p| p.cells).map(|c| serde_json::json!(c)),
+                    ),
+                    (
+                        "minPermittedItemSize",
+                        size(p.and_then(|p| p.min_permitted_item_size.as_ref())),
+                    ),
+                    (
+                        "maxPermittedItemSize",
+                        size(p.and_then(|p| p.max_permitted_item_size.as_ref())),
+                    ),
+                    (
+                        "isExternalContainer",
+                        p.and_then(|p| p.is_external_container).map(Value::Bool),
+                    ),
+                    ("noContainer", no_container),
                 ]),
             }
         },

@@ -1,7 +1,7 @@
 ---
 title: game-ship-components (game-ship-components.json)
 tags: [docs, datasets]
-updated: 2026-12-13
+updated: 2026-12-28
 ---
 
 # game-ship-components (game-ship-components.json)
@@ -106,7 +106,7 @@ Radar `detail` rows:
 | `fuelIntakes` | `SCItemFuelIntakeParams` (since the DataCore pass; last in `CATEGORIES`, so the one intake that also has a tank component stays in `fuelTanks`) | `fuelPushRate` (158; 0 on 72, else 0.5 – 400), `minimumRate` (158; 0.2 on 133, 0 – 0.5). Rate of fuel the intake adds and its floor (inference from the names; the unit is not stated). `stockOn` comes from game-ships `loadout.fuelIntakes` (155 of 158 rows on LIVE and PTU; the other 3 sit on no stock loadout). 154 rows are `isTemplate` (placeholder names), so join on `recordName` or `stockOn`, not on `name` | none | `FUEL_INTAKE_FIELDS` |
 | `armor` | `SCItemVehicleArmorParams` | `signalInfrared`, `signalElectromagnetic`, `signalCrossSection` (225) | `damageMultiplier`, `deflection` (`armorDeflection.deflectionValue`), `penetrationAbsorption` (`armorPenetrationResistance.penetrationAbsorptionForType`), each a damage-type map | :665 |
 | `missileRacks` | `SCItemMissileRackParams` | `missileCount` (ports accepting `Missile`), `missileSize` (largest `MaxSize`; 155 of 173) | none | :699 |
-| `cargoGrids` | `SCItemInventoryContainerComponentParams` + type `CargoGrid` | `scu` (136 of 143) | `container` (inventory container name), `interiorDimensions {x, y, z}` (metres) | :713 |
+| `cargoGrids` | `SCItemInventoryContainerComponentParams` + type `CargoGrid` | `scu` (136 of 143) | `container` (inventory container name), `interiorDimensions {x, y, z}` (metres); since 2026-12-28 ([cargo-grid-data](../plans/specs/cargo-grid-data.md)) `cells [x, y, z]` (1.25 m cells, when every side is whole), `minPermittedItemSize` / `maxPermittedItemSize` (metres, as listed, not a tested limit), `isExternalContainer`, `noContainer: true` when the item names no container. LIVE 5.0.205.51942: 146 grids, 139 with a container, 138 with `cells` (`GRIN_MTC_CargoGrid` is not whole cells), 7 `noContainer` (six Javelin grids, `ANVL_Hornet_CargoGrid_F7C`) | :713 |
 | `jumpDrives` | `SCItemJumpDriveParams` | `alignmentRate`, `alignmentDecayRate`, `tuningRate`, `tuningDecayRate`, `fuelUsageEfficiencyMultiplier` (12), then the `tunnel*` figures of the drive's flight tuning record and `jumpFuelEstimate` (12; see the table below) | `flightTuning`: the `JumpDriveFlightParams` record short name (`JumpDriveFlightTuning_S01` … `_S04`) | :741 |
 | `quantumEnforcement` | `SCItemQuantumInterdictionGeneratorParams` | `jammerRange`, `maxPowerDraw` (the jammer's), `chargeTimeSecs`, `dischargeTimeSecs`, `cooldownTimeSecs`, `radiusMeters`, then 15 pulse, jammer and power-split fields (7; see the table below) | none | :758 |
 
@@ -219,7 +219,7 @@ Computed rather than copied:
 - The [DataCore-pass](../changelog.md#2026-11-27) additions are copies; the minority-only health flags and the non-zero-only thresholds are filters, not computations.
 
 - `distortion.secondsToRecover` = `decayDelay` + `Maximum` × (1 − `RecoveryRatio`) ÷ `DecayRate`, 2 dp (item_common.rs:330). It assumes a linear decay at `DecayRate`, which the record does not state.
-- `cargoGrids[].stats.scu` is approximate: interior volume (x × y × z, metres) ÷ 1.953125 (one SCU as a 1.25 m cube), 2 dp (`approx_scu`, `domains/containers.rs:91`). It is not a capacity the record states. [game-ships](game-ships.md) `totals.cargoScu` and `capabilities.cargo_scu` sum it.
+- `cargoGrids[].stats.scu` is exact when `detail.cells` is present (138 of 139 sized grids on LIVE 5.0.205.51942), otherwise approximate: interior volume (x × y × z, metres) ÷ 1.953125 (one SCU as a 1.25 m cube), 2 dp (`approx_scu`, `domains/containers.rs:91`). It is not a capacity the record states. [game-ships](game-ships.md) `totals.cargoScu` and `capabilities.cargo_scu` sum it.
 - `missileRacks.missileCount` / `mounts.gunCount` count ports by accepted type; `missileSize` / `gunSize` take the largest `MaxSize`.
 - `power` sums every `Power` consumption delta in the online state; `powerOutput` / `coolantOutput` / `lifeSupportOutput` sum the generation deltas.
 - `durability.resistances` keeps only multipliers that differ from 1 (`health_resistances`, item_common.rs:245).

@@ -1,7 +1,7 @@
 ---
 title: game-containers (game-containers.json)
 tags: [docs, datasets]
-updated: 2026-11-30
+updated: 2026-12-28
 ---
 
 # game-containers (game-containers.json)
@@ -11,7 +11,7 @@ Every `InventoryContainer` record: cargo grids, personal storage, lockers, backp
 ## Source
 
 - Filter at `crates/sc-gamedata/src/domains/containers.rs:136`: `**/inventorycontainers/**`. Only records of type `InventoryContainer` are parsed (`parse_containers`, containers.rs:100); the other records in that folder (`LandingZoneInventory` ×3, `InventoryContainerManager` `starcitizen.json`) are skipped.
-- Per record (`parse_container`, containers.rs:53): `interiorDimensions` (`Vec3`), `inventoryType` (its string, or its `_Type_`), `excludedItemSubTypes[]`.
+- Per record (`parse_container`): `interiorDimensions` (`Vec3`), `inventoryType` (its string, or its `_Type_`), `excludedItemSubTypes[]`, and since 2026-12-28 ([cargo-grid-data](../plans/specs/cargo-grid-data.md)) from `inventoryType`: `minPermittedItemSize`, `maxPermittedItemSize`, `isExternalContainer`, `gridPosOffset`, `capacity`.
 - Domain at containers.rs:124, `parse` at containers.rs:140. No localization. Derives from no other dataset.
 
 ## Shape
@@ -31,6 +31,12 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `containers[]`, `s
 | `approxScu` | number? | volume ÷ 1.953125 (a 1.25 m cube), rounded to 0.01; absent when the volume is 0 | 581 present, 0 to 21,952 (2 round to 0) | computed (containers.rs:47) |
 | `unbounded` | `true`? | Some side is 900 or more (containers.rs:51) | 1 (`landingZone`) | computed |
 | `excludedSubTypes` | string[]? | The record's `excludedItemSubTypes` strings; omitted when empty. Meaning not established beyond the field name | 0 on LIVE | `excludedItemSubTypes` |
+| `cells` | `[x, y, z]`? | The interior in 1.25 m cells, only when every side is a whole number of cells of 1 or more and the record is not unbounded. With it `approxScu` is exact (the product). Since 2026-12-28 | 255 of 600 on LIVE 5.0.205.51942 | computed (`whole_cells`) |
+| `minPermittedItemSize` | `{x, y, z}`? | Smallest item the grid lists, metres, as recorded | 244 (the open types) | `inventoryType.minPermittedItemSize` |
+| `maxPermittedItemSize` | `{x, y, z}`? | Largest item the grid lists, metres, **as recorded: not a tested limit** (see below) | 244 | `inventoryType.maxPermittedItemSize` |
+| `isExternalContainer` | boolean? | As recorded; meaning not established beyond the name | 244, true on 45 | `inventoryType.isExternalContainer` |
+| `gridPosOffset` | `{x, y, z}`? | Metres, only when not zero | 4 (`DRAK_Cutter_CargoGrid_4SCU` −0.8 on x, two pushable trolleys, the hover trolley template) | `inventoryType.gridPosOffset` |
+| `capacity` | object? | A closed container's stated capacity, with the record's own unit key: `{standardCargoUnits}`, `{centiSCU}` or `{microSCU}`. Not converted | 356: 265 / 3 / 88 | `inventoryType.capacity` |
 
 ### `summary`
 
@@ -54,6 +60,8 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, `containers[]`, `s
 
 - `volumeCubicMetres` and `approxScu` are computed by this code, not read. `approxScu` is an **estimate** that does not carry the [`Estimate` suffix](README.md#conventions): it assumes capacity equals interior volume over the SCU cube, and the records state a different capacity (see Parse gaps).
 - `unbounded` rests on a threshold this code picked (900 m), not on a record field.
+- `cells` is computed (side ÷ 1.25). It is absent, not rounded, when a side is not a whole number of cells.
+- `maxPermittedItemSize` is copied, and is **not a reliable largest-box limit**. Reported by the two cargo consumers on 2026-12-28, not checked in game by this repo: `drak_cutlass_cargogrid_main` lists 2.5 × 1.25 × 1.25 (2 SCU) and the Ironclad's grid 1 SCU, and both carry larger boxes in game. Where min equals max (36 ship grids; 2.5 × 10 × 2.5 on the three Hull C grids) the record reads as one permitted box size.
 
 ## Redaction
 
@@ -70,7 +78,7 @@ Nothing. Not in `PROSE_FIELDS`.
 
 Fields the records carry that this dataset does not read (raw values from `sc-gamedata/extracted-data`, LIVE 4.10.201.48085 per its `_build.json`, mixed with stale records):
 
-- **The game's own capacity**, `inventoryType.capacity`: `SStandardCargoUnit.standardCargoUnits` on 264 records, `SMicroCargoUnit.microSCU` on 91, `SCentiCargoUnit` on 3, none on 238. Of the 264 SCU-typed records, 243 state a capacity different from `approxScu`, 7 the same, and 14 have no `approxScu`: `PersonalStorage_Locker_Spartan` states 1.06 SCU against `approxScu` 0.23; `PersonalStorage_Locker_060` 0.6 against 1.02; `ArmouryInventory` 500 against 21,952; `landingZone` 5000 (flagged unbounded here). [game-armor](game-armor.md) already reads this field for backpacks and pockets (`container_micro_scu`, `crates/sc-gamedata/src/domains/armor.rs:113`), so the two datasets disagree today. A `capacityScu` field from the record, next to the estimate, would fix that.
+- **The game's own capacity**, `inventoryType.capacity` (**published as `capacity` since 2026-12-28**, unconverted; the comparison below is why `approxScu` stays an estimate for closed containers): `SStandardCargoUnit.standardCargoUnits` on 264 records, `SMicroCargoUnit.microSCU` on 91, `SCentiCargoUnit` on 3, none on 238. Of the 264 SCU-typed records, 243 state a capacity different from `approxScu`, 7 the same, and 14 have no `approxScu`: `PersonalStorage_Locker_Spartan` states 1.06 SCU against `approxScu` 0.23; `PersonalStorage_Locker_060` 0.6 against 1.02; `ArmouryInventory` 500 against 21,952; `landingZone` 5000 (flagged unbounded here). [game-armor](game-armor.md) already reads this field for backpacks and pockets (`container_micro_scu`, `crates/sc-gamedata/src/domains/armor.rs:113`), so the two datasets disagree today. A `capacityScu` field from the record, next to the estimate, would fix that.
 - `InventoryContainerManager.StarCitizen` (`inventorycontainers/starcitizen.json`): global rules, among them `closedInventoryNonStorableItemTypes` (21 `itemType` entries, e.g. `Armor`, `CapacitorAssignmentController`), `openInventoryNonStorableItemTypes` (4, e.g. `Player`, `Debris`), `bigItemVolumeThresholdSCU` (1.0), `spawnLootGrid` (5 × 5 × 5), `lootBoxes` (the three destroyed-inventory crates). Meanings beyond the names not established.
 - `LandingZoneInventory` records (`landingzoneinventory.json`, `pyro_`, `nyx_`): `locations[]` (309 in `landingzoneinventory.json`) with `location` (a starmap record, e.g. `stanton1_lorville`), `visibleToPlayer`, `lawful`, `impoundLocation`, plus `containerParams` and `locationRedirects`. By the names this lists the locations with a landing-zone inventory; the meaning of each flag is not established.
 
@@ -86,6 +94,7 @@ Parse gaps:
 
 ## Related
 
+- [cargo-grid-data](../plans/specs/cargo-grid-data.md): the cell, item-size and capacity fields added 2026-12-28
 - [game-armor](game-armor.md): reads the record's own capacity for backpacks and pockets, so the two disagree today
 - [game-ships](game-ships.md): cargo grids per vehicle through `inventorycontainers`
 - [game-ship-components](game-ship-components.md): cargo grids through `parse_container`

@@ -31,13 +31,16 @@ pub const COMPONENTS_FILE: &str = "game-ship-components.json";
 pub const WEAPONS_FILE: &str = "game-weapons.json";
 pub const AMMO_FILE: &str = "game-ammo.json";
 
-/// Loadout keys holding display text, never an item reference.
+/// Loadout keys never holding an item reference: display text, and a cargo grid's
+/// `container` (an `InventoryContainer` record name, which can equal a grid item's name
+/// in lower case: `rsi_constellation_taurus_cargogrid_tail`).
 const TEXT_KEYS: &[&str] = &[
     "name",
     "nameKey",
     "displayName",
     "description",
     "descriptionKey",
+    "container",
 ];
 
 /// What [`apply_reverse_links`] did.
@@ -380,6 +383,18 @@ mod tests {
             "display name is text, not a reference"
         );
         assert!(refs.contains("mount_gimbal_s3"));
+    }
+
+    #[test]
+    fn a_cargo_grid_container_is_not_an_item_reference() {
+        // game-ships LIVE 5.0.205.51942: another Constellation's tail grid item names the
+        // container `rsi_constellation_taurus_cargogrid_tail`, the Taurus grid item's own
+        // name in lower case.
+        let loadout = json!({"cargoGrids": [{"item": "RSI_Constellation_CargoGrid_Tail",
+            "container": "rsi_constellation_taurus_cargogrid_tail", "scu": 12}]});
+        let refs = loadout_refs(&loadout);
+        assert!(refs.contains("RSI_Constellation_CargoGrid_Tail"));
+        assert!(!refs.contains("rsi_constellation_taurus_cargogrid_tail"));
     }
 
     #[test]

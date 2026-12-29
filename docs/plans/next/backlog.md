@@ -1,7 +1,7 @@
 ---
 title: Backlog
 tags: [docs, plans, next]
-updated: 2026-11-30
+updated: 2026-12-28
 ---
 
 # Backlog
@@ -15,9 +15,11 @@ updated: 2026-11-30
 - [ ] Crafting data: [game-blueprints](../../datasets/game-blueprints.md) drops every cost node's `context[]`, so the quality-to-stat modifiers (5,783 on LIVE), the 29 property records, fabricators and the starter set are unpublished; add them as optional fields (`@1` stays), plus item-cost `resource` and the scenario-progress blueprint pools, then the item-provenance rows in [game-item-obtain](../../datasets/game-item-obtain.md) ([spec](../specs/crafting-data.md) [phases](../specs/crafting-data.md#phases))
 - [ ] Wikelo trades data: copy `requires`, `availability` and timers from the collector contracts onto each [game-wikelo-trades](../../datasets/game-wikelo-trades.md) trade, name the tags (`IntroDone`) and list the drop-off location templates ([spec](../specs/wikelo-trades-data.md) [phases](../specs/wikelo-trades-data.md#phases)); takes over the prerequisites part of the Wikelo leftovers above
 - [ ] Stealth signature data: radar ping factors, focus angles and the ground-vehicle sensitivity addition, heat-to-IR per item and signature spikes ([ordnance-sensors](../../datacore/ordnance-sensors.md#dataset-gaps) 11–13) into [game-ship-components](../../datasets/game-ship-components.md) with the cross-section globals; thruster items, contact group and base signature per vehicle into [game-ships](../../datasets/game-ships.md), so the 67 ships whose EM total exceeds their listed items reconcile. Additive, both stay `@1`. Detection range stays out: no record gives it ([spec](../specs/stealth-signature-data.md) [phases](../specs/stealth-signature-data.md#phases))
+- [ ] Cargo grid data, phases 2 and 3: docking collar and dock tags per ship, a pad size per vehicle if a record states one, landing areas and cargo services per location, the [game-starmap](../../datasets/game-starmap.md) template rows; then each grid's position and rotation in the hull, whose source is not located ([spec](../specs/cargo-grid-data.md) [phases](../specs/cargo-grid-data.md#phases))
 
 ## Related
 
+- [cargo-grid-data](../specs/cargo-grid-data.md): docking, pads and grid position after the built phase 1
 - [now](../now/todo.md): the active items ahead of these
 - [ideas](../later/ideas.md): the ice box
 - [changelog](../../changelog.md): what already landed

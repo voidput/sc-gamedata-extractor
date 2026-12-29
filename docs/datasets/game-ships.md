@@ -1,7 +1,7 @@
 ---
 title: game-ships (game-ships.json)
 tags: [docs, datasets]
-updated: 2026-12-21
+updated: 2026-12-28
 ---
 
 # game-ships (game-ships.json)
@@ -10,7 +10,7 @@ Every ship and ground vehicle record: identity (name, manufacturer, career, role
 
 ## Source
 
-- DataCore, filters in `crates/sc-gamedata/src/domains/ships.rs:1816`: `**/entities/spaceships/**`, `**/entities/groundvehicles/**`, `**/entities/scitem/ships/**`, `**/ammoparams/**`, `**/inventorycontainers/**`, `**/scitemmanufacturer/**` (for `manufacturerCode` / `manufacturerName`), and (since the [DataCore pass](../changelog.md#2026-11-27)) `**/gamemode/*` for `rules`. Archive files: the vehicle XML definitions (`files()`, the [game-paints](game-paints.md) globs), for `hullDefinitions`, port flags, gun stations and seats.
+- DataCore, filters in `crates/sc-gamedata/src/domains/ships.rs:1816`: `**/entities/spaceships/**`, `**/entities/groundvehicles/**`, `**/entities/scitem/ships/**`, `**/ammoparams/**`, `**/inventorycontainers/**`, `**/landingpadsize/**` (for `landingPadSizes`, since 2026-12-28), `**/scitemmanufacturer/**` (for `manufacturerCode` / `manufacturerName`), and (since the [DataCore pass](../changelog.md#2026-11-27)) `**/gamemode/*` for `rules`. Archive files: the vehicle XML definitions (`files()`, the [game-paints](game-paints.md) globs), for `hullDefinitions`, port flags, gun stations and seats.
 - A vehicle is an `EntityClassDefinition` under `entities/spaceships/` or `entities/groundvehicles/` (`is_vehicle_path`, ships.rs:1767) that has `VehicleComponentParams` (`parse_vehicle`, ships.rs:1587). Components read from the vehicle record:
   - `VehicleComponentParams`: `vehicleName`, `vehicleDescription`, `vehicleCareer`, `vehicleRole`, `manufacturer`, `movementClass`, `crewSize`, `isGravlevVehicle`, `maxBoundingBoxSize`, `vehicleHullDamageNormalizationValue`.
   - `SAttachableComponentParams.AttachDef.Size`; `SHealthComponentParams.DamageResistances` (`parse_hull`, ships.rs:754).
@@ -24,7 +24,7 @@ Every ship and ground vehicle record: identity (name, manufacturer, career, role
 
 ## Shape
 
-Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, (published: `_redacted`), `_assumptions[]`, `vehicles[]`, `hullDefinitions{}` (hull parts, below), `byManufacturer{}`, `byRole{}`, `summary{}`, `rules{}` (since the DataCore pass), `flightControllers{}` (atmospheric flight, below). `_schema` is `"game-ships@1"` (since tags 4.10.201.48085 / 5.0.202.35026), with an entry in `build.json` `files[]`.
+Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, (published: `_redacted`), `_assumptions[]`, `vehicles[]`, `hullDefinitions{}` (hull parts, below), `landingPadSizes[]` (below, since 2026-12-28), `byManufacturer{}`, `byRole{}`, `summary{}`, `rules{}` (since the DataCore pass), `flightControllers{}` (atmospheric flight, below). `_schema` is `"game-ships@1"` (since tags 4.10.201.48085 / 5.0.202.35026), with an entry in `build.json` `files[]`.
 
 - `summary`: `vehicles` 1104, `named` 1099, `templates` 5, `withLoadout` 1088.
 - `byManufacturer` / `byRole`: count of named vehicles per `manufacturer` / `role`, largest first (aegs 176, anvl 165, drak 143, ...; Light Fighter 104, Heavy Fighter 83, ...). 23 manufacturer keys, 59 role keys, including `procedural_text_null` 14 and `rsi_2025` / `mrai_2025` / `gama_2026` manufacturer records.
@@ -47,7 +47,7 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, (published: `_reda
 | `crewSize` | number? | | 1 – 35 | `crewSize` |
 | `size` | number? | The game's size class; doc comment says 1 to 6 | 1–6, plus 10 on the three `VNCL_Mauler*` records | `AttachDef.Size` |
 | `isGravlev` | true? | | 15 | `isGravlevVehicle` |
-| `boundingBox` | `{x, y, z}` | Metres (doc comment) | 1104 | `maxBoundingBoxSize` |
+| `boundingBox` | `{x, y, z}` | Metres (doc comment), as recorded. **The axis order is not uniform:** length is on y for most vehicles (Gladius 17.5 × 21 × 5.5) but on z for 33 of 1,116 on LIVE 5.0.205.51942 (Caterpillar 39.5 × 13.4 × 111.5, the Nox 1.32 × 1.45 × 5.15). No record says which axis is which, so no normalised length is published | 1104 | `maxBoundingBoxSize` |
 | `hull.damageNormalization` | number? | Hull damage normalisation; real hull HP is in the vehicle XML, not DataCore (ships.rs:22) | 800 – 5,000,000; on all 1104 | `vehicleHullDamageNormalizationValue` |
 | `hull.health` | number? | **Inference.** Health of the vehicle XML part whose damage behaviour calls the `Destroy` group (the first such part with no vital ancestor, document order). That this part reaching its `damageMax` destroys the vehicle is inferred from the XML; the game-mode destruction thresholds in `rules.gameModes` are not applied | 1,096 LIVE vehicles. Gladius 2,350, Hurricane 7,800 | vehicle XML `<Part damageMax>` |
 | `hull.vitalHealthMin` | number? | The weakest vital part; equal to `health` when there is one vital part | 1,096 LIVE vehicles, lower than `health` on 46 (Hurricane body 7,000) | vehicle XML |
@@ -73,12 +73,17 @@ Top-level keys: `_source`, `_extracted`, `_build`, `_schema`, (published: `_reda
 | `repair.canistersEstimate` | object? | **Estimate.** Canisters a tool's Repair mode needs for the whole hull from 0: `hullHealth x healthToAmmoRatio / canisterCapacity`, 2 dp, keyed by [game-salvage](game-salvage.md) `tools[].item`. Skins of a tool already listed are left out. Assumption in `_assumptions`; not checked in game | Gladius `{grin_multitool_01_default_salvage_repair: 1.96, grin_salvage_repair_01: 0.81}`; Polaris 1,263.07 / 526.28 | derived |
 | `repair.shipServiceEstimate` | object? | **Estimate.** What a carrier's landing repair service spends on the whole hull from 0: `{service, commodity, units}`, `units = hullHealth / commodityToHitPoints` (2 dp) of the first `RepairShipServiceDef` in [game-salvage](game-salvage.md) `repairServices`. The unit of `units` is not stated in the records (SCU or a fraction of it); assumption in `_assumptions` | Gladius `{CryAstro_VehicleServices, RMC, 2.72}`; Cutlass Black 13.23; Liberator 122.22; Polaris 1,754.27; Idris-M 6,895.56 | derived |
 | `services` | object? | The vehicle offers services to ships landed on it: `servicesClass` (the `AreaServices` record), `repairAvailable`, `useZoneServicing`, `allowHostile`, `usingRequireBeingLanded`, as recorded | 86 records, all `{CryAstro_VehicleServices, true, true, false, true}`: Idris-M/P, Liberator, Polaris, Carrack, 890 Jump, 600i, Galaxy, Ironclad Assault, Starlancer TAC, Tyilui and their variants | `ShipServicesProviderParams` (`parse_services`) |
+| `cargoHandling` | object? | How cargo is loaded, as recorded (since 2026-12-28, [cargo-grid-data](../plans/specs/cargo-grid-data.md)): `requiresDocking`, `deckLoaded`, `loadBatch` / `unloadBatch` (the amount with the record's own unit key, `microSCU` or `standardCargoUnits`), and `entrySize {x, y}` when not zero (no unit stated) | 1,116 of 1,116 on LIVE 5.0.205.51942. `requiresDocking` and `deckLoaded` true with batches of 32 `standardCargoUnits` on the five Hull C records; false and 1 `microSCU` on the other 1,111. `entrySize` 10 × 7 on three Gatac Tyilui records | `CargoControllerParams` (`cargoRequiresDocking`, `cargoDeckLoaded`, `loadBatchAmount`, `unloadBatchAmount`), `VehicleComponentParams.cargoEntrySize` (`parse_cargo_handling`) |
 | `capabilities` | object | Always present, see below | 1104 | derived |
 | `isTemplate` | true? | Name is a placeholder | 5 | |
 
 ### `hullDefinitions` (since 2026-11-30)
 
 Map from `hull.definition` to the vehicle XML's parts that have health, depth first, `skipPart="1"` subtrees and the `Modifications` block left out: `{name, health, parent?, detachRatio?, vital?}`. `parent` is the nearest ancestor part with health; `vital` is true when a `DamageBehavior class="Group"` names the `Destroy` damages group (on all 153 XMLs read that group is named `Destroy` and called at `damageRatioMin="1"`). `detachRatio` is copied; what it means is **not stated**. 254 keys on LIVE. Kept at top level so ship variants sharing an XML do not repeat it (+15 % to the file instead of +27 %). Source: `scripts/entities/vehicles/implementations/xml/*.xml` in the archive, the same files the port flags come from.
+
+### `landingPadSizes` (since 2026-12-28)
+
+The six `LandingPadSize` records (`landingpadsize/*.json`), by their `id`: `{name, recordName, id, shipSize {x, y, z}, groundVehicleSize {x, y, z}}`, metres by the field type, as recorded (`parse_landing_pad_sizes`). `id` is the record's own number, not its GUID. LIVE 5.0.205.51942 `shipSize`: Tiny 12 × 16 × 6, XSmall 24 × 32 × 12, Small 48 × 48 × 16, Medium 56 × 88 × 18, Large 72 × 128 × 36, XLarge 160 × 272 × 64; `groundVehicleSize` is zero on Tiny, XSmall and XLarge. No record read here ties a vehicle to a pad size: fitting a `boundingBox` into `shipSize` is a consumer's own reading, and needs the axis caveat on `boundingBox`.
 
 ### `loadout`
 
@@ -89,6 +94,7 @@ List slots hold `{item, name?, size?, count?}` (identical entries collapse with 
 | Key | Holds | Extra fields | Vehicles with it |
 |---|---|---|---|
 | `shields`, `powerPlants`, `coolers`, `quantumDrives`, `jumpDrives`, `radars`, `lifeSupport`, `quantumFuelTanks`, `cargoGrids` | items of that `AttachDef.Type` | | 1065, 1087, 1075, 986, 924, 1073, 1032, 985, 436 |
+| `cargoGrids` (since 2026-12-28) | as above | From the grid's `InventoryContainer`, copied from [game-ship-components](game-ship-components.md) `cargoGrids[].detail` so no join is needed: `container` (record name), `dimensions {x, y, z}` (metres), `cells [x, y, z]` (1.25 m cells, only when every side is a whole number of them), `scu` (one grid; exact when `cells` is present), `minPermittedItemSize` / `maxPermittedItemSize` (metres, **as listed**: not a tested limit, see [game-containers](game-containers.md)), `isExternalContainer`, and `noContainer: true` when the grid item names no container (then no size). `ports[].name` is the hardpoint each instance sits on | 439 vehicles, 908 entries on LIVE 5.0.205.51942: 885 with a container, all whole cells; 23 `noContainer` (`MISC_Hull_A_CargoPlate` on 5 vehicles, the six Javelin grids on 3) |
 | `quantumEnforcement` | `QuantumInterdictionGenerator` items | | 41 |
 | `fuelTanks` | `FuelTank` and `ExternalFuelTank` | | 1035 |
 | `fuelIntakes` | `FuelIntake` items (since the DataCore pass) | | 1017 LIVE (2094 items over 1055 entries), 1021 PTU. Gives [game-ship-components](game-ship-components.md) `fuelIntakes[]` its `stockOn`. `KRIG_P72_Archimedes_Intake` is typed `FuelIntake` and listed here, while game-ship-components files it under `fuelTanks` because it also has a tank component; it was in no loadout list before, so `totals.fuel` is unchanged. Intakes have no resource states on LIVE or PTU (0 of 159 records carry `ItemResourceComponentParams`), so they add nothing to `totals.byStateEstimate`; one that gains states will be summed like any other component |
@@ -255,7 +261,7 @@ One `Estimate` field, `flight.boost.durationEstimate`, whose assumptions are in 
 - **`flight.speedWall`**: subtraction and division on `scmSpeed`, `boostSpeedForward` and `boostSpeedBackward`, nothing else. It is the size of the gap between the unboosted and the boosted speed limit, not a measurement: acceleration, G load, the time to reach either limit and how fast speed falls back to `scmSpeed` after boost are not in the records (no ship mass; see [flight-model-blocks](../plans/specs/flight-model-blocks.md#related-asks-not-in-this-spec)). The record fields nearest to those are `positive/negativeLinearTimeToFullSpeed` here and `rules.atmosphericFlight.scmMaxDragMultiplier` (4 on every controller), neither of which says what it is applied to. Sideways and vertical limits are not recorded as speeds and are not derived.
 - **`flight.boost.durationEstimate`**: `capacitorMax / capacitorAfterburnerIdleCost`. Assumes the idle cost is the whole drain, no regeneration while boosting, and that boosting runs to an empty capacitor rather than stopping at `thresholdRatio`.
 
-- **`totals`**: [sums over the stock loadout](../plans/specs/cross-dataset-derivations.md#d5-per-ship-totals-from-loadout--components), through [game-ship-components](game-ship-components.md) stats. `cargoScu` rests on cargo grid `scu`, itself approximate (interior volume ÷ 1.953125 m³; see [game-ship-components](game-ship-components.md)).
+- **`totals`**: [sums over the stock loadout](../plans/specs/cross-dataset-derivations.md#d5-per-ship-totals-from-loadout--components), through [game-ship-components](game-ship-components.md) stats. `cargoScu` rests on cargo grid `scu` (interior volume ÷ 1.953125 m³; see [game-ship-components](game-ship-components.md)). On LIVE 5.0.205.51942 every grid with a container is whole 1.25 m cells (`cargoGrids[].cells`), so `cargoScu` is exact for all 439 gridded vehicles and equals Σ `scu` × `count`; a grid without `cells` would make it approximate. Grids marked `noContainer` add nothing.
 - **`loadout.weapons[].dps`** and so `totals.weaponDps`: per-shot damage × pellets × damage multiplier × fire rate ÷ 60, the best fire mode, bursts averaged over their cooldown (`fire_mode_dps`, `helpers_ships/weapons.rs:198`). Heat, ammo and power limits are not applied, so it is a peak figure.
 - **`loadout.missiles[].damage`**: total of the missile's damage map.
 - **`capabilities`**: rule-derived flags (sc-telemetry's rules, not the game's); `cargoKnown: false` marks "no cargo data", not "no cargo".
@@ -293,11 +299,11 @@ From `extracted-data/libs/foundry/records/entities/spaceships/aegs_gladius.json`
 - **Role and career by reference.** `VehicleComponentParams.vehicleRoleRef` / `vehicleCareerRef` point to `vehicle/roles/*.json` / `vehicle/careers/*.json` (Gladius: `roles/lightfighter.json`, `careers/combat.json`). Where the localised text is `procedural_text_null` (global.ini has `procedural_text_null=` empty), the reference still names one: `MISC_Starfarer_Gemini_Derelict_Nose` → `roles/heavyrefuelling.json`, `careers/support.json`. The `vehicle/` records are outside the filters today and are not in `extracted-data`, so what a role record holds (a display-name key or only its file name) is not established; the file stem alone already gives a classifier.
 - **[Dynamic power pools](../datacore/item-resource-network.md#power-pools).** `resourceNetworkPowerPools.itemPools[]` mixes `FixedPowerPool` (`WeaponGun` `poolSize` 4) with `DynamicPowerPool` entries that have `maxItemCount` instead of `poolSize` (Gladius: `Shield` 2; `FlightController`, `TractorBeam`, `TowingBeam`, `WeaponMining`, `SalvageHead` −1). `parse_power_pools` keeps positive `poolSize` only, which is why every LIVE `powerPools` is `{"WeaponGun": n}`; the dynamic entries are now published as `dynamicPowerPools` (`parse_dynamic_power_pools`, ships.rs:1042).
 - **Emergency thresholds.** `emergencyStatusDamageThreshold` 0.25 and `emergencyStatusChargeThreshold` 0.8. Meaning not established beyond the names.
-- **Other `VehicleComponentParams`**: `landingSystem` (→ `scitem/ships/landingsystem/aegs_gladius_landingsystem.json`), `dogfightEnabled`, `allowSoftDestruction`, `aiDamageModifiers` (→ `vehiclecombat/aidamagemodifiers/vehicleaidamagemodifier_one.json`), `objectContainers[].fileName` (interior socpaks, e.g. `objectcontainers\ships\aegs\gladius\base_int_all_main.socpak`), `cargoEntrySize` (0, 0 on the Gladius).
+- **Other `VehicleComponentParams`**: `landingSystem` (→ `scitem/ships/landingsystem/aegs_gladius_landingsystem.json`), `dogfightEnabled`, `allowSoftDestruction`, `aiDamageModifiers` (→ `vehiclecombat/aidamagemodifiers/vehicleaidamagemodifier_one.json`), `objectContainers[].fileName` (interior socpaks, e.g. `objectcontainers\ships\aegs\gladius\base_int_all_main.socpak`). `cargoEntrySize` is published as `cargoHandling.entrySize` since 2026-12-28.
 - **[Damage model](../datacore/damage-health.md#hull-and-vehicle-level-settings) inputs** (published as `damageModel` since the [DataCore pass](../changelog.md#2026-11-27)). `componentPenetrationDamageMultiplier` 0.4, `fusePenetrationDamageMultiplier` 0.0, `criticalPartExplosionChance` 0.0, `vehicleArmourModifiers[]` (`modifier` 0.0 for `Shield`, `Radar`, `PowerPlant`, `Cooler`, `LifeSupportGenerator`; 0.2 for turrets, thrusters, guns and `WeaponDefensive`), `typesToHitWithExplosions[]` (11 item types) and `aiEngineeringOptions` (`penetrationCanDamagePowerPlants` true, `powerPlantsCanExplodeOnDeath` false, `canExplodeFromHullDamage` false). Meaning not established beyond the names; MCsim's fire and damage pages would be the consumer.
 - **Hull HP.** `vehicleDefinition` = `scripts/entities/vehicles/implementations/xml/aegs_gladius.xml`, an archive file. The module comment (ships.rs:22) says the real hull figure is there; since 2026-11-30 the extractor reads it into `hullDefinitions`, `hull.health` and `hull.vitalHealthMin` (above).
 - **Wear.** `SDegradationParams.accumulators[0].MaxLifetimeHours` 25.0 (vehicle-level; components already expose theirs).
-- **Cargo handling.** `CargoControllerParams.cargoRequiresDocking`, `loadBatchAmount.microSCU` 1, `unloadBatchAmount.microSCU` 1.
+- **Cargo handling.** Published as `cargoHandling` since 2026-12-28. Still unread in `CargoControllerParams`: `requiredStateForCargoOccupancy`, `StateAnimForCargoOccupancy`, `cargoManifestOverride`. Docking collar, dock tags, a pad size per vehicle and each grid's position in the hull are open in [cargo-grid-data](../plans/specs/cargo-grid-data.md#phases).
 - **Shop classification.** `SCItemPurchasableParams.displayType` (`@vehicle_class_lightfighter`).
 
 ### Values computable with other datasets
@@ -320,6 +326,7 @@ Related specs: [consumer-datasets](../plans/specs/consumer-datasets.md) sections
 
 ## Related
 
+- [cargo-grid-data](../plans/specs/cargo-grid-data.md): cargo grid fields, `cargoHandling`, `landingPadSizes` and what is still open
 - [damage-health](../datacore/damage-health.md): hull, armour, shield emitter and `damageModel` records
 - [quantum-flight](../datacore/quantum-flight.md): flight controller, boost, thrusters and atmospheric flight behind `flight`
 - [item-resource-network](../datacore/item-resource-network.md): power pools, power states and the `rules.gameModes` switches

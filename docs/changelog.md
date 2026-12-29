@@ -1,7 +1,7 @@
 ---
 title: Changelog
 tags: [docs]
-updated: 2026-12-23
+updated: 2026-12-28
 ---
 
 # Changelog
@@ -12,6 +12,21 @@ merges and "published sizes" doc commits are left out. Per-field detail lives in
 
 ## 2026-12-28
 
+- **Cargo grid data ([spec](plans/specs/cargo-grid-data.md) phase 1).** Asked for by the
+  [starorg-codex](consumers/starorg-codex.md) MCP `cargo` tool and the StarOrg Lab cargo viewer, which baked
+  these from raw records. [game-containers](datasets/game-containers.md): `cells` (1.25 m cells, when every
+  side is whole), `minPermittedItemSize` / `maxPermittedItemSize` (as listed: not a tested limit),
+  `isExternalContainer`, `gridPosOffset`, and the closed containers' own `capacity`.
+  [game-ship-components](datasets/game-ship-components.md) `cargoGrids[].detail`: the same, plus
+  `noContainer`. [game-ships](datasets/game-ships.md): each `loadout.cargoGrids[]` entry carries
+  `container`, `dimensions`, `cells`, `scu`, the two item sizes, `isExternalContainer` and `noContainer`;
+  `vehicles[].cargoHandling` (`requiresDocking` true on the five Hull C records, batch amounts, `entrySize`);
+  top-level `landingPadSizes[]` (the six `LandingPadSize` records). On LIVE 5.0.205.51942 all 885 ship grid
+  entries with a container are whole cells, so `totals.cargoScu` is exact on all 439 gridded vehicles.
+  Reverse links no longer read a grid's `container` name as an item (it gave the Taurus tail grid a false
+  `stockOn`). `boundingBox` axis order is documented as not uniform (z is the long axis on 33 vehicles).
+  Additive: all three stay `@1`. game-ships +344 kB (2.9 %), game-containers +49 kB (29 %),
+  game-ship-components +20 kB (0.5 %), minified. Not published yet.
 - **[game-ships](datasets/game-ships.md): `flight.speedWall`.** Per vehicle, how far the boosted speed
   limits sit above `scmSpeed`: `headroomForward` / `headroomBackward` (m/s) and `ratioForward` /
   `ratioBackward`, arithmetic on three record fields. Gladius: SCM 226, boosted forward 520 = +294 (×2.301),
